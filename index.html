@@ -117,41 +117,26 @@ footer{text-align:center;color:#71819b;font-size:12px;padding:0 12px 24px}
  }
  function scheduleComputerMove(){
   if(!computerEnabled||game.game_over()||game.turn()!=='b')return;
-  aiBusy=true;render();
+  aiBusy=true;
+  document.getElementById('turn').textContent='A gép gondolkodik…';
+  document.getElementById('status').textContent='A számítógép választ egy szabályos lépést.';
   aiTimer=setTimeout(()=>{
-   try{
-    if(!computerEnabled||game.game_over()||game.turn()!=='b'){aiBusy=false;render();return;}
-    const moves=game.moves({verbose:true});
-    let best=-Infinity,choices=[];
-    for(const m of moves){
-     const played=game.move({from:m.from,to:m.to,promotion:'q'});
-     if(!played)continue;
-     let score=Infinity;
-     if(game.game_over())score=evaluatePosition();
-     else{
-      const replies=game.moves({verbose:true});
-      if(!replies.length)score=evaluatePosition();
-      for(const reply of replies){
-       const response=game.move({from:reply.from,to:reply.to,promotion:'q'});
-       if(!response)continue;
-       score=Math.min(score,evaluatePosition());
-       game.undo();
-      }
-     }
-     game.undo();
-     if(score>best){best=score;choices=[m];}
-     else if(score===best)choices.push(m);
-    }
-    const chosen=choices[Math.floor(Math.random()*choices.length)];
-    if(chosen){
-     const played=game.move({from:chosen.from,to:chosen.to,promotion:'q'});
-     if(played)last={from:played.from,to:played.to};
-    }
-    aiBusy=false;selected=null;legal=[];render();
-   }catch(error){
-    aiBusy=false;document.getElementById('status').textContent='A gép lépése közben hiba történt. Indíts új játékot!';render();
+   if(!computerEnabled||game.game_over()||game.turn()!=='b'){aiBusy=false;render();return;}
+   const moves=game.moves({verbose:true});
+   if(moves.length){
+    const ranked=moves.map(m=>{
+     let score=Math.random();
+     if(m.captured)score+=({p:1,n:3,b:3,r:5,q:9}[m.captured]||0)*0.12;
+     if(m.san.includes('+'))score+=0.5;
+     if(m.san.includes('#'))score+=100;
+     return {m,score};
+    }).sort((a,b)=>b.score-a.score);
+    const chosen=ranked[0].m;
+    const played=game.move({from:chosen.from,to:chosen.to,promotion:'q'});
+    if(played)last={from:played.from,to:played.to};
    }
-  },150);
+   aiBusy=false;selected=null;legal=[];render();
+  },350);
  }
  document.getElementById('mode').addEventListener('change',e=>{
   computerEnabled=e.target.value==='computer';
