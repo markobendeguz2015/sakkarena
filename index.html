@@ -106,51 +106,52 @@ footer{text-align:center;color:#71819b;font-size:12px;padding:0 12px 24px}
  function evaluatePosition(){
   if(game.in_checkmate())return game.turn()==='b'?-100000:100000;
   if(game.in_draw())return 0;
-  let score=0;
-  const board=game.board();
+  let score=0;const board=game.board();
   for(let r=0;r<8;r++)for(let c=0;c<8;c++){
    const p=board[r][c];if(!p)continue;
-   const val=pieceValue[p.type]||0;
-   score+=(p.color==='b'?val:-val);
+   score+=(p.color==='b'?1:-1)*(pieceValue[p.type]||0);
    if(p.type==='p')score+=(p.color==='b'?(r-1)*5:(6-r)*5);
-   if(p.type==='n'||p.type==='b')score+=(3.5-Math.abs(3.5-c))*3;
+   if(p.type==='n'||p.type==='b')score+=(3.5-Math.abs(3.5-c))*3*(p.color==='b'?1:-1);
   }
   return score;
- }
- function searchBestMove(depth,alpha,beta){
-  if(depth===0||game.game_over())return evaluatePosition();
-  const moves=game.moves({verbose:true});
-  if(game.turn()==='b'){
-   let best=-Infinity;
-   for(const m of moves){game.move(m);const score=searchBestMove(depth-1,alpha,beta);game.undo();best=Math.max(best,score);alpha=Math.max(alpha,best);if(beta<=alpha)break;}
-   return best;
-  }else{
-   let best=Infinity;
-   for(const m of moves){game.move(m);const score=searchBestMove(depth-1,alpha,beta);game.undo();best=Math.min(best,score);beta=Math.min(beta,best);if(beta<=alpha)break;}
-   return best;
-  }
  }
  function scheduleComputerMove(){
   if(!computerEnabled||game.game_over()||game.turn()!=='b')return;
   aiBusy=true;render();
   aiTimer=setTimeout(()=>{
-   if(!computerEnabled||game.game_over()||game.turn()!=='b'){aiBusy=false;render();return;}
-   const moves=game.moves({verbose:true});
-   let best=-Infinity, choices=[];
-   for(const m of moves){
-    game.move(m);
-    const score=searchBestMove(2,-Infinity,Infinity);
-    game.undo();
-    if(score>best){best=score;choices=[m];}
-    else if(score===best)choices.push(m);
+   try{
+    if(!computerEnabled||game.game_over()||game.turn()!=='b'){aiBusy=false;render();return;}
+    const moves=game.moves({verbose:true});
+    let best=-Infinity,choices=[];
+    for(const m of moves){
+     const played=game.move({from:m.from,to:m.to,promotion:'q'});
+     if(!played)continue;
+     let score=Infinity;
+     if(game.game_over())score=evaluatePosition();
+     else{
+      const replies=game.moves({verbose:true});
+      if(!replies.length)score=evaluatePosition();
+      for(const reply of replies){
+       const response=game.move({from:reply.from,to:reply.to,promotion:'q'});
+       if(!response)continue;
+       score=Math.min(score,evaluatePosition());
+       game.undo();
+      }
+     }
+     game.undo();
+     if(score>best){best=score;choices=[m];}
+     else if(score===best)choices.push(m);
+    }
+    const chosen=choices[Math.floor(Math.random()*choices.length)];
+    if(chosen){
+     const played=game.move({from:chosen.from,to:chosen.to,promotion:'q'});
+     if(played)last={from:played.from,to:played.to};
+    }
+    aiBusy=false;selected=null;legal=[];render();
+   }catch(error){
+    aiBusy=false;document.getElementById('status').textContent='A gép lépése közben hiba történt. Indíts új játékot!';render();
    }
-   const chosen=choices[Math.floor(Math.random()*choices.length)];
-   if(chosen){
-    const played=game.move({from:chosen.from,to:chosen.to,promotion:'q'});
-    if(played)last={from:played.from,to:played.to};
-   }
-   aiBusy=false;selected=null;legal=[];render();
-  },180);
+  },150);
  }
  document.getElementById('mode').addEventListener('change',e=>{
   computerEnabled=e.target.value==='computer';
