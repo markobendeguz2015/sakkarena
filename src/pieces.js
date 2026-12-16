@@ -1,0 +1,360 @@
+import * as T from '../vendor/three.module.min.js'
+
+// The turned profiles are specified in board units, as [radius, height] pairs.
+const plinth = [
+  [0, 0],
+  [0.35, 0],
+  [0.38, 0.014],
+  [0.391, 0.034],
+  [0.391, 0.057],
+  [0.38, 0.073],
+  [0.361, 0.078],
+  [0.361, 0.1],
+  [0.38, 0.113],
+  [0.38, 0.142],
+  [0.37, 0.166],
+  [0.34, 0.195],
+  [0.302, 0.216],
+  [0.275, 0.229],
+  [0.257, 0.246],
+  [0.258, 0.259],
+  [0.275, 0.274],
+  [0.275, 0.291],
+  [0.257, 0.305],
+]
+const stem = [
+  [0.239, 0.307],
+  [0.219, 0.33],
+  [0.185, 0.404],
+  [0.15, 0.513],
+  [0.132, 0.624],
+  [0.126, 0.74],
+  [0.132, 0.812],
+  [0.15, 0.868],
+  [0.184, 0.907],
+  [0.242, 0.922],
+  [0.254, 0.937],
+  [0.25, 0.956],
+  [0.23, 0.967],
+  [0.197, 0.972],
+  [0.197, 1],
+  [0.258, 1.015],
+  [0.268, 1.03],
+  [0.266, 1.049],
+  [0.245, 1.062],
+  [0.165, 1.077],
+]
+
+const vertexShader = `
+  varying vec3 vNormal, vPosition;
+  varying float height; varying vec3 localPos;
+  void main() {
+    vec4 pos = modelMatrix * vec4(position,1.);
+    vPosition = pos.xyz;
+    vNormal = normalize(mat3(modelMatrix) * normal);
+    height = pos.y; localPos = position;
+    gl_Position = projectionMatrix * viewMatrix * pos;
+  }
+`
+
+// A large window, a cool softbox and a warm strip light give the stones
+// their curved reflections. Work in display colours for this stylized shader.
+function glaze(stone, gold, cut = false) {
+  return new T.ShaderMaterial({
+    vertexShader,
+    defines: { STONE: +stone, GOLD: +gold, MITRE: +cut },
+    fragmentShader: `
+    varying vec3 vNormal, vPosition;
+    varying float height; varying vec3 localPos;
+    float lobe(vec3 r, vec3 light, float size) {
+      return pow(max(0.,dot(r,normalize(light))),size);
+    }
+    void main() {
+      vec3 n = normalize(vNormal);
+      vec3 eye = normalize(cameraPosition - vPosition);
+      vec3 r = reflect(-eye,n);
+      float edge = pow(clamp(1. - dot(eye,n),0.,1.),3.);
+      float key = dot(n,normalize(vec3(-.72,1.,.34)));
+      float fill = dot(n,normalize(vec3(.65,.45,-.58)));
+      float sky = smoothstep(-.4,.8,r.y);
+      float window = lobe(r,vec3(-.74,.81,.45),10.);
+      float rim = lobe(r,vec3(-.65,.3,-1.),6.);
+      float line = lobe(r,vec3(.99,.48,-.55),15.);
+      float strip = pow(max(0., 1.-abs(r.x+.62)*1.3), 9.) * sky;
+      vec3 cl;
+      #if GOLD
+        cl = mix(vec3(.29,.12,.038),vec3(1.,.71,.32),sky);
+        cl += vec3(1.,.88,.6)*(.58*window + .66*rim + .8*line + strip + .28*edge);
+        cl += vec3(.57,.4,.19) * (smoothstep(.72,.99,-r.y) + .6*max(0.,key));
+      #elif STONE
+        cl = mix(vec3(.38,.24,.21), vec3(1.,.938,.802), smoothstep(-.63,1.04,key));
+        cl += vec3(.118,.119,.133)*max(0.,fill);
+        cl += vec3(.26,.205,.135)*(1.-smoothstep(-1.,-.35,n.y));
+        cl += vec3(.26,.19,.12)*rim + vec3(.23,.22,.21)*line;
+        cl += vec3(.21,.21,.23)*window + vec3(.18,.17,.13)*edge;
+        cl -= vec3(.069,.07,.07)*smoothstep(.4,.96,n.y);
+      #else
+        cl = vec3(.045,.033,.066) + max(key,0.)*vec3(.08,.067,.105);
+        cl += sky*vec3(.062,.051,.07) + .07*smoothstep(.55,1.,-r.y);
+        cl += vec3(.48,.41,.38)*window + vec3(.68,.47,.36)*rim;
+        cl += vec3(.39,.34,.55)*line + vec3(.23,.21,.3)*strip;
+        cl += vec3(.39,.31,.33)*edge;
+      #endif
+      cl += vec3(.52,.49,.46) * lobe(r,vec3(-.64,.81,.39),110.);
+      cl += vec3(.66,.49,.35) * lobe(r,vec3(-.32,.32,-1.),22.);
+      cl *= .57 + .43*smoothstep(.0,.13,height);
+      #if MITRE
+        if(abs((localPos.x+.07) - .64*(localPos.y-1.16)) < .023 && localPos.y>1.16 && localPos.y<1.459)
+          cl *= .24;
+      #endif
+      gl_FragColor = vec4(cl, 1.);
+    }`,
+  })
+}
+
+function knight(add, body, metal) {
+  // A sequence of oval cross sections follows the curve of the neck to the muzzle.
+  function carve(sections, material) {
+    const points = [],
+      indices = [],
+      sides = 28
+    sections.forEach(([x, y, radius, width, angle], row) => {
+      for (let i = 0; i < sides; i++) {
+        const a = (i * Math.PI * 2) / sides
+        const d = Math.cos(a) * radius
+        points.push(x + Math.cos(angle) * d, y + Math.sin(angle) * d, Math.sin(a) * width)
+        if (!row) continue
+        const p = row * sides + i,
+          q = row * sides + ((i + 1) % sides)
+        indices.push(p - sides, p, q, p - sides, q, q - sides)
+      }
+    })
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    g.setIndex(indices)
+    g.computeVertexNormals()
+    add(g, material)
+  }
+  carve(
+    [
+      [0, 0.28, 0.26, 0.23, 0],
+      [0, 0.32, 0.29, 0.26, 0],
+      [0, 0.4, 0.3, 0.262, 0],
+      [0.018, 0.5, 0.27, 0.218, 0.1],
+      [0.092, 0.63, 0.213, 0.16, 0.17],
+      [0.13, 0.77, 0.177, 0.14, 0.25],
+      [0.095, 0.93, 0.184, 0.146, 0.56],
+      [0.028, 1.021, 0.18, 0.155, 1.02],
+      [-0.075, 1.047, 0.168, 0.161, 1.58],
+      [-0.16, 1.025, 0.148, 0.135, 2],
+      [-0.217, 0.949, 0.106, 0.106, 2.24],
+      [-0.31, 0.86, 0.089, 0.092, 2.34],
+      [-0.36, 0.814, 0.103, 0.112, 2.41],
+      [-0.406, 0.775, 0.095, 0.102, 2.52],
+      [-0.423, 0.74, 0.071, 0.089, 2.52],
+      [-0.43, 0.729, 0, 0, 2.52],
+    ],
+    body,
+  )
+  // Scalloped mane, ears, cheeks and eyes
+  for (let i = 0; i < 10; i++) {
+    const t = i / 9
+    const x = 0.285 - 0.23 * t ** 3
+    const y = 0.56 + 0.651 * t
+    const mesh = add(new T.SphereGeometry(1, 16, 12), body, x, y, 0)
+    mesh.scale.set(0.109, 0.074, 0.077)
+    mesh.rotation.z = -0.85 + t * 0.78
+  }
+  for (const s of [-1, 1]) {
+    const cheek = add(new T.SphereGeometry(1, 20, 16), body, -0.062, 0.951, s * 0.096)
+    cheek.scale.set(0.127, 0.143, 0.078)
+    const ear = add(new T.ConeGeometry(0.076, 0.241, 14), body, -0.087, 1.209, s * 0.076)
+    ear.rotation.z = 0.29
+    ear.rotation.x = s * 0.194
+    add(new T.SphereGeometry(0.027, 12, 10), metal, -0.21, 1.044, s * 0.113)
+    add(new T.SphereGeometry(0.017, 12, 10), metal, -0.412, 0.826, s * 0.074)
+  }
+}
+
+function build(type, body, metal, mitre) {
+  const group = new T.Group()
+  function add(geometry, material, x = 0, y = 0, z = 0) {
+    const mesh = new T.Mesh(geometry, material)
+    mesh.position.set(x, y, z)
+    group.add(mesh)
+    return mesh
+  }
+  function lathe(profile, material = body) {
+    add(
+      new T.LatheGeometry(
+        profile.map(([r, y]) => new T.Vector2(r, y)),
+        48,
+      ),
+      material,
+    )
+  }
+  function ball(radius, y, material = body) {
+    add(new T.SphereGeometry(radius, 36, 22), material, 0, y, 0)
+  }
+  function band(radius, y, thickness = 0.016) {
+    lathe(
+      [
+        [radius - 0.02, y - thickness],
+        [radius, y - thickness],
+        [radius + 0.007, y - 0.005],
+        [radius + 0.007, y + 0.006],
+        [radius, y + thickness],
+        [radius - 0.02, y + thickness],
+      ],
+      metal,
+    )
+  }
+
+  lathe(plinth)
+  band(0.374, 0.091)
+  if (type === 'p') {
+    lathe([
+      [0.253, 0.304],
+      [0.221, 0.342],
+      [0.178, 0.424],
+      [0.15, 0.537],
+      [0.147, 0.636],
+      [0.172, 0.691],
+      [0.254, 0.704],
+      [0.269, 0.722],
+      [0.27, 0.741],
+      [0.248, 0.757],
+      [0.12, 0.789],
+      [0, 0.789],
+    ])
+    ball(0.263, 0.982)
+    group.scale.set(0.77, 0.733, 0.77)
+  } else if (type === 'r') {
+    lathe([
+      [0.253, 0.304],
+      [0.22, 0.348],
+      [0.199, 0.46],
+      [0.19, 0.76],
+      [0.211, 0.797],
+      [0.27, 0.813],
+      [0.284, 0.836],
+      [0.279, 0.861],
+      [0.247, 0.872],
+      [0.247, 0.901],
+      [0.321, 0.942],
+      [0.321, 1.038],
+      [0.242, 1.052],
+      [0.217, 1.039],
+      [0.21, 1],
+      [0, 1],
+    ])
+    band(0.253, 0.887)
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3
+      const block = add(
+        new T.BoxGeometry(0.172, 0.143, 0.116),
+        body,
+        0.264 * Math.sin(a),
+        1.097,
+        0.264 * Math.cos(a),
+      )
+      block.rotation.y = a
+    }
+    group.scale.set(0.94, 1, 0.94)
+  } else if (type === 'n') {
+    lathe([
+      [0.257, 0.305],
+      [0.22, 0.32],
+      [0, 0.32],
+    ])
+    knight(add, body, metal)
+    group.scale.set(0.93, 1, 0.93)
+  } else {
+    lathe([...stem, [0, 1.077]])
+    band(0.208, 0.985)
+    if (type === 'b') {
+      lathe(
+        [
+          [0.095, 1.049],
+          [0.161, 1.07],
+          [0.203, 1.12],
+          [0.222, 1.185],
+          [0.217, 1.248],
+          [0.183, 1.316],
+          [0.113, 1.393],
+          [0.052, 1.456],
+          [0.018, 1.486],
+          [0, 1.49],
+        ],
+        mitre,
+      )
+      ball(0.067, 1.502)
+      group.scale.set(0.895, 0.9, 0.895)
+    } else if (type === 'q') {
+      const cup = [
+        [0.141, 1.068],
+        [0.129, 1.13],
+        [0.141, 1.195],
+        [0.18, 1.26],
+        [0.238, 1.321],
+        [0.29, 1.353],
+        [0.292, 1.381],
+        [0.227, 1.383],
+        [0.181, 1.4],
+        [0.132, 1.452],
+        [0, 1.455],
+      ]
+      lathe(cup)
+      band(0.289, 1.371)
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI) / 5
+        const point = add(
+          new T.ConeGeometry(0.083, 0.175, 12),
+          body,
+          0.25 * Math.sin(a),
+          1.401,
+          0.25 * Math.cos(a),
+        )
+        point.quaternion.setFromUnitVectors(
+          new T.Vector3(0, 1, 0),
+          new T.Vector3(0.364 * Math.sin(a), 1, 0.364 * Math.cos(a)).normalize(),
+        )
+        add(new T.SphereGeometry(0.036, 12, 8), metal, 0.283 * Math.sin(a), 1.477, 0.283 * Math.cos(a))
+      }
+      ball(0.15, 1.387)
+      ball(0.066, 1.579, metal)
+    } else {
+      lathe([
+        [0.138, 1.061],
+        [0.147, 1.129],
+        [0.197, 1.217],
+        [0.259, 1.307],
+        [0.272, 1.366],
+        [0.265, 1.396],
+        [0.24, 1.41],
+        [0.169, 1.416],
+        [0.136, 1.444],
+        [0.089, 1.464],
+        [0, 1.471],
+      ])
+      band(0.268, 1.363)
+      ball(0.072, 1.478)
+      add(new T.BoxGeometry(0.086, 0.346, 0.09), metal, 0, 1.666, 0)
+      add(new T.BoxGeometry(0.274, 0.082, 0.09), metal, 0, 1.71, 0)
+      group.scale.set(1.035, 1, 1.035)
+    }
+  }
+  group.scale.y *= 0.945
+  return group
+}
+
+export function pieceLibrary() {
+  const library = {},
+    metal = glaze(false, true)
+  for (const color of ['w', 'b']) {
+    const body = glaze(color === 'w', false)
+    const mitre = glaze(color === 'w', false, true)
+    for (const type of 'pnbrqk') library[color + type] = build(type, body, metal, mitre)
+  }
+  return library
+}

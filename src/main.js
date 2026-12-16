@@ -1,0 +1,553 @@
+import { createBoard } from './board.js'
+import { Engine, levels } from './engine.js'
+import { Match, defaults, colorName, pieceName, other } from './game.js'
+import { input, flatBoard, sprite } from './controls.js'
+import { unlock, playSound } from './sound.js'
+
+const $ = (id) => document.getElementById(id)
+const icon = (name) =>
+  '<svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#' + name + '"></use></svg>'
+for (const el of document.querySelectorAll('[data-icon]')) {
+  el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon))
+  if (el.ariaLabel) el.title = el.ariaLabel
+}
+const key = 'sakkarena.v1'
+function restore() {
+  try {
+    return new Match(JSON.parse(localStorage.getItem(key)))
+  } catch {
+    return new Match()
+  }
+}
+function save() {
+  try {
+    localStorage.setItem(key, match.serialize())
+  } catch {
+    notify('A böngésző nem engedélyezi a mentést.')
+  }
+}
+
+let match = restore(),
+  board,
+  selected,
+  legal = [],
+  hint,
+  suggesting = false
+let hover, focus, toastTimer
+const engine = new Engine()
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const canPlay = () => match.review === null && !match.computer && !match.game.isGameOver()
+const isLegal = (square) => legal.some((move) => move.to === square)
+const index = () => match.review ?? match.history.length
+
+function notify(text) {
+  clearTimeout(toastTimer)
+  $('toast').textContent = text
+  $('toast').hidden = false
+  toastTimer = setTimeout(() => ($('toast').hidden = true), 2900)
+}
+function draw(move) {
+  const position = match.position
+  const pieces = position.board().flat().filter(Boolean)
+  const check = position.inCheck()
+    ? pieces.find((p) => p.type === 'k' && p.color === position.turn()).square
+    : null
+  board.render(
+    {
+      ...match.options,
+      pieces,
+      last: match.history[index() - 1],
+      check,
+      selected,
+      hint,
+      hover,
+      focus,
+      legal: match.options.highlights ? legal : [],
+      animate: match.options.animate && !reducedMotion.matches,
+    },
+    move,
+  )
+}
+function clearSelection() {
+  selected = null
+  legal = []
+  hover = hint = null
+  if (suggesting) engine.cancel()
+  suggesting = false
+}
+function select(square) {
+  clearSelection()
+  if (square && canPlay() && match.game.get(square)?.color === match.game.turn()) {
+    selected = square
+    legal = match.game.moves({ square, verbose: true })
+  }
+  draw()
+  status()
+}
+function click(square) {
+  if (match.review !== null) return review(match.history.length)
+  if (!canPlay()) return
+  if (isLegal(square)) {
+    const choices = legal.filter((move) => move.to === square)
+    if (choices.length === 1) play(choices[0])
+    else promote(choices)
+  } else select(selected === square ? null : square)
+}
+function play(move) {
+  clearSelection()
+  const played = match.play(move)
+  if (match.options.sound) playSound(played)
+  save()
+  render(played)
+  if (match.game.isGameOver()) result()
+  else computerMove()
+}
+function computerMove() {
+  if (!match.computer) return
+  engine.choose(match.game, match.history, match.options.level, (move, fallback) => {
+    if (fallback) notify('A Stockfish nem érhető el. Kezdő szintű lépés következik.')
+    play(move)
+  })
+}
+function status() {
+  const { game, options } = match
+  let text = match.result()
+  if (match.review !== null) text = 'Visszajátszás · ' + index() + ' / ' + match.history.length
+  else if (!text) {
+    text = match.computer
+      ? 'A gép gondolkodik…'
+      : suggesting
+        ? 'Tipp keresése…'
+        : hint
+          ? 'Tipp · ' +
+            hint.from +
+            ' → ' +
+            hint.to +
+            (hint.promotion ? ' · ' + pieceName[hint.promotion] : '')
+          : options.mode === 'local'
+            ? colorName[game.turn()] + ' következik'
+            : 'Te következel'
+    if (game.inCheck()) text = 'Sakk! ' + text
+  }
+  $('turn').textContent = text
+  $('turn').parentNode.className =
+    'status glass' +
+    (match.computer || suggesting ? ' busy' : '') +
+    (match.position.inCheck() ? ' warning' : '')
+  $('hint').disabled = !canPlay() || suggesting
+  $('undo').disabled = !match.canUndo || match.review !== null
+}
+function player(id, color, name, avatar) {
+  const root = $(id)
+  root.classList.toggle('active', match.game.turn() === color && !match.game.isGameOver())
+  root.querySelector('h2').textContent = name
+  root.querySelector('.avatar').innerHTML = icon(avatar)
+  root.querySelector('.color').className = 'color ' + (color === 'w' ? 'white' : 'black')
+  root.querySelector('.color span').textContent = colorName[color]
+}
+function format(ms) {
+  const seconds = Math.floor(ms / 1000)
+  return [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':')
+}
+function clocks() {
+  const side = match.options.side
+  $('player').querySelector('time').textContent = format(match.times[side])
+  $('opponent').querySelector('time').textContent = format(match.times[other(side)])
+}
+function history() {
+  const moves = match.history,
+    n = index()
+  $('empty').hidden = !!moves.length
+  $('moves').hidden = !moves.length
+  $('prev').disabled = !n || match.computer
+  $('next').disabled = $('latest').disabled = n === moves.length
+  const rows = []
+  for (let i = 0; i < moves.length; i += 2) {
+    const pair = moves
+      .slice(i, i + 2)
+      .map(
+        (m, j) =>
+          '<button data-index="' +
+          (i + j + 1) +
+          '" class="' +
+          (n === i + j + 1 ? 'current' : '') +
+          '"' +
+          (match.computer ? ' disabled' : '') +
+          '>' +
+          m.san +
+          '</button>',
+      )
+    rows.push('<div class="move-row"><span>' + (i / 2 + 1) + '.</span>' + pair.join('') + '</div>')
+  }
+  $('moves').innerHTML = rows.join('')
+  const current = $('moves').querySelector('.current')
+  if (!n) $('moves').scrollTop = 0
+  else if (current)
+    $('moves').scrollTop =
+      current.parentNode.offsetTop - $('moves').offsetTop - $('moves').clientHeight / 2 + 16
+}
+function bars(n) {
+  return (
+    '<span class="bars">' +
+    levels.map((_, i) => '<i' + (i <= n ? ' class="on"' : '') + '></i>').join('') +
+    '</span>'
+  )
+}
+function setIcon(id, name, label) {
+  const button = $(id)
+  button.innerHTML = icon(name)
+  button.title = button.ariaLabel = label
+}
+function render(move) {
+  const { mode, side, level, sound } = match.options
+  const local = mode === 'local'
+  player('opponent', other(side), local ? '2. játékos' : 'Számítógép', local ? 'user-round' : 'bot')
+  player('player', side, local ? '1. játékos' : 'Te', 'user-round')
+  $('level').parentNode.hidden = local
+  $('levelName').textContent = levels[level].name
+  $('level').querySelector('.bars').outerHTML = bars(level)
+  $('level').ariaLabel = 'Nehézségi szint – ' + levels[level].name
+  $('levels').innerHTML = levels
+    .map(
+      ({ name }, i) =>
+        '<button data-level="' +
+        i +
+        '" aria-pressed="' +
+        (level === i) +
+        '">' +
+        bars(i) +
+        name +
+        (level === i ? icon('check') : '') +
+        '</button>',
+    )
+    .join('')
+  setIcon('sound', sound ? 'volume-2' : 'volume-x', sound ? 'Hang kikapcsolása' : 'Hang bekapcsolása')
+  clocks()
+  history()
+  status()
+  draw(move)
+}
+
+function review(n) {
+  if (match.computer) return
+  clearSelection()
+  match.review = n >= match.history.length ? null : Math.max(0, n)
+  render()
+}
+$('prev').onclick = () => review(index() - 1)
+$('next').onclick = () => review(index() + 1)
+$('latest').onclick = () => review(match.history.length)
+$('moves').onclick = (e) => {
+  if (e.target.dataset.index) review(Number(e.target.dataset.index))
+}
+$('undo').onclick = () => {
+  engine.cancel()
+  clearSelection()
+  match.undo()
+  save()
+  render()
+}
+$('hint').onclick = () => {
+  clearSelection()
+  suggesting = true
+  status()
+  draw()
+  engine.choose(
+    match.game,
+    match.history,
+    3,
+    (move, fallback) => {
+      suggesting = false
+      if (fallback) notify('A Stockfish jelenleg nem érhető el.')
+      else hint = move
+      status()
+      draw()
+    },
+    true,
+  )
+}
+
+function togglePopup(id, button, show) {
+  $(id).hidden = !show
+  $(button).setAttribute('aria-expanded', String(show))
+}
+function closePopups() {
+  togglePopup('levels', 'level', false)
+  togglePopup('viewOptions', 'camera', false)
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.dropdown')) togglePopup('levels', 'level', false)
+  if (!e.target.closest('.tools')) togglePopup('viewOptions', 'camera', false)
+})
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closePopups()
+    if (match.review !== null && !$('modal').open) review(match.history.length)
+  }
+})
+$('level').onclick = () => togglePopup('levels', 'level', $('levels').hidden)
+$('levels').onclick = (e) => {
+  const button = e.target.closest('button')
+  if (!button) return
+  engine.cancel()
+  clearSelection()
+  match.options.level = Number(button.dataset.level)
+  closePopups()
+  save()
+  render()
+  computerMove()
+  $('level').focus()
+}
+$('camera').onclick = () => {
+  $('tilt').value = match.options.tilt
+  $('yaw').value = match.options.yaw
+  togglePopup('viewOptions', 'camera', $('viewOptions').hidden)
+}
+for (const option of ['tilt', 'yaw'])
+  $(option).oninput = (e) => {
+    match.options[option] = Number(e.target.value)
+    draw()
+    save()
+  }
+$('defaultView').onclick = () => {
+  for (const name of ['tilt', 'yaw']) $(name).value = match.options[name] = defaults[name]
+  draw()
+  save()
+}
+$('flip').onclick = () => {
+  closePopups()
+  match.options.flip = !match.options.flip
+  draw()
+  save()
+}
+$('fullscreen').onclick = async () => {
+  closePopups()
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    notify('A böngésző itt nem engedélyezi a teljes képernyőt.')
+  }
+}
+document.onfullscreenchange = () => {
+  const full = document.fullscreenElement
+  setIcon(
+    'fullscreen',
+    full ? 'minimize' : 'maximize',
+    full ? 'Kilépés a teljes képernyőről' : 'Teljes képernyő',
+  )
+}
+function enableSound() {
+  if (match.options.sound) unlock()
+}
+document.addEventListener('pointerup', enableSound, true)
+document.addEventListener('keydown', enableSound, true)
+$('sound').onclick = () => {
+  match.options.sound = !match.options.sound
+  if (match.options.sound) {
+    unlock()
+    playSound()
+  }
+  save()
+  render()
+}
+
+function modal(title, html) {
+  closePopups()
+  $('modalHeading').textContent = title
+  $('modalContent').innerHTML = html
+  $('modal').showModal()
+}
+$('close').onclick = () => $('modal').close()
+$('modal').onclick = (e) => {
+  if (e.target !== $('modal')) return
+  const { left, right, top, bottom } = $('modal').getBoundingClientRect()
+  if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) $('modal').close()
+}
+function promote(choices) {
+  modal(
+    'Gyalogátváltozás',
+    '<p>Válassz figurát!</p><div class="options promotion">' +
+      choices
+        .map(
+          (m) =>
+            '<button title="' +
+            pieceName[m.promotion] +
+            '">' +
+            sprite({ color: m.color, type: m.promotion }) +
+            '</button>',
+        )
+        .join('') +
+      '</div>',
+  )
+  document.querySelectorAll('.promotion button').forEach((el, i) => {
+    el.onclick = () => {
+      $('modal').close()
+      play(choices[i])
+    }
+  })
+}
+function result() {
+  const title = match.game.isCheckmate() ? 'Sakk-matt!' : 'Döntetlen'
+  modal(
+    title,
+    '<p>' +
+      match.result().replace('Matt! ', '') +
+      '</p>' +
+      '<button id="reviewGame" class="secondary">Táblanézet</button><button class="primary" id="restart">Új játék</button>',
+  )
+  $('reviewGame').onclick = $('close').onclick
+  $('restart').onclick = newGame
+}
+function newGame() {
+  const { mode, level, side } = match.options
+  modal(
+    'Új játék',
+    '<form id="setup"><label>Játékmód<select name="mode">' +
+      '<option value="computer">Gép ellen</option><option value="local">Két játékos egy eszközön</option></select></label>' +
+      '<label id="difficulty">Nehézségi szint<select name="level">' +
+      levels.map(({ name }, i) => '<option value="' + i + '">' + name + '</option>').join('') +
+      '</select></label><label id="sideLabel"><span></span><select name="side">' +
+      '<option value="w">Világos</option><option value="b">Sötét</option><option value="random">Véletlenszerű</option></select></label>' +
+      (match.history.length && !match.game.isGameOver()
+        ? '<p class="note">Az új játék indításával a mostani játszma véget ér.</p>'
+        : '') +
+      '<button class="primary">' +
+      icon('play') +
+      'Játék indítása</button></form>',
+  )
+  const setup = $('setup'),
+    fields = setup.elements
+  fields.mode.value = mode
+  fields.level.value = level
+  fields.side.value = side
+  fields.mode.onchange = () => {
+    const local = fields.mode.value === 'local'
+    $('difficulty').hidden = local
+    $('sideLabel').firstElementChild.textContent = local ? 'Az első játékos színe' : 'A te színed'
+  }
+  fields.mode.onchange()
+  setup.onsubmit = (e) => {
+    e.preventDefault()
+    engine.cancel()
+    engine.dispose()
+    clearSelection()
+    const options = {
+      ...match.options,
+      mode: fields.mode.value,
+      level: Number(fields.level.value),
+      side: fields.side.value,
+    }
+    if (options.side === 'random') options.side = Math.random() < 0.5 ? 'w' : 'b'
+    options.flip = options.side === 'b'
+    match = new Match()
+    match.options = options
+    $('modal').close()
+    save()
+    render()
+    computerMove()
+    window.scrollTo(0, 0)
+  }
+}
+$('new').onclick = newGame
+$('settings').onclick = () => {
+  const options = { labels: 'Mezők jelölése', highlights: 'Lehetséges lépések', animate: 'Lépésanimációk' }
+  modal(
+    'Beállítások',
+    Object.entries(options)
+      .map(
+        ([key, label]) =>
+          '<label class="switch">' +
+          label +
+          '<input type="checkbox" data-option="' +
+          key +
+          '"' +
+          (match.options[key] ? ' checked' : '') +
+          '></label>',
+      )
+      .join('') +
+      '<button class="secondary" id="export"' +
+      (match.history.length ? '' : ' disabled') +
+      '>' +
+      icon('download') +
+      'Játszma mentése (PGN)</button>',
+  )
+  document.querySelectorAll('[data-option]').forEach(
+    (element) =>
+      (element.onchange = () => {
+        match.options[element.dataset.option] = element.checked
+        draw()
+        save()
+      }),
+  )
+  $('export').onclick = () => {
+    const { game, options } = match
+    const name = (color) =>
+      options.side === color
+        ? '1. játékos'
+        : options.mode === 'local'
+          ? '2. játékos'
+          : 'Számítógép / ' + levels[options.level].name
+    const result = game.isCheckmate()
+      ? game.turn() === 'w'
+        ? '0-1'
+        : '1-0'
+      : game.isDraw()
+        ? '1/2-1/2'
+        : '*'
+    game.setHeader('Event', 'Sakk Aréna')
+    game.setHeader('Date', match.date)
+    game.setHeader('White', name('w'))
+    game.setHeader('Black', name('b'))
+    game.setHeader('Result', result)
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([game.pgn()], { type: 'application/x-chess-pgn' }))
+    link.download = 'sakk-arena.pgn'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  }
+}
+$('help').onclick = () =>
+  modal(
+    'Hogyan játssz?',
+    '<p>Válassz ki egy bábut, majd a célmezőt, vagy húzd oda a figurát. Billentyűzettel a nyilakat és az Entert használd.</p>' +
+      '<p>A pontok a szabad célmezőket, a karikák az ütéseket jelzik. Sáncoláshoz lépj a királlyal két mezőt a bástya felé. A gyalog az utolsó sorban átváltozhat.</p>' +
+      '<p>A <b>Tipp</b> megmutat egy javasolt lépést. A <b>Vissza</b> a gép válaszát is visszavonja. A lépéslistával korábbi állásokat nézhetsz meg.</p>' +
+      '<p>Az órák az első lépéstől a gondolkodási időt mérik, időkorlát nélkül. A játszmát a böngésző automatikusan menti.</p>' +
+      '<p class="note">Sakkmotorok · chess.js és <a href="https://github.com/nmrugg/stockfish.js/tree/3f5d4d17bee569cbec41d5f6abed23717eb17c01" target="_blank" rel="noopener">Stockfish 18</a> (<a href="./vendor/stockfish/Copying.txt" target="_blank">GPLv3</a>)</p>',
+  )
+
+const canvas = $('board')
+if (canvas.getContext('webgl2', { alpha: true, antialias: true })) {
+  board = createBoard(canvas)
+  input(board, {
+    click,
+    select,
+    legal: isLegal,
+    canDrag: (square) => !!square && canPlay() && match.game.get(square)?.color === match.game.turn(),
+    mark: (type, square) => {
+      if ((type === 'focus' ? focus : hover) === square) return
+      if (type === 'focus') focus = square
+      else hover = square
+      draw()
+    },
+    flipped: () => match.options.flip,
+    piece: (square) => match.position.get(square),
+  })
+} else board = flatBoard(click)
+
+setInterval(() => {
+  if (!document.hidden && match.history.length) {
+    match.tick()
+    clocks()
+  }
+}, 500)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    match.tick()
+    save()
+  } else match.started = performance.now()
+})
+window.addEventListener('pagehide', save)
+render()
+computerMove()

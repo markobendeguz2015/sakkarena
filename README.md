@@ -1,0 +1,59 @@
+# Sakk Aréna
+
+Magyar nyelvű, böngészőben futó sakkjáték forgatható 3D táblával. Világossal vagy sötéttel játszhatsz a gép ellen, és egy eszközön ketten is sakkozhattok.
+
+## Indítás
+
+A repó könyvtárában indíts egy statikus HTTP-kiszolgálót.
+
+```sh
+python3 -m http.server 3000 --bind 127.0.0.1
+```
+
+Nyisd meg a [helyi játékot](http://127.0.0.1:3000/). Nincs szükség telepítésre vagy fordításra. Az oldal ES-modulokat és Web Workert használ, ezért HTTP vagy HTTPS szükséges. A kiszolgáló a WASM-fájlt `application/wasm` típussal szolgálja ki.
+
+## Játék
+
+- Kattints vagy koppints a figurára, majd a célmezőre. A 3D táblán húzással, illetve a nyílbillentyűkkel és az Enterrel is léphetsz.
+- A **3D nézet** gombbal módosíthatod a kamera dőlésszögét és forgatását. Ha a WebGL 2 nem érhető el, a játék a modellekből előre elkészített képeket használja.
+- A nehézséget parti közben is átállíthatod. A **Tipp** egy javasolt lépést mutat. A **Vissza** a gép válaszát is visszavonja.
+- A lépéslistával korábbi állásokat nézhetsz meg. A dupla nyíllal térhetsz vissza a játszmához.
+- Az órák az első lépéstől a gondolkodási időt mérik. Nincs időkorlát. A böngésző helyben menti az aktuális partit és a beállításokat. A Beállítások menüben PGN-fájlt is letölthetsz.
+
+| Szint | Hogyan választ lépést a gép? |
+| --- | --- |
+| Kezdő | Egyszerű, véletlennel kombinált értékelés. Figyeli a mattot, az ütéseket és a centrumot. |
+| Középhaladó | Stockfish, 0-s erősség, 4 féllépéses keresés. |
+| Haladó | Stockfish, 8-as erősség, 9 féllépéses keresés. |
+| Mester | Stockfish, 20-as erősség, lépésenként 1,2 másodperc számítási idő. |
+
+Ezek játékbeli fokozatok, hitelesített Élő-pontszám nélkül. A sakkszabályokat a chess.js ellenőrzi. A gép is csak az így kapott szabályos lépések közül választhat. A Stockfish külön háttérszálon fut. Ha nem töltődik be, a játék jelzi a hibát, és az adott lépéshez a kezdő szintet használja.
+
+## Fejlesztés
+
+A játékállapot a `src/game.js`, a gép vezérlése a `src/engine.js` fájlban található. A `src/board.js` kezeli a kamerát, a kijelölést és az animációt, a `src/pieces.js` és a `src/table.js` építi fel a jelenetet. A felületet a `src/main.js` kapcsolja össze a játékkal.
+
+A tesztek Node.js 22.7 vagy újabb verzióval futtathatók.
+
+```sh
+node --test tests/*.mjs
+```
+
+## Helyben tárolt külső összetevők
+
+- [Three.js 0.177.0](https://www.npmjs.com/package/three/v/0.177.0) · [MIT](vendor/three-LICENSE.txt)
+- [chess.js 1.4.0](https://www.npmjs.com/package/chess.js/v/1.4.0) · [BSD-2-Clause](vendor/chess.js-LICENSE.txt)
+- [Stockfish.js 18.0.0](https://www.npmjs.com/package/stockfish/v/18.0.0) · Lite, egyszálú, változatlan JS- és WASM-fájlok · [GPLv3](vendor/stockfish/Copying.txt) · [Szerzők](vendor/stockfish/AUTHORS) · [A verzió teljes forráskódja és fordítási útmutatója](https://github.com/nmrugg/stockfish.js/tree/3f5d4d17bee569cbec41d5f6abed23717eb17c01)
+- [Lucide](https://lucide.dev/) ikonok · [Licenc](vendor/lucide-static-LICENSE.txt)
+- [Lora](assets/fonts/lora-LICENSE.txt) és [Manrope](assets/fonts/manrope-LICENSE.txt) betűkészletek · SIL Open Font License
+
+<details>
+<summary>Az eredeti tervezési prompt</summary>
+
+Építs magyar nyelvű, azonnal játszható, mobilon is kényelmes 3D sakkjátékot. A hangulat egy alpesi tó alkonyatkor. A naplemente arany fénye visszacsillan a vízen, a távolban lilás hegyek, elöl sötét fenyők. A látvány középpontja az igazi térbeli sakktábla. Elefántcsont és sötét ametiszt mezők, aranyberakásos szegély, gondosan faragott világos és sötét Staunton figurák, finom tükröződés, kontaktárnyékok és természetes lépésanimációk. Legyen állítható a nézőpont. A tábla maradjon minden nézetben jól olvasható.
+
+Az oldal induljon közvetlenül egy játszmával. Egyetlen, letisztult sötét üvegpanelen kapjon helyet a gép erőssége, a játszma állása, az előzmények, a visszavonás, a segítség és az új játék. Használj elegáns könyvbetűket a címekhez, jól olvasható kezelőszerveket, egységes vonalas ikonokat és meleg, aranyszínű kiemeléseket.
+
+A gép négy különböző erősséggel tudjon játszani kezdőtől mesterig. Gondolkodás közben is maradjon gyors a felület. Választható legyen mindkét szín és a helyi kétjátékos mód. A szabályos lépések, a sakk és az utolsó lépés jelzése, minden különleges lépés és a játszma eredménye legyen egyértelmű. Az oldal újratöltése után lehessen folytatni a játszmát.
+
+</details>
