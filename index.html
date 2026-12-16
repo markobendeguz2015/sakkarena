@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Sakk Aréna</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--muted:#9aa8bf;--accent:#8bd3a8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#1b2942,#0b1020 58%);font-family:Inter,system-ui,Arial,sans-serif;color:#f5f7fb}
+header{padding:24px 18px 12px;text-align:center}h1{margin:0;font-size:clamp(28px,5vw,44px);letter-spacing:.12em}header p{color:var(--muted);margin:8px 0}
+main{width:min(100% - 24px,960px);margin:12px auto 40px;display:grid;grid-template-columns:minmax(0,600px) minmax(230px,1fr);gap:18px;align-items:start}
+.panel{background:#151d30eF;border:1px solid #293650;border-radius:18px;padding:16px;box-shadow:0 18px 50px #0005}
+.status{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}.turn{font-weight:700}.hint{font-size:13px;color:var(--muted)}
+.board{display:grid;grid-template-columns:repeat(8,1fr);overflow:hidden;border-radius:10px;border:3px solid #26344c;aspect-ratio:1}
+.square{border:0;position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1;cursor:pointer;padding:0;font-family:"DejaVu Sans",serif;font-size:clamp(25px,6.7vw,62px);line-height:1}
+.light{background:#e8dfcb;color:#172033}.dark{background:#78936c;color:#172033}
+.square.selected{box-shadow:inset 0 0 0 5px #f4cf58}.square.last{background-image:linear-gradient(#f4d35e55,#f4d35e55)}
+.square.legal:after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:#163d28a8}
+.square.capture:after{content:"";position:absolute;inset:5%;border:4px solid #163d28a8;border-radius:50%}
+.coord{position:absolute;font:11px system-ui;opacity:.8;z-index:2}.rank{top:3px;left:4px}.file{bottom:2px;right:4px}
+.controls{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}button.action{border:1px solid #35445e;border-radius:10px;padding:10px 14px;background:#24324a;color:white;font-weight:650;cursor:pointer}button.action.primary{background:#28734b;border-color:#398b5e}button:disabled{opacity:.4;cursor:not-allowed}
+.side h2{font-size:17px;margin:2px 0 12px}.moves{max-height:320px;overflow:auto;color:#dce5f4;font-variant-numeric:tabular-nums}.move-row{display:grid;grid-template-columns:34px 1fr 1fr;padding:7px 8px;border-radius:7px}.move-row:nth-child(even){background:#202b40}.muted{color:var(--muted);font-size:13px}.tip{margin-top:15px;padding:12px;background:#202b40;border-radius:10px;color:#c5d0e2;font-size:13px;line-height:1.5}
+footer{text-align:center;color:#71819b;font-size:12px;padding:0 12px 24px}
+@media(max-width:720px){main{grid-template-columns:1fr;max-width:600px}.side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side h2{grid-column:1/-1}.moves{max-height:180px}.tip{margin:0}}
+</style>
+</head>
+<body>
+<header><h1>♟ SAKK ARÉNA</h1><p>Hívd ki a barátodat egy játszmára!</p></header>
+<main>
+<section class="panel">
+ <div class="status"><div><div class="turn" id="turn">Fehér következik</div><div class="hint" id="status">Válassz egy bábut, majd egy célmezőt.</div></div><div>♔ <span id="moveNo">1</span>. lépés</div></div>
+ <div class="board" id="board" aria-label="Sakktábla"></div>
+ <div class="controls">
+  <button class="action" id="undo">↶ Vissza</button>
+  <button class="action primary" id="reset">＋ Új játék</button>
+  <button class="action" id="flip">⇅ Tábla megfordítása</button>
+ </div>
+</section>
+<aside class="panel side">
+ <h2>Játszmalista</h2><div class="moves" id="moves"><p class="muted">A lépések itt jelennek meg.</p></div>
+ <div class="tip"><b>Hogyan játssz?</b><br>Fehér kezd. Kattints a saját figurádra, majd arra a mezőre, ahová lépni szeretnél. A szabálytalan lépéseket a játék nem engedi.</div>
+ <div class="tip"><b>Játékszabályok</b><br>A sáncolás, az en passant és a gyalogátváltozás is támogatott. A sakkot, mattot és pattot a rendszer jelzi.</div>
+</aside>
+</main>
+<footer>Sakk Aréna · Jó játékot!</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+(() => {
+ const game = new Chess();
+ const boardEl=document.getElementById('board'), movesEl=document.getElementById('moves');
+ const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+ let selected=null, legal=[], flipped=false, last=null;
+ const files='abcdefgh', ranks='87654321';
+ function render(){
+  boardEl.innerHTML='';
+  const board=game.board();
+  const fileOrder=flipped?[...files].reverse():[...files], rankOrder=flipped?[...ranks].reverse():[...ranks];
+  rankOrder.forEach((rank,ri)=>fileOrder.forEach((file,fi)=>{
+   const sq=file+rank, piece=board[8-Number(rank)][files.indexOf(file)];
+   const btn=document.createElement('button');btn.className='square '+((files.indexOf(file)+Number(rank))%2?'dark':'light');
+   if(selected===sq)btn.classList.add('selected');
+   if(last&&(last.from===sq||last.to===sq))btn.classList.add('last');
+   if(legal.some(m=>m.to===sq))btn.classList.add(piece?'capture':'legal');
+   btn.setAttribute('aria-label',sq+(piece?' '+piece.type:''));
+   btn.textContent=piece?glyph[piece.color+piece.type]:'';
+   if(fi===0){const c=document.createElement('span');c.className='coord rank';c.textContent=rank;btn.append(c)}
+   if(ri===7){const c=document.createElement('span');c.className='coord file';c.textContent=file;btn.append(c)}
+   btn.addEventListener('click',()=>clickSquare(sq));boardEl.append(btn);
+  }));
+  const turn=game.turn()==='w'?'Fehér':'Fekete';
+  document.getElementById('turn').textContent=game.game_over()?'A játszma véget ért':turn+' következik';
+  let msg='Válassz egy bábut, majd egy célmezőt.';
+  if(game.in_checkmate())msg='Sakk-matt! '+(game.turn()==='w'?'Fekete':'Fehér')+' nyert.';
+  else if(game.in_stalemate())msg='Patt – döntetlen.';
+  else if(game.in_draw())msg='Döntetlen.';
+  else if(game.in_check())msg='Sakk!';
+  document.getElementById('status').textContent=msg;
+  document.getElementById('moveNo').textContent=game.move_number();
+  document.getElementById('undo').disabled=game.history().length===0;
+  renderMoves();
+ }
+ function clickSquare(sq){
+  if(game.game_over())return;
+  const piece=game.get(sq);
+  if(selected){
+   if(sq===selected){selected=null;legal=[];render();return;}
+   const move=game.move({from:selected,to:sq,promotion:'q'});
+   if(move){last={from:move.from,to:move.to};selected=null;legal=[];render();return;}
+  }
+  if(piece&&piece.color===game.turn()){
+   selected=sq;legal=game.moves({square:sq,verbose:true});
+  }else{selected=null;legal=[]}
+  render();
+ }
+ function renderMoves(){
+  const hist=game.history({verbose:true});
+  if(!hist.length){movesEl.innerHTML='<p class="muted">A lépések itt jelennek meg.</p>';return;}
+  const rows=[];for(let i=0;i<hist.length;i+=2){rows.push(`<div class="move-row"><span>${Math.floor(i/2)+1}.</span><span>${hist[i].san}</span><span>${hist[i+1]?.san||''}</span></div>`)}
+  movesEl.innerHTML=rows.join('');
+  movesEl.scrollTop=movesEl.scrollHeight;
+ }
+ document.getElementById('undo').onclick=()=>{const m=game.undo();if(m){game.undo();}selected=null;legal=[];const h=game.history({verbose:true});last=h.length?{from:h[h.length-1].from,to:h[h.length-1].to}:null;render()};
+ document.getElementById('reset').onclick=()=>{game.reset();selected=null;legal=[];last=null;render()};
+ document.getElementById('flip').onclick=()=>{flipped=!flipped;render()};
+ if(typeof Chess==='undefined'){document.getElementById('status').textContent='A sakkmotor betöltése nem sikerült. Ellenőrizd az internetkapcsolatot.';return}
+ render();
+})();
+</script>
+</body></html>
