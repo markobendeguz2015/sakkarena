@@ -35,6 +35,7 @@ footer{text-align:center;color:#71819b;font-size:12px;padding:0 12px 24px}
   <button class="action" id="undo">↶ Vissza</button>
   <button class="action primary" id="reset">＋ Új játék</button>
   <button class="action" id="flip">⇅ Tábla megfordítása</button>
+  <label class="action" style="display:flex;align-items:center;gap:8px">Játékmód <select id="mode" style="background:#111827;color:white;border:0;padding:4px"><option value="computer" selected>Gép ellen</option><option value="local">Két játékos</option></select></label>
  </div>
 </section>
 <aside class="panel side">
@@ -50,7 +51,7 @@ footer{text-align:center;color:#71819b;font-size:12px;padding:0 12px 24px}
  const game = new Chess();
  const boardEl=document.getElementById('board'), movesEl=document.getElementById('moves');
  const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
- let selected=null, legal=[], flipped=false, last=null;
+ let selected=null, legal=[], flipped=false, last=null, computerEnabled=true, aiBusy=false, aiTimer=null;
  const files='abcdefgh', ranks='87654321';
  function render(){
   boardEl.innerHTML='';
@@ -69,7 +70,7 @@ footer{text-align:center;color:#71819b;font-size:12px;padding:0 12px 24px}
    btn.addEventListener('click',()=>clickSquare(sq));boardEl.append(btn);
   }));
   const turn=game.turn()==='w'?'Fehér':'Fekete';
-  document.getElementById('turn').textContent=game.game_over()?'A játszma véget ért':turn+' következik';
+  document.getElementById('turn').textContent=game.game_over()?'A játszma véget ért':(aiBusy?'A gép gondolkodik…':turn+' következik');
   let msg='Válassz egy bábut, majd egy célmezőt.';
   if(game.in_checkmate())msg='Sakk-matt! '+(game.turn()==='w'?'Fekete':'Fehér')+' nyert.';
   else if(game.in_stalemate())msg='Patt – döntetlen.';
@@ -81,12 +82,12 @@ footer{text-align:center;color:#71819b;font-size:12px;padding:0 12px 24px}
   renderMoves();
  }
  function clickSquare(sq){
-  if(game.game_over())return;
+  if(game.game_over()||aiBusy||(computerEnabled&&game.turn()==='b'))return;
   const piece=game.get(sq);
   if(selected){
    if(sq===selected){selected=null;legal=[];render();return;}
    const move=game.move({from:selected,to:sq,promotion:'q'});
-   if(move){last={from:move.from,to:move.to};selected=null;legal=[];render();return;}
+   if(move){last={from:move.from,to:move.to};selected=null;legal=[];render();if(computerEnabled&&game.turn()==='b')scheduleComputerMove();return;}
   }
   if(piece&&piece.color===game.turn()){
    selected=sq;legal=game.moves({square:sq,verbose:true});
@@ -100,8 +101,72 @@ footer{text-align:center;color:#71819b;font-size:12px;padding:0 12px 24px}
   movesEl.innerHTML=rows.join('');
   movesEl.scrollTop=movesEl.scrollHeight;
  }
- document.getElementById('undo').onclick=()=>{const m=game.undo();if(m){game.undo();}selected=null;legal=[];const h=game.history({verbose:true});last=h.length?{from:h[h.length-1].from,to:h[h.length-1].to}:null;render()};
- document.getElementById('reset').onclick=()=>{game.reset();selected=null;legal=[];last=null;render()};
+
+ const pieceValue={p:100,n:320,b:330,r:500,q:900,k:20000};
+ function evaluatePosition(){
+  if(game.in_checkmate())return game.turn()==='b'?-100000:100000;
+  if(game.in_draw())return 0;
+  let score=0;
+  const board=game.board();
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+   const p=board[r][c];if(!p)continue;
+   const val=pieceValue[p.type]||0;
+   score+=(p.color==='b'?val:-val);
+   if(p.type==='p')score+=(p.color==='b'?(r-1)*5:(6-r)*5);
+   if(p.type==='n'||p.type==='b')score+=(3.5-Math.abs(3.5-c))*3;
+  }
+  return score;
+ }
+ function searchBestMove(depth,alpha,beta){
+  if(depth===0||game.game_over())return evaluatePosition();
+  const moves=game.moves({verbose:true});
+  if(game.turn()==='b'){
+   let best=-Infinity;
+   for(const m of moves){game.move(m);const score=searchBestMove(depth-1,alpha,beta);game.undo();best=Math.max(best,score);alpha=Math.max(alpha,best);if(beta<=alpha)break;}
+   return best;
+  }else{
+   let best=Infinity;
+   for(const m of moves){game.move(m);const score=searchBestMove(depth-1,alpha,beta);game.undo();best=Math.min(best,score);beta=Math.min(beta,best);if(beta<=alpha)break;}
+   return best;
+  }
+ }
+ function scheduleComputerMove(){
+  if(!computerEnabled||game.game_over()||game.turn()!=='b')return;
+  aiBusy=true;render();
+  aiTimer=setTimeout(()=>{
+   if(!computerEnabled||game.game_over()||game.turn()!=='b'){aiBusy=false;render();return;}
+   const moves=game.moves({verbose:true});
+   let best=-Infinity, choices=[];
+   for(const m of moves){
+    game.move(m);
+    const score=searchBestMove(2,-Infinity,Infinity);
+    game.undo();
+    if(score>best){best=score;choices=[m];}
+    else if(score===best)choices.push(m);
+   }
+   const chosen=choices[Math.floor(Math.random()*choices.length)];
+   if(chosen){
+    const played=game.move({from:chosen.from,to:chosen.to,promotion:'q'});
+    if(played)last={from:played.from,to:played.to};
+   }
+   aiBusy=false;selected=null;legal=[];render();
+  },180);
+ }
+ document.getElementById('mode').addEventListener('change',e=>{
+  computerEnabled=e.target.value==='computer';
+  if(aiTimer)clearTimeout(aiTimer);
+  aiBusy=false;selected=null;legal=[];
+  if(computerEnabled&&game.turn()==='b')scheduleComputerMove();else render();
+ });
+
+ document.getElementById('undo').onclick=()=>{
+  if(aiTimer)clearTimeout(aiTimer);aiBusy=false;
+  game.undo();
+  if(computerEnabled&&game.history().length)game.undo();
+  selected=null;legal=[];
+  const h=game.history({verbose:true});last=h.length?{from:h[h.length-1].from,to:h[h.length-1].to}:null;render();
+ };
+ document.getElementById('reset').onclick=()=>{if(aiTimer)clearTimeout(aiTimer);aiBusy=false;game.reset();selected=null;legal=[];last=null;render()};
  document.getElementById('flip').onclick=()=>{flipped=!flipped;render()};
  if(typeof Chess==='undefined'){document.getElementById('status').textContent='A sakkmotor betöltése nem sikerült. Ellenőrizd az internetkapcsolatot.';return}
  render();
