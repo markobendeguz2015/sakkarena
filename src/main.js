@@ -428,6 +428,10 @@ document.addEventListener('click', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    if (!$('modal').open && $('viewOptions').hidden && boardView() && !nativeFullscreen()) {
+      showFullscreen(false)
+      return
+    }
     closePopups()
     if (match.review !== null && !$('modal').open) review(match.history.length)
   }
@@ -467,23 +471,52 @@ $('flip').onclick = () => {
   draw()
   save()
 }
-$('fullscreen').onclick = async () => {
-  closePopups()
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen()
-    else await document.documentElement.requestFullscreen()
-  } catch {
-    notify('A böngésző itt nem engedélyezi a teljes képernyőt.')
+const root = document.documentElement
+const smallScreen = matchMedia('(pointer: coarse), (max-width: 860px), (max-height: 540px)')
+const nativeFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement
+const boardView = () => root.classList.contains('board-view')
+let scrollBeforeBoard
+function showFullscreen(full) {
+  const focusBoard = full && (smallScreen.matches || !nativeFullscreen())
+  if (focusBoard !== boardView()) {
+    if (focusBoard) scrollBeforeBoard = window.scrollY
+    root.classList.toggle('board-view', focusBoard)
+    if (!focusBoard) window.scrollTo(0, scrollBeforeBoard)
   }
-}
-document.onfullscreenchange = () => {
-  const full = document.fullscreenElement
   setIcon(
     'fullscreen',
     full ? 'minimize' : 'maximize',
     full ? 'Kilépés a teljes képernyőről' : 'Teljes képernyő',
   )
 }
+$('fullscreen').onclick = async () => {
+  closePopups()
+  if (nativeFullscreen()) {
+    try {
+      if (document.exitFullscreen) await document.exitFullscreen()
+      else document.webkitExitFullscreen()
+    } catch {
+      notify('A kilépéshez használd a böngésző teljes képernyős vezérlőjét.')
+    }
+    return
+  }
+  if (boardView()) return showFullscreen(false)
+
+  // iPhone browsers and embedded pages may lack or reject the fullscreen API.
+  // In that case the same button expands the board within the visible viewport.
+  try {
+    if (root.requestFullscreen && document.fullscreenEnabled !== false)
+      await root.requestFullscreen({ navigationUI: 'hide' })
+    else if (document.webkitFullscreenEnabled) root.webkitRequestFullscreen()
+  } catch {}
+  showFullscreen(true)
+}
+const syncFullscreen = () => showFullscreen(!!nativeFullscreen())
+document.addEventListener('fullscreenchange', syncFullscreen)
+document.addEventListener('webkitfullscreenchange', syncFullscreen)
+smallScreen.addEventListener('change', () => {
+  if (nativeFullscreen()) syncFullscreen()
+})
 function enableSound() {
   if (match.options.sound) unlock()
 }
@@ -1017,6 +1050,7 @@ $('help').onclick = () =>
       '<p>A <b>Visszavágó</b> új partit indít fordított színekkel és ugyanannyi kezdőidővel. Online a másik játékosnak is el kell fogadnia a kérést.</p>' +
       '<p>Az <b>Online játék</b> gombbal hozz létre egy szobát. A másik játékos a saját eszközén ugyanitt írhatja be a szobakódot. Online játszmában nincs tipp vagy visszavonás.</p>' +
       '<p>Válassz ki egy bábut, majd a célmezőt, vagy húzd oda a figurát. Billentyűzettel a nyilakat és az Entert használd.</p>' +
+      '<p>Telefonon a tábla alatti <b>négy sarok</b> ikonra koppintva nagyíthatod ki a játékteret. Ugyanott tudsz visszaváltani. Fekvő helyzetben az órák és a gombok a tábla mellé kerülnek.</p>' +
       '<p>A pontok a szabad célmezőket, a karikák az ütéseket jelzik. Sáncoláshoz lépj a királlyal két mezőt a bástya felé. A gyalog az utolsó sorban átváltozhat.</p>' +
       '<p>A <b>Tipp</b> megmutat egy javasolt lépést. A <b>Vissza</b> a gép válaszát is visszavonja. A lépéslistával korábbi állásokat nézhetsz meg.</p>' +
       '<p>A <b>sakkóra</b> az első lépés után indul, és mindig a soron következő játékos idejét számolja. Az aranyszínű óra jár, az utolsó 30 másodpercben pirosra vált. Új játék vagy szoba indításakor időkorlát nélkül is játszhatsz. A böngésző automatikusan menti a játszmát.</p>' +

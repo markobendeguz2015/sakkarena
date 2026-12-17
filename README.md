@@ -52,6 +52,7 @@ Nyisd meg a [helyi játékot](http://127.0.0.1:3000/). Nincs szükség telepít�
 
 - Kattints vagy koppints a figurára, majd a célmezőre. A 3D táblán húzással, illetve a nyílbillentyűkkel és az Enterrel is léphetsz.
 - A **3D nézet** gombbal módosíthatod a kamera dőlésszögét és forgatását. Ha a WebGL 2 nem érhető el, a játék a modellekből előre elkészített képeket használja.
+- A tábla alatti **Teljes képernyő** gombbal (négy sarok ikon) telefonon is kinagyíthatod a játékteret. Fordítsd el a telefont, ha az órát és a vezérlőket a tábla mellett szeretnéd látni. Ugyanazzal a gombbal térhetsz vissza. Ha a böngésző nem engedi elrejteni a címsort, a játék a rendelkezésre álló helyet tölti ki.
 - A **Beállítások → Háttér** alatt választhatsz az Alkony, a Kastély, a Világűr és a Tengerpart képei közül. Koppints az előnézetre, és rögtön láthatod az új hátteret. A böngésző megjegyzi a választásodat. Online mindkét játékos a saját hátterét látja.
 - A **Beállítások → Tábla színe** alatt hat színpár közül választhatsz játék közben is. A táblaszín és a háttér egymástól függetlenül változtatható.
 - A nehézséget parti közben is átállíthatod. A **Tipp** egy javasolt lépést mutat. A **Vissza** a gép válaszát is visszavonja.

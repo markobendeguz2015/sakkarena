@@ -1352,6 +1352,104 @@ dialog .primary {
   }
 }
 
+/* Use the entire visible area on phones, including when browser bars stay visible. */
+@media (pointer: coarse) {
+  #fullscreen {
+    min-width: 44px;
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+}
+html.board-view {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.board-view header,
+.board-view aside {
+  display: none;
+}
+.board-view .stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+  gap: clamp(10px, 3svh, 32px);
+}
+.board-view .board {
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: 1;
+  container-type: size;
+}
+.board-view #flatBoard {
+  height: min(100cqw, 100cqh);
+}
+.board-view .clocks,
+.board-view .tools {
+  flex: none;
+  min-height: 48px;
+}
+.board-view .clocks {
+  width: min(96%, 462px);
+}
+.board-view .tools > button {
+  height: 46px;
+  min-width: 46px;
+}
+.board-view #fullscreen {
+  color: var(--gold);
+}
+@media (orientation: landscape) {
+  .board-view .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(222px, 30vw, 320px);
+    grid-template-rows: 1fr 1fr;
+    justify-items: center;
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  .board-view .board {
+    grid-area: 1 / 1 / 3 / 2;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  .board-view .clocks {
+    align-self: end;
+    width: 100%;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 6px 6px 12px;
+    border-radius: 23px;
+  }
+  .board-view .clock {
+    min-width: 0;
+    padding: 0;
+    height: 36px;
+    font-size: 18px;
+  }
+  .board-view .status {
+    grid-area: 2 / 1 / 3 / 3;
+    font-size: 13px;
+  }
+  .board-view .tools {
+    align-self: start;
+  }
+  .board-view .tools > button {
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+  .board-view #viewOptions {
+    inset: -10px 0 auto auto;
+    transform: translateY(-100%);
+    width: 220px;
+    max-height: 43svh;
+    overflow: auto;
+    padding: 10px;
+  }
+}
+
 /* Online games */
 #online {
   width: auto;
