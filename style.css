@@ -348,6 +348,7 @@ aside {
   gap: 13px;
 }
 .avatar {
+  position: relative;
   height: 50px;
   width: 50px;
   border-radius: 50%;
@@ -387,7 +388,7 @@ h2 {
   background: linear-gradient(135deg, #504759, #0a0613 70%);
 }
 #player .color i,
-.player .color.white i {
+.color.white i {
   background: linear-gradient(135deg, #fffcf6 30%, #e9d8bd);
 }
 #player .color.black i {
@@ -1058,11 +1059,6 @@ dialog .primary {
   .time {
     font-size: 15px;
   }
-  .identity {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-  }
   h2 {
     font-size: 18px;
   }
@@ -1134,9 +1130,6 @@ dialog .primary {
     --bigpad: 14px;
     --smallpad: 11px;
     --head: 65px;
-  }
-  .identity {
-    display: block;
   }
   .color {
     margin-top: 1px;
@@ -1227,9 +1220,6 @@ dialog .primary {
   .tools .icon {
     height: 16px;
     width: 16px;
-  }
-  .identity {
-    display: block;
   }
   .player {
     gap: 8px;
@@ -1397,5 +1387,254 @@ dialog .primary {
   }
   header {
     padding: 0;
+  }
+}
+
+/* Player profiles */
+.identity {
+  flex: 1;
+  min-width: 0;
+}
+.identity h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sideInfo {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+.record {
+  margin-top: 3px;
+  color: #d3cbdf;
+  display: flex;
+  gap: 1px 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.record span {
+  white-space: nowrap;
+}
+.wins,
+.summary > span:nth-child(2) strong {
+  color: #91e6c6;
+}
+.losses,
+.summary > span:last-child strong {
+  color: #ffaba5;
+}
+.avatar:disabled {
+  opacity: 1;
+}
+.avatar:disabled .editBadge {
+  display: none;
+}
+.avatar:enabled:hover {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  color: #ede3ff;
+}
+.portrait img {
+  width: 100%;
+  height: 100%;
+}
+.portrait .sprite {
+  inset: -2% -10% 1%;
+  filter: drop-shadow(0 3px 3px #140b2899);
+}
+.portrait[data-avatar='n'] {
+  background: linear-gradient(145deg, #c79450, #6d3849);
+}
+.portrait[data-avatar='q'] {
+  background: linear-gradient(145deg, #ae8bea, #503075);
+}
+.portrait[data-avatar='r'] {
+  background: linear-gradient(145deg, #54b09e, #114754);
+}
+.portrait[data-avatar='b'] {
+  background: linear-gradient(145deg, #739dd9, #273976);
+}
+.portrait[data-avatar='k'] {
+  background: linear-gradient(145deg, #ed8180, #762c49);
+}
+.portrait[data-avatar='p'] {
+  background: linear-gradient(145deg, #8b87ab, #352c45);
+}
+.editBadge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #302035;
+  border: 2px solid #2a203e;
+}
+.editBadge .icon {
+  stroke-width: 2.4;
+  width: 11px;
+  height: 11px;
+}
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.summary .portrait {
+  width: 78px;
+  border: 2px solid #ffdc94b3;
+}
+.summary > span:not(.portrait) {
+  flex: 1;
+  text-align: center;
+}
+.summary > span:last-child {
+  border-left: 1px solid var(--edge);
+}
+.summary strong {
+  display: block;
+  font-size: 24px;
+}
+#profileEditor input[name='nickname'] {
+  margin-top: 7px;
+  border-radius: 12px;
+  background: #08041942;
+  border: 1px solid var(--edge);
+  width: 100%;
+  height: 46px;
+  padding-inline: 14px;
+  font-size: 16px;
+  cursor: text;
+}
+#profileEditor fieldset {
+  margin: 20px 0 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+#profileEditor legend {
+  padding: 0;
+  font-size: 14px;
+}
+#avatars {
+  margin: 12px 0 18px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+#avatars button {
+  border-radius: 50%;
+}
+#avatars button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #271a34,
+    0 0 0 4px var(--gold);
+}
+#profileEditor .primary {
+  margin-top: 4px;
+}
+.profileError {
+  color: #ffa89d;
+  font-size: 13px;
+}
+.profileError:not(:empty) {
+  margin-top: 8px;
+}
+@media (min-width: 861px) and (max-width: 1180px),
+  (max-width: 365px),
+  (max-height: 510px) and (orientation: landscape) {
+  .record {
+    font-size: 11px;
+    column-gap: 7px;
+  }
+}
+@media (max-width: 400px) {
+  dialog:has(#profileEditor) {
+    padding: 22px 18px;
+  }
+  #avatars {
+    gap: 8px;
+  }
+}
+#myProfile {
+  margin-bottom: 10px;
+}
+
+/* Rematch */
+.actions #again,
+.actions #new.secondary {
+  grid-column: 1/-1;
+}
+#again,
+#rematch {
+  font-size: 15px;
+}
+#rematch {
+  margin-top: 6px;
+}
+.resultActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.resultActions .secondary {
+  font-size: 14px;
+  padding: 0 6px;
+}
+@media (max-width: 860px), (max-height: 510px) {
+  .actions:has(#again:not([hidden])) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+#standings {
+  border-block: 1px solid var(--line);
+  padding-block: 6px;
+  margin-block: 16px;
+}
+#standings > div {
+  padding: 6px 0;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+#standings .portrait {
+  width: 40px;
+  background-color: #b29ae21f;
+}
+#standings h2 {
+  margin: 0;
+  font-size: 17px;
+  color: #fff9f4;
+}
+#standings > div > .icon {
+  width: 18px;
+  color: var(--gold);
+}
+#standings .record {
+  font-size: 11px;
+  gap: 1px 7px;
+}
+#standings .color {
+  font-size: 12px;
+}
+@media (max-width: 400px) {
+  dialog:has(#standings) {
+    padding: 24px 18px;
   }
 }

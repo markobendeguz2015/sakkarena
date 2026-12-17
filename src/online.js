@@ -1,6 +1,7 @@
 import { channel, pairingKey } from './channel.js'
 import { other, timeControls } from './game.js'
 import { snapshot, receiveTurn } from './room.js'
+import { profile } from './profile.js'
 
 // Each tab starts a fresh challenge. Only a response to that challenge
 // enables play, including after a reload or a temporary network outage.
@@ -15,10 +16,16 @@ export class OnlineGame {
   connected = false
   stopped = false
   incoming = Promise.resolve()
+  localVersion = 0
+  remoteVersion = 0
+  acknowledged = 0
+  offered = false
+  supportsRematch = false
 
   constructor(match, seat, changed) {
     this.match = match
     this.seat = seat
+    this.seat.round ??= 1
     this.changed = changed
   }
 
@@ -70,13 +77,47 @@ export class OnlineGame {
   hello() {
     const { host, id, peer } = this.seat
     const { side, minutes } = this.match.options
-    this.channel.send({ type: 'hello', host, id, peer, side, minutes })
+    this.channel.send({ type: 'hello', host, id, peer, side, minutes, rematch: true })
+  }
+
+  setProfile(player) {
+    this.localProfile = profile(player)
+    this.localVersion++
+  }
+
+  requestRematch() {
+    if (!this.ready || !this.supportsRematch || !this.match.over || this.seat.requested) return
+    this.seat.requested = true
+    if (this.offered) this.startRound(this.match.rematch())
+    else this.changed(null, 'offer')
+    this.sync()
+  }
+
+  startRound(match) {
+    this.seat.round++
+    this.seat.requested = this.offered = false
+    this.match = match
+    this.changed(null, 'rematch')
   }
 
   sync() {
     if (!this.pairedKey || this.stopped) return
     this.channel.send(
-      { type: 'sync', host: this.seat.host, nonce: this.nonce, echo: this.echo, ...snapshot(this.match) },
+      {
+        type: 'sync',
+        host: this.seat.host,
+        nonce: this.nonce,
+        echo: this.echo,
+        ...snapshot(this.match),
+        round: this.seat.round,
+        offer: !!this.seat.requested,
+        // Only paired packets carry profile data. Once acknowledged, omit
+        // the thumbnail from subsequent heartbeats and moves.
+        version: this.localVersion,
+        seen: this.remoteVersion,
+        profile:
+          this.supportsRematch && this.acknowledged !== this.localVersion ? this.localProfile : undefined,
+      },
       this.pairedKey,
     )
   }
@@ -123,6 +164,7 @@ export class OnlineGame {
       if (this.stopped) return
       this.pairedKey = key
       this.seat.peer = message.id
+      this.supportsRematch = message.rematch === true
       // Older clients only support elapsed time.
       if (!host || message.minutes === undefined) this.match.options.minutes = message.minutes ?? 0
       if (!host) {
@@ -144,16 +186,51 @@ export class OnlineGame {
     if (message.type !== 'sync' || typeof message.nonce !== 'string' || message.nonce.length !== 36) return
     const reply = this.echo !== message.nonce
     this.echo = message.nonce
-    if (reply) this.sync()
+    if (reply) {
+      this.acknowledged = this.remoteVersion = 0
+      this.sync()
+    }
     if (message.echo !== this.nonce) return
-    const result = receiveTurn(this.match, message, !this.ready || reply)
+    const round = message.round ?? 1
+    if (!Number.isSafeInteger(round) || round < this.seat.round) return
+    // The accepting player may already have moved before the next packet
+    // arrives. Validate that packet against a fresh board before committing.
+    const advancing = round > this.seat.round
+    if (advancing && (round !== this.seat.round + 1 || !this.seat.requested || !this.match.over)) return
+    const target = advancing ? this.match.rematch() : this.match
+    const result = receiveTurn(target, message, !this.ready || reply)
     if (result === 'invalid') return
+    if (advancing && result !== 'same' && result !== 'played') return
     if (result === 'conflict') return this.finish('conflict')
     this.lastSeen = Date.now()
+    // Older clients have a 2 KiB packet limit. Exchange a small handshake
+    // first so they can still join a game when we have a custom picture.
+    const firstContact = !this.supportsRematch && message.round !== undefined
+    this.supportsRematch = message.round !== undefined
+    if (message.seen === this.localVersion) this.acknowledged = this.localVersion
+    if (message.profile && Number.isSafeInteger(message.version) && message.version > this.remoteVersion) {
+      this.remoteProfile = profile(message.profile)
+      this.remoteVersion = message.version
+      this.changed(null, 'profile')
+    }
     if (!this.ready) this.setStatus('ready')
+    if (advancing) {
+      this.startRound(target)
+      this.sync()
+      return
+    }
     if (result === 'played') this.changed(this.match.history.at(-1))
     if (result === 'timeout') this.changed(null, 'timeout')
-    if (result === 'played' || result === 'behind') this.sync()
+    if (message.offer === true && !this.offered && this.match.over && result !== 'behind') {
+      this.offered = true
+      if (this.seat.requested) {
+        this.startRound(this.match.rematch())
+        this.sync()
+        return
+      }
+      this.changed(null, 'offer')
+    }
+    if (firstContact || result === 'played' || result === 'behind') this.sync()
   }
 
   finish(reason) {

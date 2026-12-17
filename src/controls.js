@@ -88,6 +88,10 @@ export function input(board, actions) {
     else return
     e.preventDefault()
   }
+  return () => {
+    focus = null
+    document.querySelector('#announcement').textContent = ''
+  }
 }
 
 // The sprite atlas is rendered from the same models as the 3D board.

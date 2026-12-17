@@ -2,6 +2,20 @@
 
 Magyar nyelvű, böngészőben futó sakkjáték forgatható 3D táblával. Játszhatsz gép ellen, ketten egy eszközön vagy online két külön eszközön.
 
+## Profil és eredmények
+
+- Kattints a ceruzával jelölt képedre, vagy nyisd meg a **Beállítások → Saját profil** menüt. Írj be egy legfeljebb 20 karakteres becenevet, válassz a hat sakkfigura közül, vagy tölts be egy saját képet. A **Mentés** gombbal véglegesítheted a változtatásokat.
+- A böngésző a legfeljebb 10 MB-os JPG-, PNG- vagy WebP-képből 128 × 128 képpontos, négyzetes bélyegképet készít. Online játékban a párosított ellenfeled a titkosított kapcsolaton át megkapja a nevedet, a bélyegképet vagy a kiválasztott figurát és a győzelmeid, vereségeid számát.
+- A profilképed mellett látható mérleg az összes játékmód eredményeit összesíti. A második helyi játékosnak külön szerkeszthető profilja van. A számítógép mellett a gép saját eredményei láthatók az ezen a böngészőn játszott meccseken.
+- A matt és az időre megnyert parti beleszámít a mérlegbe. A döntetlen és a félbehagyott játszma nem változtatja meg. Ha visszavonod a mattot, a játék az eredményt is visszavonja.
+- A profil és a számlálók az adott böngésző helyi tárhelyén maradnak. Másik eszközre nem kerülnek át automatikusan. A böngészőben az oldal adatainak törlésével a profil és a mérleg is elvész.
+
+## Visszavágó
+
+A parti végén a **Visszavágó** gombbal újra játszhattok. A színek felcserélődnek, a tábla visszaáll a kezdőállásba, az órák újra a kiválasztott időkeretet mutatják. A profilok, az eredmények és a beállítások megmaradnak.
+
+Online az egyik játékos visszavágót kér, a másik a **Visszavágó elfogadása** gombbal indítja el a következő játszmát. A szobakód változatlan. Ha bezártad az eredményablakot, a játékosok alatt is megtalálod a gombot. Az előző parti PGN-fájlját a visszavágó előtt töltsd le.
+
 ## Online játszma két eszközön
 
 1. Mindketten nyissátok meg a [Sakk Arénát](https://markobendeguz2015.github.io/sakkarena/), és válasszátok az **Online játék** gombot. Telefonon a két embert ábrázoló ikonra koppintsatok.

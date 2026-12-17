@@ -91,7 +91,8 @@ export async function channel(code, onPacket, onConnection) {
       })
     })
     client.on('message', (topic, data) => {
-      if (!closed && topic === lobby.topic && data.length >= 29 && data.length <= 2048 && data[0] <= 1)
+      const maxBytes = data[0] === 1 ? 24576 : 2048
+      if (!closed && topic === lobby.topic && data.length >= 29 && data.length <= maxBytes && data[0] <= 1)
         onPacket(data)
     })
     client.on('error', () => {

@@ -55,12 +55,20 @@
       </section>
       <aside class="glass" aria-label="Játszma">
         <div id="opponent" class="player">
-          <div class="avatar" data-icon="bot"></div>
+          <button class="avatar" aria-label="Játékosprofil">
+            <span class="portrait"></span><span class="editBadge" data-icon="pencil"></span>
+          </button>
           <div class="identity">
             <h2>Számítógép</h2>
+            <div class="record">
+              <span><b class="wins">0</b> győzelem</span>
+              <span><b class="losses">0</b> vereség</span>
+            </div>
+          </div>
+          <div class="sideInfo">
+            <span class="time" data-icon="clock-3"><time>10:00</time></span>
             <div class="color"><i></i><span>Sötét</span></div>
           </div>
-          <span class="time" data-icon="clock-3"><time>10:00</time></span>
         </div>
         <div class="dropdown">
           <button id="level" aria-haspopup="true" aria-expanded="false" aria-label="Nehézségi szint">
@@ -103,16 +111,25 @@
           </div>
         </section>
         <div id="player" class="player active">
-          <div class="avatar" data-icon="user-round"></div>
+          <button class="avatar" aria-label="Játékosprofil">
+            <span class="portrait"></span><span class="editBadge" data-icon="pencil"></span>
+          </button>
           <div class="identity">
             <h2>Te</h2>
+            <div class="record">
+              <span><b class="wins">0</b> győzelem</span>
+              <span><b class="losses">0</b> vereség</span>
+            </div>
+          </div>
+          <div class="sideInfo">
+            <span class="time" data-icon="clock-3"><time>10:00</time></span>
             <div class="color"><i></i><span>Világos</span></div>
           </div>
-          <span class="time" data-icon="clock-3"><time>10:00</time></span>
         </div>
         <div class="actions">
           <button data-icon="undo-2" id="undo" disabled>Vissza</button>
           <button data-icon="lightbulb" id="hint">Tipp</button>
+          <button id="again" class="primary" hidden>Visszavágó</button>
           <button data-icon="plus" class="primary" id="new">Új játék</button>
         </div>
       </aside>

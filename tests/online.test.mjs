@@ -154,3 +154,95 @@ test('late acknowledgments cannot rewind a running clock, but reconnects exclude
   assert.equal(receiveTurn(a, snapshot(b), true), 'same')
   assert.equal(a.times.b, 2500)
 })
+
+// Exercise the same encrypted channel payloads without an external broker.
+// Delivery order and lost packets are controlled by each test.
+function finishedRoom() {
+  const make = (side) => {
+    const match = player(side)
+    for (const move of ['f3', 'e5', 'g4', 'Qh4#']) match.play(move)
+    const room = new OnlineGame(match, { host: side === 'w', code: 'ABCD2345' }, () => {})
+    room.pairedKey = {}
+    room.setStatus('ready')
+    room.supportsRematch = true
+    room.channel = {
+      send: (msg, key) => {
+        room.latest = { msg, key }
+      },
+      read: (packet) => packet[1],
+    }
+    return room
+  }
+  const a = make('w')
+  const b = make('b')
+  a.echo = b.nonce
+  b.echo = a.nonce
+  return [a, b]
+}
+
+test('profile data only travels in paired syncs and stops repeating after acknowledgement', async () => {
+  const [a, b] = finishedRoom()
+  a.setProfile({ name: 'Csillag', avatar: 'q', wins: 2, losses: 1 })
+  a.hello()
+  assert.equal(a.latest.msg.profile, undefined)
+  a.sync()
+  assert.equal(a.latest.key, a.pairedKey)
+  await b.receive([1, a.latest.msg])
+  assert.deepEqual(b.remoteProfile, { name: 'Csillag', avatar: 'q', wins: 2, losses: 1 })
+  b.sync()
+  await a.receive([1, b.latest.msg])
+  a.sync()
+  assert.equal(a.latest.msg.profile, undefined)
+  a.setProfile({ name: 'Lovag' })
+  a.sync()
+  await b.receive([1, a.latest.msg])
+  assert.equal(b.remoteProfile.name, 'Lovag')
+})
+
+test('an online rematch requires both players, swaps sides and rejects stale packets', async () => {
+  const [a, b] = finishedRoom()
+  a.requestRematch()
+  const invite = a.latest.msg
+  await b.receive([1, invite])
+  assert.equal(b.offered, true)
+  assert.equal(b.match.over, true)
+  assert.equal(a.match.over, true)
+  b.requestRematch()
+  assert.equal(b.seat.round, 2)
+  assert.equal(b.match.options.side, 'w')
+  // Simulate a lost acceptance, so the first move is received with round 2.
+  b.match.play('e4')
+  b.sync()
+  await a.receive([1, b.latest.msg])
+  assert.equal(a.seat.round, 2)
+  assert.equal(a.match.options.side, 'b')
+  assert.equal(a.match.options.flip, true)
+  assert.equal(a.seat.code, b.seat.code)
+  assert.equal(a.match.game.fen(), b.match.game.fen())
+  assert.equal(a.match.history.length, 1)
+  await b.receive([1, invite])
+  assert.equal(b.offered, false)
+  assert.equal(b.seat.round, 2)
+  a.requestRematch()
+  assert.equal(a.seat.requested, false)
+})
+
+test('simultaneous offers start exactly one round, unsolicited resets have no effect', async () => {
+  const [a, b] = finishedRoom()
+  b.sync()
+  await a.receive([1, { ...b.latest.msg, round: 2, ...snapshot(player('w')) }])
+  assert.equal(a.seat.round, 1)
+  assert.ok(a.match.over)
+  a.requestRematch()
+  b.requestRematch()
+  const first = a.latest.msg,
+    second = b.latest.msg
+  await Promise.all([a.receive([1, second]), b.receive([1, first])])
+  await a.receive([1, second])
+  for (const room of [a, b]) {
+    assert.equal(room.seat.round, 2)
+    assert.equal(room.match.history.length, 0)
+    assert.equal(room.match.over, false)
+    assert.equal(room.seat.requested, false)
+  }
+})

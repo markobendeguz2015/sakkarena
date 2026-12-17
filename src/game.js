@@ -28,6 +28,7 @@ export class Match {
   date = new Date().toISOString().slice(0, 10).replaceAll('-', '.')
   started = performance.now()
   review = null
+  counted = null
 
   constructor(saved) {
     if (!saved) return
@@ -51,6 +52,7 @@ export class Match {
       throw new Error('Érvénytelen mentés')
     }
     this.times = { ...saved.times }
+    if (saved.counted === this.winner) this.counted = saved.counted
     this.date = saved.date ?? this.date
     this.started = performance.now()
   }
@@ -119,6 +121,13 @@ export class Match {
     } while (this.options.mode === 'computer' && this.game.turn() !== this.options.side)
     if (!this.history.length) this.times = { w: 0, b: 0 }
   }
+  rematch() {
+    if (!this.over) return null
+    const next = new Match()
+    const side = other(this.options.side)
+    next.options = { ...this.options, side, flip: side === 'b' }
+    return next
+  }
   result() {
     const game = this.game
     if (this.timeout) {
@@ -137,6 +146,7 @@ export class Match {
       options: this.options,
       moves: this.history.map((m) => m.lan),
       times: this.times,
+      counted: this.counted,
       date: this.date,
     })
   }

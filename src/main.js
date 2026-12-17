@@ -1,3 +1,5 @@
+import { profiles, score } from './profile.js'
+import { editProfile, portrait } from './profile-editor.js'
 import { createBoard } from './board.js'
 import { Engine, levels } from './engine.js'
 import { Match, defaults, colorName, pieceName, other, timeControls } from './game.js'
@@ -17,7 +19,26 @@ for (const el of document.querySelectorAll('[data-icon]')) {
 }
 const key = 'sakkarena.v1'
 const roomKey = 'sakkarena.online.v1'
+const profileKey = 'sakkarena.profiles.v1'
 let online = null
+let players
+try {
+  players = profiles(JSON.parse(localStorage.getItem(profileKey)))
+} catch {
+  players = profiles()
+}
+function saveProfiles() {
+  try {
+    localStorage.setItem(profileKey, JSON.stringify(players))
+  } catch {
+    notify('A profil mentését a böngésző nem engedélyezi.')
+  }
+  online?.setProfile(players.player)
+}
+function updateScores() {
+  if (score(players, match)) saveProfiles()
+}
+
 function restore() {
   try {
     return new Match(JSON.parse(localStorage.getItem(key)))
@@ -46,7 +67,7 @@ let match = restore(),
   legal = [],
   hint,
   suggesting = false
-let hover, focus, toastTimer
+let hover, focus, toastTimer, resetCursor
 const engine = new Engine()
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const canPlay = () =>
@@ -92,6 +113,11 @@ function clearSelection() {
   if (suggesting) engine.cancel()
   suggesting = false
 }
+function resetBoardInput() {
+  clearSelection()
+  focus = null
+  resetCursor?.()
+}
 function select(square) {
   clearSelection()
   if (square && canPlay() && match.game.get(square)?.color === match.game.turn()) {
@@ -115,18 +141,20 @@ function play(move) {
   clearSelection()
   const played = match.play(move)
   if (!played) return timeExpired()
-  online?.sync()
   afterMove(played)
+  online?.sync()
 }
 function timeExpired() {
   engine.cancel()
   clearSelection()
+  updateScores()
   online?.sync()
   save()
   render()
   result()
 }
 function afterMove(played) {
+  if (match.over) updateScores()
   if (match.options.sound) playSound(played)
   save()
   render(played)
@@ -175,13 +203,38 @@ function status() {
   $('hint').hidden = $('undo').hidden = !!online
   $('undo').disabled = !match.canUndo || match.review !== null
 }
-function player(id, color, name, avatar) {
+function showProfile(second = false) {
+  const who = second ? players.local : players.player
+  editProfile(who, second, modal, (changes) => {
+    Object.assign(who, changes)
+    saveProfiles()
+    online?.sync()
+    $('modal').close()
+    renderPlayers()
+  })
+}
+$('player').querySelector('.avatar').onclick = () => showProfile()
+$('opponent').querySelector('.avatar').onclick = () => {
+  if (match.options.mode === 'local') showProfile(true)
+}
+function player(id, color, data, fallback) {
   const root = $(id)
   const active = match.game.turn() === color && !match.over
   root.classList.toggle('active', active)
   $('clock-' + color).classList.toggle('active', active)
-  root.querySelector('h2').textContent = name
-  root.querySelector('.avatar').innerHTML = icon(avatar)
+  const heading = root.querySelector('h2')
+  heading.textContent = heading.title = data?.name || fallback
+  const edit = root.querySelector('.avatar')
+  edit.disabled = id === 'opponent' && match.options.mode !== 'local'
+  edit.title = edit.ariaLabel = edit.disabled
+    ? heading.textContent
+    : id === 'player'
+      ? 'Saját profil szerkesztése'
+      : 'Második játékos profiljának szerkesztése'
+  portrait(root.querySelector('.portrait'), data?.avatar || 'q')
+  root.querySelector('.record').hidden = !data
+  root.querySelector('.wins').textContent = data?.wins ?? 0
+  root.querySelector('.losses').textContent = data?.losses ?? 0
   root.querySelector('.color').className = 'color ' + (color === 'w' ? 'white' : 'black')
   root.querySelector('.color span').textContent = colorName[color]
 }
@@ -246,18 +299,25 @@ function setIcon(id, name, label) {
   button.innerHTML = icon(name)
   button.title = button.ariaLabel = label
 }
-function render(move) {
-  const { mode, side, level, sound } = match.options
+function renderPlayers() {
+  const { side, mode } = match.options
   const local = mode === 'local'
   player(
     'opponent',
     other(side),
+    online ? online.remoteProfile : players[mode],
     online ? 'Ellenfél' : local ? '2. játékos' : 'Számítógép',
-    local || online ? 'user-round' : 'bot',
   )
-  player('player', side, local ? '1. játékos' : 'Te', 'user-round')
+  player('player', side, players.player, local ? '1. játékos' : 'Te')
+  if ($('modal').open && $('standings')) standings()
+}
+function render(move) {
+  const { mode, level, sound } = match.options
+  const local = mode === 'local'
+  renderPlayers()
   $('level').parentNode.hidden = local || !!online
   $('room').hidden = !online
+  rematchControls()
   $('online').classList.toggle('joined', !!online)
   $('new').innerHTML = online ? icon('chevron-left') + 'Kilépés a szobából' : icon('plus') + 'Új játék'
   if (online) $('code').textContent = displayCode(online.seat.code)
@@ -302,6 +362,7 @@ $('undo').onclick = () => {
   clearSelection()
   match.undo()
   if (match.timeout) return timeExpired()
+  updateScores()
   save()
   render()
 }
@@ -446,17 +507,86 @@ function promote(choices) {
     }
   })
 }
+function rematchControls() {
+  const available = match.over && (!online || (!online.stopped && online.supportsRematch))
+  const waiting = online?.seat.requested
+  const label = waiting
+    ? 'Várakozás az ellenfélre…'
+    : online?.offered
+      ? 'Visszavágó elfogadása'
+      : 'Visszavágó'
+  for (const button of [$('again'), $('rematch')]) {
+    if (!button) continue
+    button.hidden = !available
+    button.disabled = !!waiting || !!(online && !online.ready)
+    button.innerHTML = icon('rotate-ccw') + label
+  }
+  $('new').className = available ? 'secondary' : 'primary'
+  if ($('offerStatus')) {
+    $('offerStatus').textContent = online?.stopped
+      ? roomStatus[online.status]
+      : online && !online.ready
+        ? roomStatus[online.status]
+        : !available
+          ? 'A visszavágóhoz mindketten frissítsétek az oldalt.'
+          : waiting
+            ? 'Elküldtük a visszavágó kérését.'
+            : online?.offered
+              ? 'Az ellenfeled visszavágót kér.'
+              : 'A visszavágón színt cseréltek, és az órák újraindulnak.'
+  }
+}
+
+function startRematch(next) {
+  engine.cancel()
+  $('modal').close()
+  resetBoardInput()
+  match = next
+  save()
+  render()
+  computerMove()
+  window.scrollTo(0, 0)
+}
+function rematch() {
+  if (!match.over) return
+  if (online) return online.requestRematch()
+  startRematch(match.rematch())
+}
+$('again').onclick = rematch
+
+function standings() {
+  const rows = ['player', 'opponent'].map((id) => {
+    const root = $(id)
+    const row = document.createElement('div')
+    const color = id === 'player' ? match.options.side : other(match.options.side)
+    if (match.winner === color) row.innerHTML = icon('crown')
+    row.prepend(
+      root.querySelector('.portrait').cloneNode(true),
+      root.querySelector('.identity').cloneNode(true),
+    )
+    row.append(root.querySelector('.color').cloneNode(true))
+    return row
+  })
+  $('standings').replaceChildren(...rows)
+}
+
 function result() {
   const title = match.timeout ? 'Lejárt az idő!' : match.game.isCheckmate() ? 'Sakk-matt!' : 'Döntetlen'
   modal(
     title,
-    '<p>' +
-      match.result().replace('Matt! ', '') +
-      '</p>' +
-      '<button id="reviewGame" class="secondary">Táblanézet</button><button class="primary" id="restart">' +
-      (online ? 'Kilépés a szobából' : 'Új játék') +
-      '</button>',
+    `
+    <p>${match.result().replace('Matt! ', '')}</p>
+    <div id="standings"></div>
+    <p class="note" role="status" id="offerStatus"></p>
+    <button class="primary" id="rematch">Visszavágó</button>
+    <div class="resultActions">
+      <button id="reviewGame" class="secondary">Táblanézet</button>
+      <button class="secondary" id="restart">${online ? 'Kilépés a szobából' : 'Új játék'}</button>
+    </div>`,
   )
+  standings()
+  rematchControls()
+  $('rematch').onclick = rematch
   $('reviewGame').onclick = $('close').onclick
   $('restart').onclick = online ? leaveRoom : newGame
 }
@@ -519,7 +649,7 @@ function onlineSetup() {
         spellcheck="false" autocapitalize="characters" required>
       <button class="secondary">${icon('users-round')}Csatlakozás kóddal</button>
     </form>
-    <p class="note">A szobakódot csak a játékostársaddal oszd meg. A titkosított üzeneteket az EMQX és szükség esetén a HiveMQ továbbítja.</p>
+    <p class="note">A szobakódot csak a játékostársaddal oszd meg. Látni fogja a játékosnevedet, a profilképedet és a mérlegedet. A titkosított üzeneteket az EMQX és szükség esetén a HiveMQ továbbítja.</p>
     <div role="alert" id="roomError"></div>`,
   )
   $('createRoom').onsubmit = (e) => {
@@ -566,10 +696,18 @@ async function startRoom(host, code, side) {
 function connectRoom(game, seat) {
   engine.cancel()
   engine.dispose()
-  clearSelection()
+  resetBoardInput()
   match = game
   const room = new OnlineGame(match, seat, (move, event) => {
     if (room !== online) return
+    if (event === 'profile') return renderPlayers()
+    if (event === 'rematch') return startRematch(room.match)
+    if (event === 'offer') {
+      save()
+      rematchControls()
+      if (room.offered && !$('modal').open) notify('Az ellenfeled visszavágót kér.')
+      return
+    }
     if (event === 'timeout') return timeExpired()
     if (move) {
       clearSelection()
@@ -588,6 +726,7 @@ function connectRoom(game, seat) {
     render()
   })
   online = room
+  room.setProfile(players.player)
   save()
   render()
   room.start()
@@ -668,7 +807,7 @@ function leaveRoom() {
   try {
     localStorage.removeItem(roomKey)
   } catch {}
-  clearSelection()
+  resetBoardInput()
   match = restore()
   render()
   computerMove()
@@ -711,7 +850,7 @@ function newGame() {
     e.preventDefault()
     engine.cancel()
     engine.dispose()
-    clearSelection()
+    resetBoardInput()
     const options = {
       ...match.options,
       mode: fields.mode.value,
@@ -760,12 +899,16 @@ $('settings').onclick = () => {
             '></label>',
         )
         .join('') +
+      '<button class="secondary" id="myProfile">' +
+      icon('user-round') +
+      'Saját profil</button>' +
       '<button class="secondary" id="export"' +
       (match.history.length ? '' : ' disabled') +
       '>' +
       icon('download') +
       'Játszma mentése (PGN)</button>',
   )
+  $('myProfile').onclick = () => showProfile()
   $('boardThemes').onchange = (event) => {
     match.options.theme = event.target.value
     draw()
@@ -781,16 +924,13 @@ $('settings').onclick = () => {
   )
   $('export').onclick = () => {
     const { game, options } = match
-    const name = (color) =>
-      online
-        ? options.side === color
-          ? 'Te'
-          : 'Ellenfél'
-        : options.side === color
-          ? '1. játékos'
-          : options.mode === 'local'
-            ? '2. játékos'
-            : 'Számítógép / ' + levels[options.level].name
+    const name = (color) => {
+      const own = options.side === color
+      if (!own && options.mode === 'computer') return 'Számítógép / ' + levels[options.level].name
+      return $(own ? 'player' : 'opponent')
+        .querySelector('h2')
+        .textContent.replace(/["\\]/g, '')
+    }
     const winner = match.winner
     const result = !match.over ? '*' : winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2'
     game.setHeader('TimeControl', match.limit ? String(match.limit / 1000) : '-')
@@ -810,7 +950,9 @@ $('settings').onclick = () => {
 $('help').onclick = () =>
   modal(
     'Hogyan játssz?',
-    '<p>Az <b>Online játék</b> gombbal hozz létre egy szobát. A másik játékos a saját eszközén ugyanitt írhatja be a szobakódot. Online játszmában nincs tipp vagy visszavonás.</p>' +
+    '<p>A <b>profilképedre</b> koppintva nevet és képet választhatsz. A győzelmeket és vereségeket a böngésző menti. Egy eszközön a második játékosnak is külön profilja van.</p>' +
+      '<p>A <b>Visszavágó</b> új partit indít fordított színekkel és ugyanannyi kezdőidővel. Online a másik játékosnak is el kell fogadnia a kérést.</p>' +
+      '<p>Az <b>Online játék</b> gombbal hozz létre egy szobát. A másik játékos a saját eszközén ugyanitt írhatja be a szobakódot. Online játszmában nincs tipp vagy visszavonás.</p>' +
       '<p>Válassz ki egy bábut, majd a célmezőt, vagy húzd oda a figurát. Billentyűzettel a nyilakat és az Entert használd.</p>' +
       '<p>A pontok a szabad célmezőket, a karikák az ütéseket jelzik. Sáncoláshoz lépj a királlyal két mezőt a bástya felé. A gyalog az utolsó sorban átváltozhat.</p>' +
       '<p>A <b>Tipp</b> megmutat egy javasolt lépést. A <b>Vissza</b> a gép válaszát is visszavonja. A lépéslistával korábbi állásokat nézhetsz meg.</p>' +
@@ -821,7 +963,7 @@ $('help').onclick = () =>
 const canvas = $('board')
 if (canvas.getContext('webgl2', { alpha: true, antialias: true })) {
   board = createBoard(canvas)
-  input(board, {
+  resetCursor = input(board, {
     click,
     select,
     legal: isLegal,
