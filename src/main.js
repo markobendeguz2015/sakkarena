@@ -1030,14 +1030,14 @@ $('settings').onclick = () => {
     const result = !match.over ? '*' : winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2'
     game.setHeader('TimeControl', match.limit ? String(match.limit / 1000) : '-')
     if (match.timeout) game.setHeader('Termination', 'time forfeit')
-    game.setHeader('Event', 'Sakk Aréna')
+    game.setHeader('Event', 'SakkArena')
     game.setHeader('Date', match.date)
     game.setHeader('White', name('w'))
     game.setHeader('Black', name('b'))
     game.setHeader('Result', result)
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([game.pgn()], { type: 'application/x-chess-pgn' }))
-    link.download = 'sakk-arena.pgn'
+    link.download = 'SakkArena.pgn'
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 1000)
   }

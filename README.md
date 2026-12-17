@@ -1,4 +1,4 @@
-# Sakk Aréna
+# SakkArena
 
 Magyar nyelvű, böngészőben futó sakkjáték forgatható 3D táblával. Játszhatsz gép ellen, ketten egy eszközön vagy online két külön eszközön.
 
@@ -27,7 +27,7 @@ Online az egyik játékos visszavágót kér, a másik a **Visszavágó elfogad�
 
 ## Online játszma két eszközön
 
-1. Mindketten nyissátok meg a [Sakk Arénát](https://markobendeguz2015.github.io/sakkarena/), és válasszátok az **Online játék** gombot. Telefonon a két embert ábrázoló ikonra koppintsatok.
+1. Mindketten nyissátok meg a [SakkArena](https://markobendeguz2015.github.io/sakkarena/) játékot, és válasszátok az **Online játék** gombot. Telefonon a két embert ábrázoló ikonra koppintsatok.
 2. Egyikőtök válasszon színt és gondolkodási időt, majd kattintson a **Szoba létrehozása** gombra. A megjelenő nyolckarakteres kódot csak a játékostársának adja meg.
 3. A másik játékos írja be a szobakódot a saját eszközén, és válassza a **Csatlakozás kóddal** gombot. A kötőjel elhagyható.
 4. A tábla mindkét oldalon a saját szín felé fordul. Világos kezd. A lépések automatikusan megjelennek a másik eszközön.
