@@ -24,7 +24,8 @@ export function snapshot(match) {
     ply: match.history.length,
     move: last?.lan,
     before: last?.before,
-    time: Math.round(match.times[match.options.side]),
+    minutes: match.options.minutes,
+    time: Math.floor(match.times[match.options.side]),
   }
 }
 
@@ -36,18 +37,28 @@ export function receiveTurn(match, state) {
     !Number.isSafeInteger(state.ply) ||
     state.ply < 0 ||
     !Number.isSafeInteger(state.time) ||
-    state.time < 0
+    state.time < 0 ||
+    (match.limit && state.time > match.limit)
   )
     return 'invalid'
   if (state.ply < count) return 'behind'
+  if ((state.minutes ?? 0) !== match.options.minutes) return 'conflict'
+  const expired = match.limit > 0 && state.time === match.limit
   if (state.ply === count) {
     const last = match.history.at(-1)
     if (state.move !== last?.lan || state.before !== last?.before) return 'conflict'
-    match.times[peer] = Math.max(match.times[peer], state.time)
+    if (match.over) return 'same'
+    if (expired && (!count || match.game.turn() !== peer)) return 'invalid'
+    // Replace the local estimate with the reading from the peer's clock.
+    match.times[peer] = state.time
+    if (expired) {
+      match.review = null
+      return 'timeout'
+    }
     return 'same'
   }
   if (state.ply !== count + 1 || state.before !== match.game.fen()) return 'conflict'
-  if (match.game.turn() !== peer || match.game.isGameOver()) return 'invalid'
+  if (match.game.turn() !== peer || match.over || expired) return 'invalid'
   const move = match.game.moves({ verbose: true }).find((m) => m.lan === state.move)
   if (!move) return 'invalid'
   match.play(move)

@@ -177,7 +177,7 @@ nav button {
   -webkit-backdrop-filter: blur(20px);
 }
 nav button,
-.status,
+.clocks,
 .tools {
   background: #1c1636af;
   border-radius: 40px;
@@ -204,15 +204,65 @@ main {
   flex-direction: column;
   gap: clamp(13px, 2.3svh, 25px);
 }
+.clocks {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: min(100%, 462px);
+  min-height: 48px;
+  padding: 4px;
+  background-color: #1c1534d9;
+}
+.clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 15px 0 11px;
+  min-width: 5.3em;
+  border-radius: 32px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  font-size: 21px;
+  line-height: 1;
+  color: #ede8f8;
+}
+.clock .icon {
+  fill: #fffaf1;
+  stroke: #523850;
+  stroke-width: 1.4;
+  height: 1.12em;
+  width: 1.12em;
+}
+#clock-b .icon {
+  fill: #1e172c;
+  stroke: #eee6ff;
+}
+.clock.active {
+  background: linear-gradient(105deg, #ffe1a0, #f6bd73);
+  box-shadow:
+    inset 0 1px 0 #fff8,
+    0 2px 12px #ffac4121;
+  color: #332032;
+}
+.clock.low {
+  color: #ffa39b;
+}
+.clock.low.active {
+  color: white;
+  background: #bb3a48;
+}
 .status {
+  justify-content: center;
+  text-align: center;
   font-size: 15px;
   font-weight: 650;
-  gap: 11px;
-  min-height: 41px;
-  padding: 8px 21px;
+  line-height: 1.2;
+  gap: 9px;
+  padding: 0 7px;
   letter-spacing: 0.012em;
 }
 .status i {
+  flex: none;
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -238,7 +288,7 @@ main {
   position: relative;
   isolation: isolate;
   aspect-ratio: 1.29;
-  max-height: max(378px, calc(100svh - var(--head) - 9.2svh - 92px));
+  max-height: max(378px, calc(100svh - var(--head) - 9.2svh - 96px));
 }
 .board:before {
   content: '';
@@ -899,9 +949,12 @@ dialog .primary {
   .log {
     height: 87px;
   }
-  .status {
-    min-height: 36px;
-    padding: 6px 16px;
+  .clocks {
+    min-height: 40px;
+    padding: 3px;
+  }
+  .clock {
+    font-size: 19px;
   }
   .tools {
     height: 41px;
@@ -968,8 +1021,17 @@ dialog .primary {
   }
   .status {
     font-size: 13px;
-    min-height: 36px;
-    padding: 6px 15px;
+    gap: 6px;
+  }
+  .clocks {
+    min-height: 44px;
+    padding: 3px;
+  }
+  .clock {
+    font-size: 18px;
+    padding: 0 10px 0 7px;
+    min-width: 5em;
+    gap: 3px;
   }
   .tools {
     height: 41px;
@@ -1049,6 +1111,22 @@ dialog .primary {
   .log:has(#moves[hidden]) {
     height: 57px;
     padding: 0 0 9px;
+  }
+}
+@media (max-width: 410px), (orientation: landscape) and (max-height: 510px) {
+  .status {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  .status i {
+    width: 7px;
+    height: 7px;
+  }
+  .clock {
+    font-size: clamp(15px, 4.65vw, 17px);
+    padding: 0 7px 0 5px;
+    min-width: 4.75em;
+    gap: 2px;
   }
 }
 @media (max-width: 440px) {
@@ -1134,9 +1212,11 @@ dialog .primary {
   .board {
     max-height: max(230px, calc(100svh - 136px));
   }
-  .tools,
-  .status {
-    min-height: 0;
+  .clocks {
+    padding: 2px;
+    min-height: 34px;
+  }
+  .tools {
     height: 32px;
     font-size: 12px;
   }

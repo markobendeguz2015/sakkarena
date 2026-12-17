@@ -23,7 +23,15 @@
     </header>
     <main>
       <section class="stage" aria-label="Játéktér">
-        <div class="status glass" role="status"><i></i><span id="turn">Te következel</span></div>
+        <div class="clocks glass" role="group" aria-label="Sakkóra">
+          <div class="clock active" id="clock-w" data-icon="pawn" title="Világos">
+            <span class="sr">Világos</span><time role="timer">10:00</time>
+          </div>
+          <div class="status" role="status"><i></i><span id="turn">Te következel</span></div>
+          <div class="clock" id="clock-b" data-icon="pawn" title="Sötét">
+            <span class="sr">Sötét</span><time role="timer">10:00</time>
+          </div>
+        </div>
         <div class="board">
           <canvas
             id="board"
@@ -52,7 +60,7 @@
             <h2>Számítógép</h2>
             <div class="color"><i></i><span>Sötét</span></div>
           </div>
-          <span class="time" data-icon="clock-3"><time>00:00</time></span>
+          <span class="time" data-icon="clock-3"><time>10:00</time></span>
         </div>
         <div class="dropdown">
           <button id="level" aria-haspopup="true" aria-expanded="false" aria-label="Nehézségi szint">
@@ -100,7 +108,7 @@
             <h2>Te</h2>
             <div class="color"><i></i><span>Világos</span></div>
           </div>
-          <span class="time" data-icon="clock-3"><time>00:00</time></span>
+          <span class="time" data-icon="clock-3"><time>10:00</time></span>
         </div>
         <div class="actions">
           <button data-icon="undo-2" id="undo" disabled>Vissza</button>

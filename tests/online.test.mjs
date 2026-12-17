@@ -87,6 +87,7 @@ test('a guest accepts the host colour, and a second guest cannot take an occupie
   const host = new OnlineGame(player('b'), { ...(await identity()), host: true, peer: null }, () => {})
   const guest = new OnlineGame(player('b'), { ...(await identity()), host: false, peer: null }, () => {})
   const third = await identity()
+  host.match.options.minutes = 3
   const sent = []
   host.channel = guest.channel = { send: (msg) => sent.push(msg) }
   guest.hello()
@@ -94,9 +95,45 @@ test('a guest accepts the host colour, and a second guest cannot take an occupie
   await guest.pair(sent.shift())
   assert.equal(guest.match.options.side, 'w')
   assert.equal(guest.match.options.flip, false)
+  assert.equal(guest.match.options.minutes, 3)
   assert.equal(host.seat.peer, guest.seat.id)
   await host.pair({ type: 'hello', id: third.id, host: false, peer: null })
   assert.equal(sent.at(-1).type, 'busy')
   assert.equal(sent.at(-1).to, third.id)
   assert.equal(host.seat.peer, guest.seat.id)
+})
+
+test('only the active device can declare expiry, once, in the same position', () => {
+  const a = player('w'),
+    b = player('b')
+  assert.equal(receiveTurn(a, { ...snapshot(b), time: b.limit }), 'invalid')
+  a.play('e4')
+  assert.equal(receiveTurn(b, snapshot(a)), 'played')
+  assert.equal(receiveTurn(b, { ...snapshot(a), time: a.limit }), 'invalid')
+  assert.equal(receiveTurn(a, { ...snapshot(b), minutes: 1 }), 'conflict')
+  assert.equal(receiveTurn(a, { ...snapshot(b), time: b.limit + 1 }), 'invalid')
+  assert.equal(b.tick(b.started + b.limit), true)
+  a.review = 0
+  assert.equal(receiveTurn(a, snapshot(b)), 'timeout')
+  assert.equal(a.review, null)
+  assert.equal(receiveTurn(a, snapshot(b)), 'same')
+  assert.equal(receiveTurn(a, { ...snapshot(b), time: 0 }), 'same')
+  assert.equal(a.timeout, true)
+  assert.equal(a.result(), b.result())
+  assert.equal(a.winner, 'w')
+})
+
+test('a timely move in transit wins over a local estimate of the remote clock', () => {
+  const a = player('w'),
+    b = player('b')
+  a.play('e4')
+  receiveTurn(b, snapshot(a))
+  assert.equal(a.tick(a.started + a.limit + 500), false)
+  assert.equal(a.over, false)
+  b.play('e5')
+  b.times.b = b.limit - 0.1
+  assert.equal(receiveTurn(a, snapshot(b)), 'played')
+  assert.equal(a.times.b, b.limit - 1)
+  assert.equal(a.over, false)
+  assert.equal(a.game.turn(), 'w')
 })

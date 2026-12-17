@@ -1,5 +1,5 @@
 import { channel, pairingKey } from './channel.js'
-import { other } from './game.js'
+import { other, timeControls } from './game.js'
 import { snapshot, receiveTurn } from './room.js'
 
 // Each tab starts a fresh challenge. Only a response to that challenge
@@ -69,7 +69,8 @@ export class OnlineGame {
 
   hello() {
     const { host, id, peer } = this.seat
-    this.channel.send({ type: 'hello', host, id, peer, side: this.match.options.side })
+    const { side, minutes } = this.match.options
+    this.channel.send({ type: 'hello', host, id, peer, side, minutes })
   }
 
   sync() {
@@ -117,11 +118,13 @@ export class OnlineGame {
     // A guest waits for an invitation addressed to its own public key.
     if ((!host || message.peer) && message.peer !== id) return
     if (!peer) {
-      if (!['w', 'b'].includes(message.side)) return
+      if (!['w', 'b'].includes(message.side) || !timeControls.includes(message.minutes ?? 0)) return
       const key = await pairingKey(this.seat.key, message.id)
       if (this.stopped) return
       this.pairedKey = key
       this.seat.peer = message.id
+      // Older clients only support elapsed time.
+      if (!host || message.minutes === undefined) this.match.options.minutes = message.minutes ?? 0
       if (!host) {
         this.match.options.side = other(message.side)
         this.match.options.flip = this.match.options.side === 'b'
@@ -149,6 +152,7 @@ export class OnlineGame {
     this.lastSeen = Date.now()
     if (!this.ready) this.setStatus('ready')
     if (result === 'played') this.changed(this.match.history.at(-1))
+    if (result === 'timeout') this.changed(null, 'timeout')
     if (result === 'played' || result === 'behind') this.sync()
   }
 

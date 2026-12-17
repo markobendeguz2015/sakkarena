@@ -1,6 +1,6 @@
 import { createBoard } from './board.js'
 import { Engine, levels } from './engine.js'
-import { Match, defaults, colorName, pieceName, other } from './game.js'
+import { Match, defaults, colorName, pieceName, other, timeControls } from './game.js'
 import { input, flatBoard, sprite } from './controls.js'
 import { unlock, playSound } from './sound.js'
 import { themes } from './themes.js'
@@ -52,7 +52,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const canPlay = () =>
   match.review === null &&
   !match.computer &&
-  !match.game.isGameOver() &&
+  !match.over &&
   (!online || (online.ready && match.game.turn() === match.options.side))
 const isLegal = (square) => legal.some((move) => move.to === square)
 const index = () => match.review ?? match.history.length
@@ -111,17 +111,26 @@ function click(square) {
   } else select(selected === square ? null : square)
 }
 function play(move) {
-  if (online && !canPlay()) return
+  if (match.over || (online && !canPlay())) return
   clearSelection()
   const played = match.play(move)
+  if (!played) return timeExpired()
   online?.sync()
   afterMove(played)
+}
+function timeExpired() {
+  engine.cancel()
+  clearSelection()
+  online?.sync()
+  save()
+  render()
+  result()
 }
 function afterMove(played) {
   if (match.options.sound) playSound(played)
   save()
   render(played)
-  if (match.game.isGameOver()) result()
+  if (match.over) result()
   else computerMove()
 }
 function computerMove() {
@@ -159,8 +168,8 @@ function status() {
   }
   $('turn').textContent = text
   $('turn').parentNode.className =
-    'status glass' +
-    (match.computer || suggesting || (online && !canPlay()) ? ' busy' : '') +
+    'status' +
+    (match.computer || suggesting || (online && !match.over && !canPlay()) ? ' busy' : '') +
     (match.position.inCheck() ? ' warning' : '')
   $('hint').disabled = !!online || !canPlay() || suggesting
   $('hint').hidden = $('undo').hidden = !!online
@@ -168,20 +177,30 @@ function status() {
 }
 function player(id, color, name, avatar) {
   const root = $(id)
-  root.classList.toggle('active', match.game.turn() === color && !match.game.isGameOver())
+  const active = match.game.turn() === color && !match.over
+  root.classList.toggle('active', active)
+  $('clock-' + color).classList.toggle('active', active)
   root.querySelector('h2').textContent = name
   root.querySelector('.avatar').innerHTML = icon(avatar)
   root.querySelector('.color').className = 'color ' + (color === 'w' ? 'white' : 'black')
   root.querySelector('.color span').textContent = colorName[color]
 }
-function format(ms) {
-  const seconds = Math.floor(ms / 1000)
+function format(seconds) {
   return [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':')
 }
 function clocks() {
-  const side = match.options.side
-  $('player').querySelector('time').textContent = format(match.times[side])
-  $('opponent').querySelector('time').textContent = format(match.times[other(side)])
+  const { limit, times } = match
+  for (const side of ['w', 'b']) {
+    const clock = $('clock-' + side)
+    const player = $(side === match.options.side ? 'player' : 'opponent')
+    const remaining = limit - times[side]
+    const value = format(limit ? Math.ceil(remaining / 1000) : Math.floor(times[side] / 1000))
+    clock.classList.toggle('low', !!limit && remaining <= 30000)
+    for (const root of [clock, player]) {
+      const time = root.querySelector('time')
+      if (time.textContent !== value) time.textContent = value
+    }
+  }
 }
 function history() {
   const moves = match.history,
@@ -282,6 +301,7 @@ $('undo').onclick = () => {
   engine.cancel()
   clearSelection()
   match.undo()
+  if (match.timeout) return timeExpired()
   save()
   render()
 }
@@ -427,7 +447,7 @@ function promote(choices) {
   })
 }
 function result() {
-  const title = match.game.isCheckmate() ? 'Sakk-matt!' : 'Döntetlen'
+  const title = match.timeout ? 'Lejárt az idő!' : match.game.isCheckmate() ? 'Sakk-matt!' : 'Döntetlen'
   modal(
     title,
     '<p>' +
@@ -454,6 +474,22 @@ const roomStatus = {
   error: 'Nem sikerült kapcsolódni',
 }
 
+function timeSelection() {
+  const options = timeControls.map((minutes) => {
+    const selected = match.options.minutes === minutes ? ' selected' : ''
+    return (
+      '<option value="' +
+      minutes +
+      '"' +
+      selected +
+      '>' +
+      (minutes ? minutes + ' perc / játékos' : 'Időkorlát nélkül') +
+      '</option>'
+    )
+  })
+  return '<label>Gondolkodási idő<select name="minutes">' + options.join('') + '</select></label>'
+}
+
 function onlineSetup() {
   if (!globalThis.crypto?.subtle) {
     modal(
@@ -473,6 +509,7 @@ function onlineSetup() {
           <option value="random">Véletlenszerű</option>
         </select>
       </label>
+      ${timeSelection()}
       <button class="primary">${icon('plus')}Szoba létrehozása</button>
     </form>
     <div class="divider">vagy</div>
@@ -504,6 +541,7 @@ function onlineSetup() {
 
 async function startRoom(host, code, side) {
   const panel = $('createRoom')
+  const minutes = Number(panel.elements.minutes.value)
   $('createRoom').querySelector('button').disabled = $('joinRoom').querySelector('button').disabled = true
   let keys
   try {
@@ -519,7 +557,7 @@ async function startRoom(host, code, side) {
   if (!panel.isConnected || !$('modal').open || online) return
   save()
   const game = new Match()
-  game.options = { ...match.options, mode: 'online', side, flip: side === 'b' }
+  game.options = { ...match.options, mode: 'online', side, minutes, flip: side === 'b' }
   connectRoom(game, { ...keys, host, code, peer: null })
   showRoom()
   window.scrollTo(0, 0)
@@ -530,8 +568,9 @@ function connectRoom(game, seat) {
   engine.dispose()
   clearSelection()
   match = game
-  const room = new OnlineGame(match, seat, (move) => {
+  const room = new OnlineGame(match, seat, (move, event) => {
     if (room !== online) return
+    if (event === 'timeout') return timeExpired()
     if (move) {
       clearSelection()
       afterMove(move)
@@ -541,7 +580,7 @@ function connectRoom(game, seat) {
     if ($('modal').open && $('roomInfo')) {
       if (room.ready) $('modal').close()
       else showRoom()
-    } else if (room.stopped && !match.game.isGameOver()) {
+    } else if (room.stopped && !match.over) {
       if ($('modal').open) $('modal').close()
       showRoom()
     }
@@ -613,7 +652,7 @@ function showRoom() {
 }
 
 function confirmLeave() {
-  if (!online.seat.peer || online.stopped || match.game.isGameOver()) return leaveRoom()
+  if (!online.seat.peer || online.stopped || match.over) return leaveRoom()
   modal(
     'Kilépsz a szobából?',
     '<p>A közös játszma véget ér. Visszatérhetsz a korábbi játékodhoz.</p><button class="secondary" id="stay">Folytatás</button><button class="primary" id="leave">Kilépés</button>',
@@ -648,7 +687,8 @@ function newGame() {
       levels.map(({ name }, i) => '<option value="' + i + '">' + name + '</option>').join('') +
       '</select></label><label id="sideLabel"><span></span><select name="side">' +
       '<option value="w">Világos</option><option value="b">Sötét</option><option value="random">Véletlenszerű</option></select></label>' +
-      (match.history.length && !match.game.isGameOver()
+      timeSelection() +
+      (match.history.length && !match.over
         ? '<p class="note">Az új játék indításával a mostani játszma véget ér.</p>'
         : '') +
       '<button class="primary">' +
@@ -676,6 +716,7 @@ function newGame() {
       ...match.options,
       mode: fields.mode.value,
       level: Number(fields.level.value),
+      minutes: Number(fields.minutes.value),
       side: fields.side.value,
     }
     if (options.side === 'random') options.side = Math.random() < 0.5 ? 'w' : 'b'
@@ -750,13 +791,10 @@ $('settings').onclick = () => {
           : options.mode === 'local'
             ? '2. játékos'
             : 'Számítógép / ' + levels[options.level].name
-    const result = game.isCheckmate()
-      ? game.turn() === 'w'
-        ? '0-1'
-        : '1-0'
-      : game.isDraw()
-        ? '1/2-1/2'
-        : '*'
+    const winner = match.winner
+    const result = !match.over ? '*' : winner === 'w' ? '1-0' : winner === 'b' ? '0-1' : '1/2-1/2'
+    game.setHeader('TimeControl', match.limit ? String(match.limit / 1000) : '-')
+    if (match.timeout) game.setHeader('Termination', 'time forfeit')
     game.setHeader('Event', 'Sakk Aréna')
     game.setHeader('Date', match.date)
     game.setHeader('White', name('w'))
@@ -776,7 +814,7 @@ $('help').onclick = () =>
       '<p>Válassz ki egy bábut, majd a célmezőt, vagy húzd oda a figurát. Billentyűzettel a nyilakat és az Entert használd.</p>' +
       '<p>A pontok a szabad célmezőket, a karikák az ütéseket jelzik. Sáncoláshoz lépj a királlyal két mezőt a bástya felé. A gyalog az utolsó sorban átváltozhat.</p>' +
       '<p>A <b>Tipp</b> megmutat egy javasolt lépést. A <b>Vissza</b> a gép válaszát is visszavonja. A lépéslistával korábbi állásokat nézhetsz meg.</p>' +
-      '<p>Az órák az első lépéstől a gondolkodási időt mérik, időkorlát nélkül. A játszmát a böngésző automatikusan menti.</p>' +
+      '<p>A <b>sakkóra</b> az első lépés után indul, és mindig a soron következő játékos idejét számolja. Az aranyszínű óra jár, az utolsó 30 másodpercben pirosra vált. Új játék vagy szoba indításakor időkorlát nélkül is játszhatsz. A böngésző automatikusan menti a játszmát.</p>' +
       '<p class="note">Sakkmotorok · chess.js és <a href="https://github.com/nmrugg/stockfish.js/tree/3f5d4d17bee569cbec41d5f6abed23717eb17c01" target="_blank" rel="noopener">Stockfish 18</a> (<a href="./vendor/stockfish/Copying.txt" target="_blank">GPLv3</a>)</p>',
   )
 
@@ -799,22 +837,21 @@ if (canvas.getContext('webgl2', { alpha: true, antialias: true })) {
   })
 } else board = flatBoard(click)
 
-setInterval(() => {
-  if (!document.hidden && match.history.length && (!online || online.ready)) {
-    match.tick()
-    clocks()
-  }
-}, 500)
+function updateClock() {
+  if (!match.history.length || match.over || (online && !online.ready)) return
+  if (match.tick()) return timeExpired()
+  clocks()
+}
+setInterval(updateClock, 200)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    if (!online || online.ready) match.tick()
-    save()
-  } else {
-    match.started = performance.now()
-    online?.heartbeat()
-  }
+  updateClock()
+  if (document.hidden) save()
+  else online?.heartbeat()
 })
-window.addEventListener('pagehide', save)
+window.addEventListener('pagehide', () => {
+  updateClock()
+  save()
+})
 if (!resumeRoom()) {
   render()
   computerMove()

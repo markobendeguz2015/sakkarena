@@ -2,11 +2,13 @@ import { Chess } from '../vendor/chess.js'
 import { themes, defaultTheme } from './themes.js'
 
 export const colorName = { w: 'Világos', b: 'Sötét' }
+export const timeControls = [1, 3, 5, 10, 15, 30, 0]
 export const pieceName = { p: 'gyalog', n: 'huszár', b: 'futó', r: 'bástya', q: 'vezér', k: 'király' }
 export const defaults = {
   mode: 'computer',
   side: 'w',
   level: 1,
+  minutes: 10,
   flip: false,
   sound: true,
   tilt: 52,
@@ -30,58 +32,99 @@ export class Match {
   constructor(saved) {
     if (!saved) return
     this.options = { ...defaults, ...saved.options }
+    // Games started before time controls were introduced stay untimed.
+    if (saved.options?.minutes === undefined && (saved.moves.length || this.options.mode === 'online'))
+      this.options.minutes = 0
     if (!Object.hasOwn(themes, this.options.theme)) this.options.theme = defaultTheme
     for (const move of saved.moves) this.history.push(this.game.move(move))
     if (
       !['b', 'w'].includes(this.options.side) ||
       !['computer', 'local', 'online'].includes(this.options.mode) ||
       ![0, 1, 2, 3].includes(this.options.level) ||
+      !timeControls.includes(this.options.minutes) ||
       !Number.isFinite(saved.times?.w) ||
-      !Number.isFinite(saved.times?.b)
+      !Number.isFinite(saved.times?.b) ||
+      saved.times.w < 0 ||
+      saved.times.b < 0 ||
+      (this.limit && Math.max(saved.times.w, saved.times.b) > this.limit)
     ) {
       throw new Error('Érvénytelen mentés')
     }
-    this.times = saved.times
+    this.times = { ...saved.times }
     this.date = saved.date ?? this.date
+    this.started = performance.now()
   }
   get position() {
     if (this.review === null) return this.game
     return new Chess(this.history[this.review]?.before)
   }
   get computer() {
-    return (
-      this.options.mode === 'computer' && this.game.turn() !== this.options.side && !this.game.isGameOver()
+    return this.options.mode === 'computer' && this.game.turn() !== this.options.side && !this.over
+  }
+  get limit() {
+    return this.options.minutes * 60000
+  }
+  get timeout() {
+    return this.limit > 0 && this.times[this.game.turn()] >= this.limit
+  }
+  get over() {
+    return this.timeout || this.game.isGameOver()
+  }
+  get winner() {
+    const side = other(this.game.turn())
+    if (this.game.isCheckmate()) return side
+    if (
+      this.timeout &&
+      this.game
+        .board()
+        .flat()
+        .some((p) => p?.color === side && p.type !== 'k')
     )
+      return side
+    return null
   }
   get canUndo() {
-    if (this.options.mode === 'online') return false
+    if (this.options.mode === 'online' || this.timeout) return false
     return this.options.mode === 'local'
       ? !!this.history.length
       : this.history.some((m) => m.color === this.options.side)
   }
-  tick() {
-    const now = performance.now()
-    if (this.history.length && !this.game.isGameOver()) this.times[this.game.turn()] += now - this.started
+  tick(now = performance.now()) {
+    const elapsed = Math.max(0, now - this.started)
     this.started = now
+    if (!this.history.length || this.over) return false
+    const side = this.game.turn()
+    this.times[side] += elapsed
+    if (!this.timeout) return false
+    // Only the device playing the move may declare its own time expired.
+    // A move sent in time can still be in transit when our estimate hits zero.
+    const remote = this.options.mode === 'online' && side !== this.options.side
+    this.times[side] = this.limit - (remote ? 1 : 0)
+    if (!remote) this.review = null
+    return !remote
   }
   play(move) {
-    this.tick()
+    if (this.over || this.tick()) return null
     const played = this.game.move(move)
     this.history.push(played)
     this.review = null
     return played
   }
   undo() {
-    if (!this.canUndo) return
-    this.tick()
+    if (!this.canUndo || this.tick()) return
     this.review = null
     do {
       this.history.pop()
       this.game.undo()
     } while (this.options.mode === 'computer' && this.game.turn() !== this.options.side)
+    if (!this.history.length) this.times = { w: 0, b: 0 }
   }
   result() {
     const game = this.game
+    if (this.timeout) {
+      const winner = this.winner
+      return winner ? colorName[winner] + ' nyert időre.' : 'Döntetlen – nincs mattadó anyag'
+    }
     if (game.isCheckmate()) return 'Matt! ' + colorName[other(game.turn())] + ' nyert.'
     if (game.isStalemate()) return 'Patt – döntetlen'
     if (game.isInsufficientMaterial()) return 'Döntetlen – nincs mattadó anyag'

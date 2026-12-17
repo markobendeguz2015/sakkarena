@@ -5,7 +5,7 @@ Magyar nyelvű, böngészőben futó sakkjáték forgatható 3D táblával. Ját
 ## Online játszma két eszközön
 
 1. Mindketten nyissátok meg a [Sakk Arénát](https://markobendeguz2015.github.io/sakkarena/), és válasszátok az **Online játék** gombot. Telefonon a két embert ábrázoló ikonra koppintsatok.
-2. Egyikőtök válasszon színt, majd kattintson a **Szoba létrehozása** gombra. A megjelenő nyolckarakteres kódot csak a játékostársának adja meg.
+2. Egyikőtök válasszon színt és gondolkodási időt, majd kattintson a **Szoba létrehozása** gombra. A megjelenő nyolckarakteres kódot csak a játékostársának adja meg.
 3. A másik játékos írja be a szobakódot a saját eszközén, és válassza a **Csatlakozás kóddal** gombot. A kötőjel elhagyható.
 4. A tábla mindkét oldalon a saját szín felé fordul. Világos kezd. A lépések automatikusan megjelennek a másik eszközön.
 
@@ -32,7 +32,10 @@ Nyisd meg a [helyi játékot](http://127.0.0.1:3000/). Nincs szükség telepít�
 - A **Beállítások → Tábla színe** alatt hat színpár közül választhatsz játék közben is. A böngésző a következő játszmára is megjegyzi a választásodat.
 - A nehézséget parti közben is átállíthatod. A **Tipp** egy javasolt lépést mutat. A **Vissza** a gép válaszát is visszavonja.
 - A lépéslistával korábbi állásokat nézhetsz meg. A dupla nyíllal térhetsz vissza a játszmához.
-- Az órák az első lépéstől a gondolkodási időt mérik. Nincs időkorlát. A böngésző helyben menti az aktuális partit és a beállításokat. A Beállítások menüben PGN-fájlt is letölthetsz.
+- A tábla fölötti **sakkóra** az első lépés után indul, és minden szabályos lépésnél automatikusan átvált. Az aktív óra aranyszínű, az utolsó 30 másodpercben piros. A lépéslista böngészése közben is jár az óra.
+- Az **Új játék → Gondolkodási idő** menüben fejenként 1, 3, 5, 10, 15 vagy 30 percet választhatsz. Az alapérték 10 perc. Az **Időkorlát nélkül** beállításnál mindkét óra az eltelt időt mutatja. A korábban elkezdett, időkorlát nélküli partik így folytatódnak.
+- Online játékban a szoba létrehozója választja ki a közös időkeretet. Mindkét eszköz a saját játékosa idejét méri, és elküldi a másiknak. A hálózati késés miatt az éppen futó óra kijelzése rövid ideig eltérhet. Újracsatlakozás közben az óra szünetel.
+- A böngésző helyben menti az aktuális partit, az órák állását és a beállításokat. A Beállítások menüben PGN-fájlt is letölthetsz.
 
 | Szint | Hogyan választ lépést a gép? |
 | --- | --- |

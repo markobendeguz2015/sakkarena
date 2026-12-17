@@ -104,3 +104,82 @@ test('a late answer cannot reach the board after undo', () => {
   match.undo()
   assert.equal(engine.pending, null)
 })
+
+test('the first legal move starts the clock and only the side to move spends time', () => {
+  const match = new Match()
+  match.options.mode = 'local'
+  assert.equal(match.limit, 600000)
+  match.tick(match.started + 12345)
+  assert.deepEqual(match.times, { w: 0, b: 0 })
+  match.play('e4')
+  match.tick(match.started + 5000)
+  assert.deepEqual(match.times, { w: 0, b: 5000 })
+  assert.throws(() => match.play('e7e2'))
+  assert.equal(match.game.turn(), 'b')
+  match.play('e5')
+  const spent = match.times.b
+  match.review = 1
+  match.tick(match.started + 3200)
+  assert.deepEqual(match.times, { w: 3200, b: spent })
+  match.undo()
+  assert.equal(match.game.turn(), 'b')
+  match.undo()
+  assert.deepEqual(match.times, { w: 0, b: 0 })
+})
+
+test('elapsed time survives a reload and a late move cannot beat the clock between ticks', () => {
+  const match = gameWith('d4')
+  match.options.minutes = 1
+  match.tick(match.started + 59000)
+  const restored = new Match(JSON.parse(match.serialize()))
+  assert.equal(restored.times.b, 59000)
+  restored.started -= 1001
+  assert.equal(restored.play('d5'), null)
+  assert.equal(restored.history.length, 1)
+  assert.equal(restored.times.b, 60000)
+  assert.equal(restored.canUndo, false)
+  assert.equal(restored.computer, false)
+  assert.equal(restored.result(), 'Világos nyert időre.')
+  const finished = new Match(JSON.parse(restored.serialize()))
+  assert.equal(finished.over, true)
+  assert.equal(finished.winner, 'w')
+  assert.equal(finished.tick(finished.started + 5000), false)
+  assert.deepEqual(finished.times, restored.times)
+})
+
+test('a clock stops on mate, draw or expiry, including during review', () => {
+  const draw = ['Nf3', 'Nf6', 'Ng1', 'Ng8']
+  for (const match of [gameWith('f3', 'e5', 'g4', 'Qh4#'), gameWith(...draw, ...draw)]) {
+    const final = { ...match.times }
+    assert.equal(match.tick(match.started + match.limit), false)
+    assert.deepEqual(match.times, final)
+    assert.equal(match.timeout, false)
+  }
+  const match = gameWith('e4', 'e5')
+  match.review = 0
+  assert.equal(match.tick(match.started + match.limit), true)
+  assert.equal(match.review, null)
+  assert.equal(match.winner, 'b')
+  assert.equal(match.play('Nf3'), null)
+})
+
+test('a bare king cannot win on time', () => {
+  const match = new Match()
+  match.game.load('8/8/8/8/8/1k6/8/4K2R w - - 0 1')
+  match.play('Rh2')
+  match.play('Kc3')
+  assert.ok(match.tick(match.started + match.limit))
+  assert.equal(match.winner, null)
+  assert.match(match.result(), /Döntetlen/)
+})
+
+test('old games in progress and explicit unlimited games keep counting up', () => {
+  const saved = JSON.parse(gameWith('e4').serialize())
+  for (const minutes of [undefined, 0]) {
+    saved.options.minutes = minutes
+    const match = new Match(saved)
+    match.tick(match.started + 7200000)
+    assert.equal(match.over, false)
+    assert.equal(match.times.b, 7200000)
+  }
+})
