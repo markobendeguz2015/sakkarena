@@ -146,7 +146,7 @@ export class OnlineGame {
     this.echo = message.nonce
     if (reply) this.sync()
     if (message.echo !== this.nonce) return
-    const result = receiveTurn(this.match, message)
+    const result = receiveTurn(this.match, message, !this.ready || reply)
     if (result === 'invalid') return
     if (result === 'conflict') return this.finish('conflict')
     this.lastSeen = Date.now()

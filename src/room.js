@@ -29,7 +29,7 @@ export function snapshot(match) {
   }
 }
 
-export function receiveTurn(match, state) {
+export function receiveTurn(match, state, resuming = false) {
   const peer = other(match.options.side)
   const count = match.history.length
   if (
@@ -49,8 +49,9 @@ export function receiveTurn(match, state) {
     if (state.move !== last?.lan || state.before !== last?.before) return 'conflict'
     if (match.over) return 'same'
     if (expired && (!count || match.game.turn() !== peer)) return 'invalid'
-    // Replace the local estimate with the reading from the peer's clock.
-    match.times[peer] = state.time
+    // Delayed heartbeats must not wind a running clock back. After a
+    // disconnect, rebase on the peer's reading to exclude the pause.
+    match.times[peer] = resuming ? state.time : Math.max(match.times[peer], state.time)
     if (expired) {
       match.review = null
       return 'timeout'

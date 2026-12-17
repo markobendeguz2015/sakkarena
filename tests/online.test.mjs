@@ -137,3 +137,20 @@ test('a timely move in transit wins over a local estimate of the remote clock', 
   assert.equal(a.over, false)
   assert.equal(a.game.turn(), 'w')
 })
+
+test('late acknowledgments cannot rewind a running clock, but reconnects exclude time offline', () => {
+  const a = player('w'),
+    b = player('b')
+  a.play('e4')
+  receiveTurn(b, snapshot(a))
+  const delayed = snapshot(b)
+  a.tick(a.started + 2100)
+  assert.equal(receiveTurn(a, delayed), 'same')
+  assert.equal(a.times.b, 2100)
+  b.tick(b.started + 2500)
+  assert.equal(receiveTurn(a, snapshot(b)), 'same')
+  assert.equal(a.times.b, 2500)
+  a.tick(a.started + 5000)
+  assert.equal(receiveTurn(a, snapshot(b), true), 'same')
+  assert.equal(a.times.b, 2500)
+})
