@@ -1,4 +1,5 @@
 import * as T from '../vendor/three.module.min.js'
+import { boardSurface, themes } from './themes.js'
 
 // Layered rounded rails and gilt inlays. The playing surface sits at y=0.
 function rail(size, y, depth, top, front, bevel = 0.016, radius = 0.063) {
@@ -37,11 +38,14 @@ export function flatPlane(size, material, y) {
 }
 
 export function table(scene, repaint) {
-  // The marble pattern is baked once for the whole board.
-  const textureURL = new URL('../assets/stone.webp', import.meta.url)
-  const stone = new T.TextureLoader().setCrossOrigin(null).load(textureURL.href, repaint)
+  const surface = boardSurface(() => {
+    stone.needsUpdate = true
+    repaint()
+  })
+  const stone = new T.CanvasTexture(surface.canvas)
   stone.colorSpace = T.SRGBColorSpace
   stone.anisotropy = 4
+  const rim = rail(8.662, -0.018, 0.012, 0x312033, 0x4d3048, 0.007)
   scene.add(
     new T.HemisphereLight(0xffeee2, 0xa484aa, 1.76),
     rail(8.643, -0.227, 0.079, 0x563441, 0x271a24, 0.041),
@@ -50,7 +54,7 @@ export function table(scene, repaint) {
     rail(8.755, -0.066, 0.021, 0xcf9053, 0xf6c479),
     rail(8.755, -0.028, 0.036, 0x4a3041, 0x432635, 0.018),
     rail(8.709, -0.023, 0.014, 0xfed498, 0x9d6943, 0.008),
-    rail(8.662, -0.018, 0.012, 0x312033, 0x4d3048, 0.007),
+    rim,
     rail(8.145, -0.013, 0.009, 0xb58054, 0xbd884e, 0.004, 0.015),
     rail(8.121, -0.01, 0.006, 0x362535, 0x352331, 0.004, 0.015),
     rail(8.065, -0.006, 0.005, 0xf6cd89, 0xe3aa6c, 0.003, 0.012),
@@ -69,7 +73,7 @@ export function table(scene, repaint) {
     -0.003,
   )
   scene.add(keys)
-  return (flip, visible) => {
+  function coordinates(flip, visible) {
     keys.visible = visible
     if (!visible) return
     const ctx = canvas.getContext('2d')
@@ -97,6 +101,12 @@ export function table(scene, repaint) {
       }
     texture.needsUpdate = true
   }
+  function setTheme(id) {
+    if (!surface.setTheme(id)) return
+    rim.material[0].color.set(themes[id].rim)
+    stone.needsUpdate = true
+  }
+  return { coordinates, setTheme }
 }
 
 export function shadowMap() {

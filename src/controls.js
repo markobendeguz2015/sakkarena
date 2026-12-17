@@ -1,4 +1,5 @@
 import { colorName, pieceName } from './game.js'
+import { boardSurface, themes } from './themes.js'
 
 export function input(board, actions) {
   const canvas = document.querySelector('#board')
@@ -103,6 +104,8 @@ export function flatBoard(onClick) {
   document.querySelector('#board').hidden = true
   document.querySelector('#camera').hidden = true
   board.hidden = false
+  const surface = boardSurface()
+  board.append(surface.canvas)
   const cells = Array.from({ length: 64 }, () => {
     const cell = document.createElement('button')
     cell.onclick = () => onClick(cell.dataset.square)
@@ -110,7 +113,8 @@ export function flatBoard(onClick) {
     return cell
   })
   return {
-    render({ pieces, flip, selected, legal, check, hint, last, labels }) {
+    render({ pieces, flip, selected, legal, check, hint, last, labels, theme }) {
+      if (surface.setTheme(theme)) board.style.borderColor = themes[theme].rim
       cells.forEach((cell, i) => {
         const n = flip ? 63 - i : i,
           x = n % 8,

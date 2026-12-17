@@ -1,4 +1,5 @@
 import { Chess } from '../vendor/chess.js'
+import { themes, defaultTheme } from './themes.js'
 
 export const colorName = { w: 'Világos', b: 'Sötét' }
 export const pieceName = { p: 'gyalog', n: 'huszár', b: 'futó', r: 'bástya', q: 'vezér', k: 'király' }
@@ -10,6 +11,7 @@ export const defaults = {
   sound: true,
   tilt: 52,
   yaw: 0,
+  theme: defaultTheme,
   labels: true,
   highlights: true,
   animate: true,
@@ -28,6 +30,7 @@ export class Match {
   constructor(saved) {
     if (!saved) return
     this.options = { ...defaults, ...saved.options }
+    if (!Object.hasOwn(themes, this.options.theme)) this.options.theme = defaultTheme
     for (const move of saved.moves) this.history.push(this.game.move(move))
     if (
       !['b', 'w'].includes(this.options.side) ||

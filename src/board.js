@@ -20,7 +20,7 @@ export function createBoard(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(26, 1, 1, 60)
-  const coordinates = table(scene, requestPaint),
+  const { coordinates, setTheme } = table(scene, requestPaint),
     library = pieceLibrary(),
     shadow = shadowMap()
   const pieces = new T.Group(),
@@ -118,6 +118,7 @@ export function createBoard(canvas) {
     markers.clear()
     pieces.clear()
     const { flip, labels, last, selected, legal, check, hint, hover, focus } = view
+    setTheme(view.theme)
     const labelKey = [flip, labels].join()
     if (oldLabels !== labelKey) {
       coordinates(flip, labels)

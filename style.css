@@ -589,6 +589,93 @@ dialog::backdrop {
   background: #0b061e80;
   backdrop-filter: blur(7px);
 }
+/* Leave the board in view while previewing colours. */
+dialog:has(#boardThemes) {
+  margin-right: calc((100% - var(--width)) / 2);
+  width: clamp(324px, 30vw, 400px);
+  padding: clamp(20px, 2vw, 28px);
+}
+dialog:has(#boardThemes)::backdrop {
+  backdrop-filter: none;
+  background: #0b061e26;
+}
+#boardThemes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 0 0 18px;
+  margin: 0;
+  border: none;
+  border-bottom: 1px solid var(--line);
+}
+#boardThemes legend {
+  margin-bottom: 10px;
+  padding: 0;
+}
+#boardThemes label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 9px;
+  background: #ffffff06;
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  font-size: 13px;
+  cursor: pointer;
+}
+#boardThemes label:hover {
+  background: #ffffff12;
+}
+#boardThemes input {
+  margin: 0;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  appearance: none;
+  border-radius: 5px;
+  background: conic-gradient(var(--dark) 25%, var(--light) 0 50%, var(--dark) 0 75%, var(--light) 0);
+  box-shadow: inset 0 0 0 1px #fff2;
+}
+#boardThemes label:has(:checked) {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: #efc78e14;
+}
+#boardThemes .icon {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.5;
+}
+#boardThemes input:not(:checked) ~ .icon {
+  display: none;
+}
+@media (max-width: 860px) and (orientation: portrait) {
+  dialog:has(#boardThemes) {
+    margin: auto auto 12px;
+    width: min(94vw, 410px);
+    padding: 16px;
+  }
+  dialog:has(#boardThemes) h2 {
+    font-size: 22px;
+    margin-bottom: 12px;
+  }
+  dialog:has(#boardThemes) #close {
+    top: 12px;
+  }
+  #boardThemes {
+    padding-bottom: 12px;
+  }
+  #boardThemes label {
+    padding: 8px 6px;
+    gap: 6px;
+  }
+  dialog .switch {
+    margin: 9px 0;
+    padding-bottom: 9px;
+  }
+}
 dialog h2 {
   color: var(--gold);
   font-size: 26px;
@@ -690,10 +777,10 @@ dialog .primary {
   font-size: 14px;
 }
 #flatBoard {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   aspect-ratio: 1;
-  background: url(assets/stone.webp) center/cover;
   height: 100%;
   max-width: 100%;
   margin: auto;
@@ -703,6 +790,12 @@ dialog .primary {
   overflow: hidden;
   box-shadow: 0 18px 34px #090521a6;
   container-type: inline-size;
+}
+#flatBoard canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: none;
 }
 #flatBoard button {
   position: relative;

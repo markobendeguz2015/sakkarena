@@ -2,12 +2,33 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Match } from '../src/game.js'
 import { Engine } from '../src/engine.js'
+import { themes, defaultTheme } from '../src/themes.js'
 
 function gameWith(...moves) {
   const match = new Match()
   for (const move of moves) match.play(move)
   return match
 }
+
+test('board colours survive reloading without changing an ongoing game', () => {
+  const match = gameWith('e4', 'e5', 'Nf3')
+  for (const id of Object.keys(themes)) {
+    match.options.theme = id
+    const restored = new Match(JSON.parse(match.serialize()))
+    assert.equal(restored.options.theme, id)
+    assert.equal(restored.game.fen(), match.game.fen())
+  }
+})
+
+test('old saves and unknown board colours use the original palette', () => {
+  const saved = JSON.parse(gameWith('d4').serialize())
+  delete saved.options.theme
+  assert.equal(new Match(saved).options.theme, defaultTheme)
+  saved.options.theme = 'unknown'
+  const restored = new Match(saved)
+  assert.equal(restored.options.theme, defaultTheme)
+  assert.equal(restored.history[0].san, 'd4')
+})
 
 test('reloading retains the played position, legal moves and whose turn it is', () => {
   const game = gameWith('e4', 'c5', 'Nf3')

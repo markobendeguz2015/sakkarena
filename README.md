@@ -16,6 +16,7 @@ Nyisd meg a [helyi játékot](http://127.0.0.1:3000/). Nincs szükség telepít�
 
 - Kattints vagy koppints a figurára, majd a célmezőre. A 3D táblán húzással, illetve a nyílbillentyűkkel és az Enterrel is léphetsz.
 - A **3D nézet** gombbal módosíthatod a kamera dőlésszögét és forgatását. Ha a WebGL 2 nem érhető el, a játék a modellekből előre elkészített képeket használja.
+- A **Beállítások → Tábla színe** alatt hat színpár közül választhatsz játék közben is. A böngésző a következő játszmára is megjegyzi a választásodat.
 - A nehézséget parti közben is átállíthatod. A **Tipp** egy javasolt lépést mutat. A **Vissza** a gép válaszát is visszavonja.
 - A lépéslistával korábbi állásokat nézhetsz meg. A dupla nyíllal térhetsz vissza a játszmához.
 - Az órák az első lépéstől a gondolkodási időt mérik. Nincs időkorlát. A böngésző helyben menti az aktuális partit és a beállításokat. A Beállítások menüben PGN-fájlt is letölthetsz.

@@ -3,6 +3,7 @@ import { Engine, levels } from './engine.js'
 import { Match, defaults, colorName, pieceName, other } from './game.js'
 import { input, flatBoard, sprite } from './controls.js'
 import { unlock, playSound } from './sound.js'
+import { themes } from './themes.js'
 
 const $ = (id) => document.getElementById(id)
 const icon = (name) =>
@@ -452,26 +453,44 @@ function newGame() {
 $('new').onclick = newGame
 $('settings').onclick = () => {
   const options = { labels: 'Mezők jelölése', highlights: 'Lehetséges lépések', animate: 'Lépésanimációk' }
+  const swatches = Object.entries(themes)
+    .map(
+      ([id, theme]) => `
+    <label>
+      <input type="radio" name="theme" value="${id}" ${match.options.theme === id ? 'checked' : ''}
+        style="--light:${theme.light}; --dark:${theme.dark}">
+      ${theme.name}${icon('check')}
+    </label>`,
+    )
+    .join('')
   modal(
     'Beállítások',
-    Object.entries(options)
-      .map(
-        ([key, label]) =>
-          '<label class="switch">' +
-          label +
-          '<input type="checkbox" data-option="' +
-          key +
-          '"' +
-          (match.options[key] ? ' checked' : '') +
-          '></label>',
-      )
-      .join('') +
+    '<fieldset id="boardThemes"><legend>Tábla színe</legend>' +
+      swatches +
+      '</fieldset>' +
+      Object.entries(options)
+        .map(
+          ([key, label]) =>
+            '<label class="switch">' +
+            label +
+            '<input type="checkbox" data-option="' +
+            key +
+            '"' +
+            (match.options[key] ? ' checked' : '') +
+            '></label>',
+        )
+        .join('') +
       '<button class="secondary" id="export"' +
       (match.history.length ? '' : ' disabled') +
       '>' +
       icon('download') +
       'Játszma mentése (PGN)</button>',
   )
+  $('boardThemes').onchange = (event) => {
+    match.options.theme = event.target.value
+    draw()
+    save()
+  }
   document.querySelectorAll('[data-option]').forEach(
     (element) =>
       (element.onchange = () => {
