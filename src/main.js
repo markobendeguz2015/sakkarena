@@ -7,6 +7,7 @@ import { Match, defaults, colorName, pieceName, other, timeControls } from './ga
 import { input, flatBoard, sprite } from './controls.js'
 import { unlock, playSound } from './sound.js'
 import { themes } from './themes.js'
+import { backgroundPicker } from './backgrounds.js'
 import { OnlineGame } from './online.js'
 import { identity } from './channel.js'
 import { generateCode, parseCode, displayCode } from './room.js'
@@ -943,7 +944,8 @@ $('settings').onclick = () => {
     .join('')
   modal(
     'Beállítások',
-    '<fieldset id="boardThemes"><legend>Tábla színe</legend>' +
+    '<fieldset id="backgrounds"><legend>Háttér</legend></fieldset>' +
+      '<fieldset id="boardThemes"><legend>Tábla színe</legend>' +
       swatches +
       '</fieldset>' +
       Object.entries(options)
@@ -967,6 +969,7 @@ $('settings').onclick = () => {
       icon('download') +
       'Játszma mentése (PGN)</button>',
   )
+  backgroundPicker($('backgrounds'), icon('check'), notify)
   $('myProfile').onclick = () => showProfile()
   $('boardThemes').onchange = (event) => {
     match.options.theme = event.target.value

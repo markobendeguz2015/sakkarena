@@ -64,7 +64,13 @@ body:before {
   z-index: -1;
   background:
     linear-gradient(180deg, #100e2b55, transparent 36%, #140d281f 56%, #0a081e8c),
-    url(assets/alkony.png) center / cover no-repeat;
+    var(--landscape, none) center / cover no-repeat;
+}
+:root[data-background='kastely'] body:before {
+  background-position: left top;
+}
+:root[data-background='vilagur'] body:before {
+  background-position: 24% center;
 }
 button,
 select,
@@ -640,7 +646,7 @@ dialog::backdrop {
   background: #0b061e80;
   backdrop-filter: blur(7px);
 }
-/* Leave the board in view while previewing colours. */
+/* Leave the game in view while previewing scenery and board colours. */
 dialog:has(#boardThemes) {
   margin-right: calc((100% - var(--width)) / 2);
   width: clamp(324px, 30vw, 400px);
@@ -650,6 +656,7 @@ dialog:has(#boardThemes)::backdrop {
   backdrop-filter: none;
   background: #0b061e26;
 }
+#backgrounds,
 #boardThemes {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -659,9 +666,63 @@ dialog:has(#boardThemes)::backdrop {
   border: none;
   border-bottom: 1px solid var(--line);
 }
+#backgrounds legend,
 #boardThemes legend {
   margin-bottom: 10px;
   padding: 0;
+}
+#backgrounds {
+  margin-bottom: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-width: 0;
+  padding-bottom: 0;
+  border: none;
+}
+#backgrounds label {
+  position: relative;
+  margin: 0;
+  color: #e4dff0;
+  text-align: center;
+  font-size: 12px;
+  cursor: pointer;
+}
+#backgrounds input {
+  display: block;
+  appearance: none;
+  width: 100%;
+  aspect-ratio: 1.3;
+  margin: 0 0 5px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background-size: cover;
+  background-color: #211b32;
+}
+#backgrounds input:hover {
+  border-color: #fff9;
+}
+#backgrounds label:has(:checked) {
+  color: var(--gold);
+  font-weight: 750;
+}
+#backgrounds input:checked {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+#backgrounds .icon {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 17px;
+  height: 17px;
+  padding: 3px;
+  color: #221732;
+  background: var(--gold);
+  stroke-width: 3;
+  border-radius: 50%;
+  pointer-events: none;
+}
+#backgrounds input:not(:checked) + .icon {
+  display: none;
 }
 #boardThemes label {
   display: flex;
@@ -706,6 +767,10 @@ dialog:has(#boardThemes)::backdrop {
   dialog:has(#boardThemes) {
     margin: auto auto 12px;
     width: min(94vw, 410px);
+  }
+}
+@media (max-width: 860px) and (orientation: portrait), (max-height: 850px) {
+  dialog:has(#boardThemes) {
     padding: 16px;
   }
   dialog:has(#boardThemes) h2 {
@@ -722,7 +787,7 @@ dialog:has(#boardThemes)::backdrop {
     padding: 8px 6px;
     gap: 6px;
   }
-  dialog .switch {
+  dialog:has(#boardThemes) .switch {
     margin: 9px 0;
     padding-bottom: 9px;
   }
@@ -1002,8 +1067,8 @@ dialog .primary {
     width: 18px;
     height: 18px;
   }
-  body:before {
-    background-position: 34% center;
+  :root[data-background] body:before {
+    background-position: var(--landscape-focus) center;
   }
   main {
     display: flex;
@@ -1151,6 +1216,9 @@ dialog .primary {
   }
 }
 @media (max-width: 365px) {
+  #backgrounds label {
+    font-size: 11px;
+  }
   nav {
     gap: 4px;
   }
