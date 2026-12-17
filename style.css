@@ -1213,3 +1213,109 @@ dialog .primary {
     height: 35px;
   }
 }
+
+/* Online games */
+#online {
+  width: auto;
+  padding-inline: 16px;
+  color: var(--gold);
+  border-color: #f3c88777;
+  font-size: 14px;
+}
+#online.joined {
+  background-color: #523e32;
+}
+#room {
+  margin-top: var(--smallpad);
+  font-size: 14px;
+  justify-content: space-between;
+}
+#code,
+#inviteCode {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+}
+#room .icon {
+  width: 16px;
+}
+.actions:has(#undo[hidden]) #new {
+  grid-column: 1/-1;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-block: 20px;
+}
+.divider:before,
+.divider:after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+#createRoom .primary {
+  margin-top: 0;
+}
+#joinRoom label {
+  margin-bottom: 8px;
+}
+#roomCode {
+  border-radius: 12px;
+  background: #08041942;
+  border: 1px solid var(--edge);
+  width: 100%;
+  height: 50px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  font-size: 19px;
+  text-align: center;
+  text-transform: uppercase;
+  cursor: text;
+}
+#joinRoom .secondary,
+#cancelRoom {
+  margin-top: 12px;
+}
+#roomError {
+  color: #ffa89d;
+  font-size: 14px;
+}
+#roomInfo {
+  border-radius: 15px;
+  padding: 18px 10px;
+  background: #110c234d;
+  border: 1px solid var(--edge);
+  text-align: center;
+}
+#roomInfo span,
+#roomInfo p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0;
+}
+#inviteCode {
+  display: block;
+  font-size: clamp(23px, 6.6vw, 32px);
+  margin-block: 7px;
+  user-select: all;
+}
+@media (max-width: 520px) {
+  #online {
+    padding-inline: 0;
+    width: 38px;
+  }
+  #online span {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  #online {
+    width: 33px;
+  }
+  header {
+    padding: 0;
+  }
+}

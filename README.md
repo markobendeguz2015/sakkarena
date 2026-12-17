@@ -1,6 +1,19 @@
 # Sakk Aréna
 
-Magyar nyelvű, böngészőben futó sakkjáték forgatható 3D táblával. Világossal vagy sötéttel játszhatsz a gép ellen, és egy eszközön ketten is sakkozhattok.
+Magyar nyelvű, böngészőben futó sakkjáték forgatható 3D táblával. Játszhatsz gép ellen, ketten egy eszközön vagy online két külön eszközön.
+
+## Online játszma két eszközön
+
+1. Mindketten nyissátok meg a [Sakk Arénát](https://markobendeguz2015.github.io/sakkarena/), és válasszátok az **Online játék** gombot. Telefonon a két embert ábrázoló ikonra koppintsatok.
+2. Egyikőtök válasszon színt, majd kattintson a **Szoba létrehozása** gombra. A megjelenő nyolckarakteres kódot csak a játékostársának adja meg.
+3. A másik játékos írja be a szobakódot a saját eszközén, és válassza a **Csatlakozás kóddal** gombot. A kötőjel elhagyható.
+4. A tábla mindkét oldalon a saját szín felé fordul. Világos kezd. A lépések automatikusan megjelennek a másik eszközön.
+
+Az első csatlakozás után a két hely a két böngészőhöz tartozik. Frissítéskor az oldal a helyi mentésből újracsatlakozik. A szobát eszközönként egy lapon tartsátok nyitva. A böngészőadatok törlése megszünteti a visszacsatlakozás lehetőségét. A **Kilépés a szobából** gombbal visszakapod a korábbi gépi vagy helyi játszmádat. A közös parti PGN-fájlját kilépés előtt töltsd le a beállításokból.
+
+Az online módhoz HTTPS (fejlesztéshez localhost), internetkapcsolat és Web Crypto szükséges. A játék csak online játszmánál használ külső üzenetközvetítőt. Az [EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker) nyilvános MQTT-szolgáltatásához kapcsolódik, és szükség esetén a [HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/) szolgáltatását is használja. Ha a szolgáltatások nem elérhetők vagy a hálózat tiltja a 8084-es és 8884-es portot, a játékosok nem tudnak kapcsolódni.
+
+A böngészők a kódból képezik a szoba azonosítóját és a meghívás titkosítási kulcsát. A párosítás után a lépéseket külön, ECDH-val egyeztetett AES-GCM kulccsal titkosítják. A közvetítők látják a kapcsolat adatait, például az IP-címet és az üzenetek időpontját. A két böngésző ellenőrzi a lépések sorrendjét és szabályosságát. A mód baráti partikhoz készült, központi versenybíró nélkül. A tipp és az egyoldalú visszavonás online nem érhető el.
 
 ## Indítás
 
@@ -42,6 +55,7 @@ node --test tests/*.mjs
 
 ## Helyben tárolt külső összetevők
 
+- [MQTT.js 5.18.0](https://www.npmjs.com/package/mqtt/v/5.18.0) · [MIT](vendor/mqtt-LICENSE.md)
 - [Three.js 0.177.0](https://www.npmjs.com/package/three/v/0.177.0) · [MIT](vendor/three-LICENSE.txt)
 - [chess.js 1.4.0](https://www.npmjs.com/package/chess.js/v/1.4.0) · [BSD-2-Clause](vendor/chess.js-LICENSE.txt)
 - [Stockfish.js 18.0.0](https://www.npmjs.com/package/stockfish/v/18.0.0) · Lite, egyszálú, változatlan JS- és WASM-fájlok · [GPLv3](vendor/stockfish/Copying.txt) · [Szerzők](vendor/stockfish/AUTHORS) · [A verzió teljes forráskódja és fordítási útmutatója](https://github.com/nmrugg/stockfish.js/tree/3f5d4d17bee569cbec41d5f6abed23717eb17c01)

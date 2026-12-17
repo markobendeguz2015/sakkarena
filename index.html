@@ -13,6 +13,9 @@
     <header>
       <h1><img src="./assets/knight.svg" alt="" />Sakk <span>Aréna</span></h1>
       <nav aria-label="Eszközök">
+        <button id="online" data-icon="users-round" aria-label="Online játék két eszközön">
+          <span>Online játék</span>
+        </button>
         <button id="sound" data-icon="volume-2" aria-label="Hang kikapcsolása"></button>
         <button id="settings" data-icon="settings" aria-label="Beállítások"></button>
         <button id="help" data-icon="circle-question-mark" aria-label="Súgó"></button>
@@ -58,6 +61,9 @@
           </button>
           <div id="levels" class="floating" hidden></div>
         </div>
+        <button id="room" class="secondary" hidden>
+          <span>Szobakód</span><strong id="code"></strong><span data-icon="chevron-down"></span>
+        </button>
         <section class="history" aria-label="Lépések">
           <div class="historyTop">
             <h3 data-icon="history">Lépések</h3>

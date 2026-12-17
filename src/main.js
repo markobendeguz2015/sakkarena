@@ -4,6 +4,9 @@ import { Match, defaults, colorName, pieceName, other } from './game.js'
 import { input, flatBoard, sprite } from './controls.js'
 import { unlock, playSound } from './sound.js'
 import { themes } from './themes.js'
+import { OnlineGame } from './online.js'
+import { identity } from './channel.js'
+import { generateCode, parseCode, displayCode } from './room.js'
 
 const $ = (id) => document.getElementById(id)
 const icon = (name) =>
@@ -13,6 +16,8 @@ for (const el of document.querySelectorAll('[data-icon]')) {
   if (el.ariaLabel) el.title = el.ariaLabel
 }
 const key = 'sakkarena.v1'
+const roomKey = 'sakkarena.online.v1'
+let online = null
 function restore() {
   try {
     return new Match(JSON.parse(localStorage.getItem(key)))
@@ -22,7 +27,14 @@ function restore() {
 }
 function save() {
   try {
-    localStorage.setItem(key, match.serialize())
+    if (online?.stopped) {
+      localStorage.removeItem(roomKey)
+    } else if (online) {
+      localStorage.setItem(
+        roomKey,
+        JSON.stringify({ seat: online.seat, game: JSON.parse(match.serialize()) }),
+      )
+    } else localStorage.setItem(key, match.serialize())
   } catch {
     notify('A böngésző nem engedélyezi a mentést.')
   }
@@ -37,7 +49,11 @@ let match = restore(),
 let hover, focus, toastTimer
 const engine = new Engine()
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-const canPlay = () => match.review === null && !match.computer && !match.game.isGameOver()
+const canPlay = () =>
+  match.review === null &&
+  !match.computer &&
+  !match.game.isGameOver() &&
+  (!online || (online.ready && match.game.turn() === match.options.side))
 const isLegal = (square) => legal.some((move) => move.to === square)
 const index = () => match.review ?? match.history.length
 
@@ -95,8 +111,13 @@ function click(square) {
   } else select(selected === square ? null : square)
 }
 function play(move) {
+  if (online && !canPlay()) return
   clearSelection()
   const played = match.play(move)
+  online?.sync()
+  afterMove(played)
+}
+function afterMove(played) {
   if (match.options.sound) playSound(played)
   save()
   render(played)
@@ -115,27 +136,34 @@ function status() {
   let text = match.result()
   if (match.review !== null) text = 'Visszajátszás · ' + index() + ' / ' + match.history.length
   else if (!text) {
-    text = match.computer
-      ? 'A gép gondolkodik…'
-      : suggesting
-        ? 'Tipp keresése…'
-        : hint
-          ? 'Tipp · ' +
-            hint.from +
-            ' → ' +
-            hint.to +
-            (hint.promotion ? ' · ' + pieceName[hint.promotion] : '')
-          : options.mode === 'local'
-            ? colorName[game.turn()] + ' következik'
-            : 'Te következel'
+    text = online
+      ? !online.ready
+        ? roomStatus[online.status]
+        : game.turn() === options.side
+          ? 'Te következel'
+          : 'Az ellenfél következik'
+      : match.computer
+        ? 'A gép gondolkodik…'
+        : suggesting
+          ? 'Tipp keresése…'
+          : hint
+            ? 'Tipp · ' +
+              hint.from +
+              ' → ' +
+              hint.to +
+              (hint.promotion ? ' · ' + pieceName[hint.promotion] : '')
+            : options.mode === 'local'
+              ? colorName[game.turn()] + ' következik'
+              : 'Te következel'
     if (game.inCheck()) text = 'Sakk! ' + text
   }
   $('turn').textContent = text
   $('turn').parentNode.className =
     'status glass' +
-    (match.computer || suggesting ? ' busy' : '') +
+    (match.computer || suggesting || (online && !canPlay()) ? ' busy' : '') +
     (match.position.inCheck() ? ' warning' : '')
-  $('hint').disabled = !canPlay() || suggesting
+  $('hint').disabled = !!online || !canPlay() || suggesting
+  $('hint').hidden = $('undo').hidden = !!online
   $('undo').disabled = !match.canUndo || match.review !== null
 }
 function player(id, color, name, avatar) {
@@ -202,9 +230,18 @@ function setIcon(id, name, label) {
 function render(move) {
   const { mode, side, level, sound } = match.options
   const local = mode === 'local'
-  player('opponent', other(side), local ? '2. játékos' : 'Számítógép', local ? 'user-round' : 'bot')
+  player(
+    'opponent',
+    other(side),
+    online ? 'Ellenfél' : local ? '2. játékos' : 'Számítógép',
+    local || online ? 'user-round' : 'bot',
+  )
   player('player', side, local ? '1. játékos' : 'Te', 'user-round')
-  $('level').parentNode.hidden = local
+  $('level').parentNode.hidden = local || !!online
+  $('room').hidden = !online
+  $('online').classList.toggle('joined', !!online)
+  $('new').innerHTML = online ? icon('chevron-left') + 'Kilépés a szobából' : icon('plus') + 'Új játék'
+  if (online) $('code').textContent = displayCode(online.seat.code)
   $('levelName').textContent = levels[level].name
   $('level').querySelector('.bars').outerHTML = bars(level)
   $('level').ariaLabel = 'Nehézségi szint – ' + levels[level].name
@@ -249,6 +286,7 @@ $('undo').onclick = () => {
   render()
 }
 $('hint').onclick = () => {
+  if (online) return
   clearSelection()
   suggesting = true
   status()
@@ -395,17 +433,217 @@ function result() {
     '<p>' +
       match.result().replace('Matt! ', '') +
       '</p>' +
-      '<button id="reviewGame" class="secondary">Táblanézet</button><button class="primary" id="restart">Új játék</button>',
+      '<button id="reviewGame" class="secondary">Táblanézet</button><button class="primary" id="restart">' +
+      (online ? 'Kilépés a szobából' : 'Új játék') +
+      '</button>',
   )
   $('reviewGame').onclick = $('close').onclick
-  $('restart').onclick = newGame
+  $('restart').onclick = online ? leaveRoom : newGame
 }
+const roomStatus = {
+  connecting: 'Kapcsolódás…',
+  waiting: 'Várakozás az ellenfélre…',
+  joining: 'Szoba keresése…',
+  missing: 'A szoba nem található',
+  ready: 'Az ellenfél csatlakozott',
+  reconnecting: 'Újracsatlakozás…',
+  offline: 'Nincs kapcsolat. Újrapróbálkozás…',
+  full: 'A szoba már megtelt',
+  conflict: 'A két állás eltér. Új játszma szükséges.',
+  left: 'Az ellenfél kilépett',
+  error: 'Nem sikerült kapcsolódni',
+}
+
+function onlineSetup() {
+  if (!globalThis.crypto?.subtle) {
+    modal(
+      'Online játék',
+      '<p>A biztonságos kapcsolathoz nyisd meg a játékot HTTPS-címen, friss böngészővel.</p>',
+    )
+    return
+  }
+  modal(
+    'Online játék',
+    `
+    <form id="createRoom">
+      <label>A te színed
+        <select name="side">
+          <option value="w">Világos</option>
+          <option value="b">Sötét</option>
+          <option value="random">Véletlenszerű</option>
+        </select>
+      </label>
+      <button class="primary">${icon('plus')}Szoba létrehozása</button>
+    </form>
+    <div class="divider">vagy</div>
+    <form id="joinRoom">
+      <label for="roomCode">Szobakód</label>
+      <input id="roomCode" type="text" placeholder="ABCD-2345" maxlength="14" autocomplete="off"
+        spellcheck="false" autocapitalize="characters" required>
+      <button class="secondary">${icon('users-round')}Csatlakozás kóddal</button>
+    </form>
+    <p class="note">A szobakódot csak a játékostársaddal oszd meg. A titkosított üzeneteket az EMQX és szükség esetén a HiveMQ továbbítja.</p>
+    <div role="alert" id="roomError"></div>`,
+  )
+  $('createRoom').onsubmit = (e) => {
+    e.preventDefault()
+    const side = e.target.elements.side.value
+    startRoom(true, generateCode(), side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : side)
+  }
+  $('joinRoom').onsubmit = (e) => {
+    e.preventDefault()
+    const code = parseCode($('roomCode').value)
+    if (!code) {
+      $('roomError').textContent = 'Írd be a 8 karakteres kódot. A kódban nincs 0, 1, I vagy O.'
+      $('roomCode').focus()
+      return
+    }
+    startRoom(false, code, 'b')
+  }
+}
+
+async function startRoom(host, code, side) {
+  const panel = $('createRoom')
+  $('createRoom').querySelector('button').disabled = $('joinRoom').querySelector('button').disabled = true
+  let keys
+  try {
+    keys = await identity()
+  } catch {
+    if (panel.isConnected) {
+      $('roomError').textContent = 'A titkosított kapcsolat nem érhető el ebben a böngészőben.'
+      $('createRoom').querySelector('button').disabled = $('joinRoom').querySelector('button').disabled =
+        false
+    }
+    return
+  }
+  if (!panel.isConnected || !$('modal').open || online) return
+  save()
+  const game = new Match()
+  game.options = { ...match.options, mode: 'online', side, flip: side === 'b' }
+  connectRoom(game, { ...keys, host, code, peer: null })
+  showRoom()
+  window.scrollTo(0, 0)
+}
+
+function connectRoom(game, seat) {
+  engine.cancel()
+  engine.dispose()
+  clearSelection()
+  match = game
+  const room = new OnlineGame(match, seat, (move) => {
+    if (room !== online) return
+    if (move) {
+      clearSelection()
+      afterMove(move)
+      return
+    }
+    if (!room.ready) clearSelection()
+    if ($('modal').open && $('roomInfo')) {
+      if (room.ready) $('modal').close()
+      else showRoom()
+    } else if (room.stopped && !match.game.isGameOver()) {
+      if ($('modal').open) $('modal').close()
+      showRoom()
+    }
+    save()
+    render()
+  })
+  online = room
+  save()
+  render()
+  room.start()
+}
+
+function resumeRoom() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(roomKey))
+    if (!saved) return false
+    const { seat, game } = saved
+    if (game.options.mode !== 'online' || parseCode(seat.code) !== seat.code || !seat.key || !seat.id)
+      return false
+    connectRoom(new Match(game), seat)
+    if (!seat.peer) showRoom()
+    return true
+  } catch {
+    return false
+  }
+}
+
+function showRoom() {
+  const { status, seat, stopped } = online
+  const copy = seat.host && !seat.peer && !stopped
+  const retry = ['full', 'missing', 'error'].includes(status)
+  const cancel = stopped ? 'Vissza a játékhoz' : seat.host ? 'Szoba bezárása' : 'Csatlakozás megszakítása'
+  modal(
+    'Online játék',
+    `
+    <div id="roomInfo">
+      <span>Szobakód</span>
+      <strong id="inviteCode">${displayCode(seat.code)}</strong>
+      <p role="status">${roomStatus[status]}</p>
+    </div>
+    ${copy ? '<p>A társad válassza az <b>Online játék</b> menüt a saját eszközén, írja be ezt a kódot, majd nyomja meg a <b>Csatlakozás kóddal</b> gombot.</p><button class="primary" id="copyCode">Kód másolása</button>' : ''}
+    ${retry ? '<button class="primary" id="retryRoom">Másik kód megadása</button>' : ''}
+    ${stopped || !seat.peer ? '<button class="secondary" id="cancelRoom">' + cancel + '</button>' : ''}
+    `,
+  )
+  if ($('copyCode'))
+    $('copyCode').onclick = async (e) => {
+      const button = e.currentTarget
+      try {
+        await navigator.clipboard.writeText(seat.code)
+        button.textContent = 'Kód kimásolva'
+      } catch {
+        if (!$('inviteCode')) return
+        const range = document.createRange()
+        range.selectNodeContents($('inviteCode'))
+        const selection = window.getSelection()
+        selection.removeAllRanges()
+        selection.addRange(range)
+        button.textContent = 'Másold ki a kijelölt kódot'
+      }
+    }
+  if ($('cancelRoom')) $('cancelRoom').onclick = leaveRoom
+  if ($('retryRoom'))
+    $('retryRoom').onclick = () => {
+      leaveRoom()
+      onlineSetup()
+      $('roomCode').focus()
+    }
+}
+
+function confirmLeave() {
+  if (!online.seat.peer || online.stopped || match.game.isGameOver()) return leaveRoom()
+  modal(
+    'Kilépsz a szobából?',
+    '<p>A közös játszma véget ér. Visszatérhetsz a korábbi játékodhoz.</p><button class="secondary" id="stay">Folytatás</button><button class="primary" id="leave">Kilépés</button>',
+  )
+  $('stay').onclick = $('close').onclick
+  $('leave').onclick = leaveRoom
+}
+
+function leaveRoom() {
+  $('modal').close()
+  online.stop(true)
+  online = null
+  try {
+    localStorage.removeItem(roomKey)
+  } catch {}
+  clearSelection()
+  match = restore()
+  render()
+  computerMove()
+}
+
+$('online').onclick = () => (online ? showRoom() : onlineSetup())
+$('room').onclick = showRoom
+
 function newGame() {
   const { mode, level, side } = match.options
   modal(
     'Új játék',
     '<form id="setup"><label>Játékmód<select name="mode">' +
-      '<option value="computer">Gép ellen</option><option value="local">Két játékos egy eszközön</option></select></label>' +
+      '<option value="computer">Gép ellen</option><option value="local">Két játékos egy eszközön</option><option value="online">Online játék két eszközön</option></select></label>' +
       '<label id="difficulty">Nehézségi szint<select name="level">' +
       levels.map(({ name }, i) => '<option value="' + i + '">' + name + '</option>').join('') +
       '</select></label><label id="sideLabel"><span></span><select name="side">' +
@@ -423,6 +661,7 @@ function newGame() {
   fields.level.value = level
   fields.side.value = side
   fields.mode.onchange = () => {
+    if (fields.mode.value === 'online') return onlineSetup()
     const local = fields.mode.value === 'local'
     $('difficulty').hidden = local
     $('sideLabel').firstElementChild.textContent = local ? 'Az első játékos színe' : 'A te színed'
@@ -450,7 +689,7 @@ function newGame() {
     window.scrollTo(0, 0)
   }
 }
-$('new').onclick = newGame
+$('new').onclick = () => (online ? confirmLeave() : newGame())
 $('settings').onclick = () => {
   const options = { labels: 'Mezők jelölése', highlights: 'Lehetséges lépések', animate: 'Lépésanimációk' }
   const swatches = Object.entries(themes)
@@ -502,11 +741,15 @@ $('settings').onclick = () => {
   $('export').onclick = () => {
     const { game, options } = match
     const name = (color) =>
-      options.side === color
-        ? '1. játékos'
-        : options.mode === 'local'
-          ? '2. játékos'
-          : 'Számítógép / ' + levels[options.level].name
+      online
+        ? options.side === color
+          ? 'Te'
+          : 'Ellenfél'
+        : options.side === color
+          ? '1. játékos'
+          : options.mode === 'local'
+            ? '2. játékos'
+            : 'Számítógép / ' + levels[options.level].name
     const result = game.isCheckmate()
       ? game.turn() === 'w'
         ? '0-1'
@@ -529,7 +772,8 @@ $('settings').onclick = () => {
 $('help').onclick = () =>
   modal(
     'Hogyan játssz?',
-    '<p>Válassz ki egy bábut, majd a célmezőt, vagy húzd oda a figurát. Billentyűzettel a nyilakat és az Entert használd.</p>' +
+    '<p>Az <b>Online játék</b> gombbal hozz létre egy szobát. A másik játékos a saját eszközén ugyanitt írhatja be a szobakódot. Online játszmában nincs tipp vagy visszavonás.</p>' +
+      '<p>Válassz ki egy bábut, majd a célmezőt, vagy húzd oda a figurát. Billentyűzettel a nyilakat és az Entert használd.</p>' +
       '<p>A pontok a szabad célmezőket, a karikák az ütéseket jelzik. Sáncoláshoz lépj a királlyal két mezőt a bástya felé. A gyalog az utolsó sorban átváltozhat.</p>' +
       '<p>A <b>Tipp</b> megmutat egy javasolt lépést. A <b>Vissza</b> a gép válaszát is visszavonja. A lépéslistával korábbi állásokat nézhetsz meg.</p>' +
       '<p>Az órák az első lépéstől a gondolkodási időt mérik, időkorlát nélkül. A játszmát a böngésző automatikusan menti.</p>' +
@@ -556,17 +800,22 @@ if (canvas.getContext('webgl2', { alpha: true, antialias: true })) {
 } else board = flatBoard(click)
 
 setInterval(() => {
-  if (!document.hidden && match.history.length) {
+  if (!document.hidden && match.history.length && (!online || online.ready)) {
     match.tick()
     clocks()
   }
 }, 500)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    match.tick()
+    if (!online || online.ready) match.tick()
     save()
-  } else match.started = performance.now()
+  } else {
+    match.started = performance.now()
+    online?.heartbeat()
+  }
 })
 window.addEventListener('pagehide', save)
-render()
-computerMove()
+if (!resumeRoom()) {
+  render()
+  computerMove()
+}

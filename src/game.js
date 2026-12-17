@@ -34,7 +34,7 @@ export class Match {
     for (const move of saved.moves) this.history.push(this.game.move(move))
     if (
       !['b', 'w'].includes(this.options.side) ||
-      !['computer', 'local'].includes(this.options.mode) ||
+      !['computer', 'local', 'online'].includes(this.options.mode) ||
       ![0, 1, 2, 3].includes(this.options.level) ||
       !Number.isFinite(saved.times?.w) ||
       !Number.isFinite(saved.times?.b)
@@ -54,6 +54,7 @@ export class Match {
     )
   }
   get canUndo() {
+    if (this.options.mode === 'online') return false
     return this.options.mode === 'local'
       ? !!this.history.length
       : this.history.some((m) => m.color === this.options.side)
