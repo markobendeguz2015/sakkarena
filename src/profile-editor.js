@@ -31,6 +31,7 @@ export function editProfile(player, second, modal, save) {
          <span><strong>${player.wins}</strong>Győzelem</span>
          <span><strong>${player.losses}</strong>Vereség</span>
        </div>
+       <div class="ratingLine">Élő-pontszám <strong>${player.rating}</strong></div>
        <label>Játékosnév<input name="nickname" autocomplete="nickname" maxlength="20"
          placeholder="Írd be a beceneved" spellcheck="false"></label>
        <fieldset><legend>Profilkép</legend>
@@ -39,7 +40,7 @@ export function editProfile(player, second, modal, save) {
          <button id="upload" type="button" class="secondary"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#upload"></use></svg>Saját kép kiválasztása</button>
        </fieldset>
        <div class="profileError" role="alert"></div>
-       <p class="note">${second ? 'Ez a profil a második játékosé ezen az eszközön.' : 'A profilod ebben a böngészőben marad meg. Online az ellenfeled látja a nevedet, a képedet és az eredményeidet.'}</p>
+       <p class="note">${second ? 'Ez a profil a második játékosé ezen az eszközön.' : 'A profilod ebben a böngészőben marad meg. Online az ellenfeled látja a nevedet, a képedet, az eredményeidet és az Élő-pontszámodat.'}</p>
        <button class="primary">Mentés</button>
      </form>`,
   )

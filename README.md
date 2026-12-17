@@ -2,10 +2,19 @@
 
 Magyar nyelvű, böngészőben futó sakkjáték forgatható 3D táblával. Játszhatsz gép ellen, ketten egy eszközön vagy online két külön eszközön.
 
+## Tanulás és fejlődés
+
+A felső sávban válaszd a **Tanulás** gombot. Telefonon a nyitott könyv ikon nyitja meg a menüt.
+
+- **Napi feladvány** · A 366 állásból minden helyi naptári napra másik jut. Válaszd ki a bábut, majd a célmezőt úgy, hogy egy lépésben mattot adj. A **Tipp** a bábut, a **Megoldás** a teljes lépést mutatja meg. A gyakorlás nem befolyásolja a pontszámot. Ha közben időre játszol, a parti órája tovább jár.
+- **Elemzés kérése** · Az eredményablakban vagy a Tanulás menüben kérheted a befejezett parti átnézését. A játék az utolsó befejezett partit menti a böngészőben. A Stockfish csak a gombra kattintva kezd elemezni, kizárólag a saját eszközödön. Az ablak bezárása leállítja a vizsgálatot.
+- A nyilakkal végiglépkedhetsz a játszmán. A **Következő hiba** gombbal a problémás helyzetekre ugorhatsz. A **Játszott lépés** és a **Javaslat** között váltva összehasonlíthatod a két állást. A rövid motoros elemzés becslés. Az értékelés legalább fél gyalognyi romlása pontatlanság, egy gyalognyi hiba, két és fél gyalognyi nagy hiba. A kihagyott vagy megengedett kényszerített matt is nagy hiba.
+- **Élő-pontszám** · Minden játékos 350 pontról indul. A saját profilban és a Tanulás menüben követheted a pontszámodat. Az alkalmazás a befejezett meccseket az Élő-képlettel, 32-es szorzóval értékeli. Azonos pontszámú ellenfelek között egy győzelem 16 pontot ér. A döntetlen az erősebb ellenféllel szemben növelheti a pontszámot. A négy gépi szinthez rendelt érték 300, 600, 1000 és 1500. A pontszám helyi játékbeli becslés, hivatalos minősítést nem ad.
+
 ## Profil és eredmények
 
 - Kattints a ceruzával jelölt képedre, vagy nyisd meg a **Beállítások → Saját profil** menüt. Írj be egy legfeljebb 20 karakteres becenevet, válassz a hat sakkfigura közül, vagy tölts be egy saját képet. A **Mentés** gombbal véglegesítheted a változtatásokat.
-- A böngésző a legfeljebb 10 MB-os JPG-, PNG- vagy WebP-képből 128 × 128 képpontos, négyzetes bélyegképet készít. Online játékban a párosított ellenfeled a titkosított kapcsolaton át megkapja a nevedet, a bélyegképet vagy a kiválasztott figurát és a győzelmeid, vereségeid számát.
+- A böngésző a legfeljebb 10 MB-os JPG-, PNG- vagy WebP-képből 128 × 128 képpontos, négyzetes bélyegképet készít. Online játékban a párosított ellenfeled a titkosított kapcsolaton át megkapja a nevedet, a bélyegképet vagy a kiválasztott figurát, a győzelmeid és vereségeid számát, valamint az Élő-pontszámodat.
 - A profilképed mellett látható mérleg az összes játékmód eredményeit összesíti. A második helyi játékosnak külön szerkeszthető profilja van. A számítógép mellett a gép saját eredményei láthatók az ezen a böngészőn játszott meccseken.
 - A matt és az időre megnyert parti beleszámít a mérlegbe. A döntetlen és a félbehagyott játszma nem változtatja meg. Ha visszavonod a mattot, a játék az eredményt is visszavonja.
 - A profil és a számlálók az adott böngésző helyi tárhelyén maradnak. Másik eszközre nem kerülnek át automatikusan. A böngészőben az oldal adatainak törlésével a profil és a mérleg is elvész.

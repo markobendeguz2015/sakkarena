@@ -1,4 +1,5 @@
-import { profiles, score } from './profile.js'
+import { profiles, score, engineRatings } from './profile.js'
+import { cancelAnalysis, learningMenu, requestAnalysis } from './learning.js'
 import { editProfile, portrait } from './profile-editor.js'
 import { createBoard } from './board.js'
 import { Engine, levels } from './engine.js'
@@ -20,6 +21,7 @@ for (const el of document.querySelectorAll('[data-icon]')) {
 const key = 'sakkarena.v1'
 const roomKey = 'sakkarena.online.v1'
 const profileKey = 'sakkarena.profiles.v1'
+const finishedKey = 'sakkarena.finished.v1'
 let online = null
 let players
 try {
@@ -37,6 +39,23 @@ function saveProfiles() {
 }
 function updateScores() {
   if (score(players, match)) saveProfiles()
+  if (match.over) {
+    // Only store the game. Evaluation starts exclusively on the player's request.
+    try {
+      localStorage.setItem(finishedKey, match.serialize())
+    } catch {}
+  }
+}
+
+function lastFinished() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(finishedKey))
+    if (saved) {
+      const previous = new Match(saved)
+      if (previous.over && previous.history.length) return previous
+    }
+  } catch {}
+  return match.over ? match : null
 }
 
 function restore() {
@@ -360,6 +379,13 @@ $('moves').onclick = (e) => {
 $('undo').onclick = () => {
   engine.cancel()
   clearSelection()
+  if (match.over && match.canUndo) {
+    try {
+      const previous = JSON.parse(localStorage.getItem(finishedKey))
+      if (previous?.date === match.date && previous.moves.join() === match.history.map((m) => m.lan).join())
+        localStorage.removeItem(finishedKey)
+    } catch {}
+  }
   match.undo()
   if (match.timeout) return timeExpired()
   updateScores()
@@ -473,12 +499,24 @@ $('sound').onclick = () => {
 }
 
 function modal(title, html) {
+  cancelAnalysis()
   closePopups()
   $('modalHeading').textContent = title
   $('modalContent').innerHTML = html
   $('modal').showModal()
 }
+$('modal').addEventListener('close', () => {
+  if (!$('modal').open) cancelAnalysis()
+})
 $('close').onclick = () => $('modal').close()
+$('learn').onclick = () =>
+  learningMenu(
+    modal,
+    players.player,
+    lastFinished(),
+    match.options.theme,
+    !!match.history.length && !!match.limit && !match.over && (!online || online.ready),
+  )
 $('modal').onclick = (e) => {
   if (e.target !== $('modal')) return
   const { left, right, top, bottom } = $('modal').getBoundingClientRect()
@@ -564,6 +602,25 @@ function standings() {
       root.querySelector('.portrait').cloneNode(true),
       root.querySelector('.identity').cloneNode(true),
     )
+    const own = id === 'player'
+    const bot = !own && match.options.mode === 'computer'
+    const points = own
+      ? players.player.rating
+      : bot
+        ? engineRatings[match.options.level]
+        : online
+          ? online.remoteProfile?.rating
+          : players.local.rating
+    if (points !== undefined) {
+      const text = document.createElement('span')
+      const delta = own ? match.ratingDelta : -match.ratingDelta
+      text.className = 'ratingText'
+      text.textContent =
+        (bot ? 'Becsült erősség ' : 'Élő ') +
+        points +
+        (bot || !delta || (online && !own) ? '' : ' (' + (delta > 0 ? '+' : '') + delta + ')')
+      row.querySelector('.identity').append(text)
+    }
     row.append(root.querySelector('.color').cloneNode(true))
     return row
   })
@@ -577,6 +634,7 @@ function result() {
     `
     <p>${match.result().replace('Matt! ', '')}</p>
     <div id="standings"></div>
+    <button id="analyze" class="secondary">${icon('book')}Elemzés kérése</button>
     <p class="note" role="status" id="offerStatus"></p>
     <button class="primary" id="rematch">Visszavágó</button>
     <div class="resultActions">
@@ -586,6 +644,7 @@ function result() {
   )
   standings()
   rematchControls()
+  $('analyze').onclick = () => requestAnalysis(modal, match, match.options.theme)
   $('rematch').onclick = rematch
   $('reviewGame').onclick = $('close').onclick
   $('restart').onclick = online ? leaveRoom : newGame
@@ -649,7 +708,7 @@ function onlineSetup() {
         spellcheck="false" autocapitalize="characters" required>
       <button class="secondary">${icon('users-round')}Csatlakozás kóddal</button>
     </form>
-    <p class="note">A szobakódot csak a játékostársaddal oszd meg. Látni fogja a játékosnevedet, a profilképedet és a mérlegedet. A titkosított üzeneteket az EMQX és szükség esetén a HiveMQ továbbítja.</p>
+    <p class="note">A szobakódot csak a játékostársaddal oszd meg. Látni fogja a játékosnevedet, a profilképedet, a mérlegedet és az Élő-pontszámodat. A titkosított üzeneteket az EMQX és szükség esetén a HiveMQ továbbítja.</p>
     <div role="alert" id="roomError"></div>`,
   )
   $('createRoom').onsubmit = (e) => {
@@ -950,7 +1009,8 @@ $('settings').onclick = () => {
 $('help').onclick = () =>
   modal(
     'Hogyan játssz?',
-    '<p>A <b>profilképedre</b> koppintva nevet és képet választhatsz. A győzelmeket és vereségeket a böngésző menti. Egy eszközön a második játékosnak is külön profilja van.</p>' +
+    '<p>A <b>Tanulás</b> menüben naponta új mattfeladvány vár. Az <b>Elemzés kérése</b> gombbal nézheted át az utolsó befejezett partit. A <b>Javaslat</b> megmutatja a Stockfish lépését. Az Élő-pontszám játékbeli becslés.</p>' +
+      '<p>A <b>profilképedre</b> koppintva nevet és képet választhatsz. A győzelmeket és vereségeket a böngésző menti. Egy eszközön a második játékosnak is külön profilja van.</p>' +
       '<p>A <b>Visszavágó</b> új partit indít fordított színekkel és ugyanannyi kezdőidővel. Online a másik játékosnak is el kell fogadnia a kérést.</p>' +
       '<p>Az <b>Online játék</b> gombbal hozz létre egy szobát. A másik játékos a saját eszközén ugyanitt írhatja be a szobakódot. Online játszmában nincs tipp vagy visszavonás.</p>' +
       '<p>Válassz ki egy bábut, majd a célmezőt, vagy húzd oda a figurát. Billentyűzettel a nyilakat és az Entert használd.</p>' +

@@ -1,7 +1,7 @@
 import { channel, pairingKey } from './channel.js'
 import { other, timeControls } from './game.js'
 import { snapshot, receiveTurn } from './room.js'
-import { profile } from './profile.js'
+import { profile, rating } from './profile.js'
 
 // Each tab starts a fresh challenge. Only a response to that challenge
 // enables play, including after a reload or a temporary network outage.
@@ -82,6 +82,7 @@ export class OnlineGame {
 
   setProfile(player) {
     this.localProfile = profile(player)
+    this.match.startRating ??= this.localProfile.rating
     this.localVersion++
   }
 
@@ -97,6 +98,7 @@ export class OnlineGame {
     this.seat.round++
     this.seat.requested = this.offered = false
     this.match = match
+    this.match.startRating = this.localProfile?.rating
     this.changed(null, 'rematch')
   }
 
@@ -110,6 +112,7 @@ export class OnlineGame {
         echo: this.echo,
         ...snapshot(this.match),
         round: this.seat.round,
+        startRating: this.match.startRating,
         offer: !!this.seat.requested,
         // Only paired packets carry profile data. Once acknowledged, omit
         // the thumbnail from subsequent heartbeats and moves.
@@ -202,6 +205,9 @@ export class OnlineGame {
     if (result === 'invalid') return
     if (advancing && result !== 'same' && result !== 'played') return
     if (result === 'conflict') return this.finish('conflict')
+    // The final packet may already carry the peer's updated profile.
+    // Both sides score against the rating at the start of this round.
+    target.rivalRating ??= rating(message.startRating)
     this.lastSeen = Date.now()
     // Older clients have a 2 KiB packet limit. Exchange a small handshake
     // first so they can still join a game when we have a custom picture.

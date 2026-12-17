@@ -15,7 +15,7 @@ test('profile data is normalized and untrusted links and non-JPEG avatars are re
     player: { name: '  Sakk   Király  ', wins: 3, losses: -1, avatar: 'r' },
     local: { name: 'B'.repeat(100), wins: 1.2 },
   })
-  assert.deepEqual(saved.player, { name: 'Sakk Király', wins: 3, losses: 0, avatar: 'r' })
+  assert.deepEqual(saved.player, { name: 'Sakk Király', wins: 3, losses: 0, avatar: 'r', rating: 350 })
   assert.equal(saved.local.name.length, 20)
   assert.equal(saved.local.wins, 0)
   assert.equal(saved.computer.avatar, 'bot')
@@ -68,7 +68,7 @@ test('scores follow the profile through swapped colours, with separate local and
   assert.equal(players.local.wins, 0)
 })
 
-test('unfinished games and draws add nothing, a timeout does, and rematches keep the time control', () => {
+test('draws affect rating but not wins or losses, and rematches keep the time control', () => {
   const players = profiles()
   const match = new Match()
   match.options.minutes = 3
@@ -77,6 +77,10 @@ test('unfinished games and draws add nothing, a timeout does, and rematches keep
   assert.equal(score(players, match), false)
   for (const move of ['Nf6', 'Ng1', 'Ng8', 'Nf3', 'Nf6', 'Ng1', 'Ng8']) match.play(move)
   assert.equal(match.over, true)
+  assert.equal(score(players, match), true)
+  assert.equal(players.player.wins, 0)
+  assert.equal(players.player.losses, 0)
+  assert.ok(players.player.rating > 350)
   assert.equal(score(players, match), false)
   const next = match.rematch()
   assert.equal(next.limit, 180000)

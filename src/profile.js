@@ -1,5 +1,17 @@
 export const avatars = ['n', 'q', 'r', 'b', 'k', 'p']
 
+export const initialRating = 350
+export const engineRatings = [300, 600, 1000, 1500]
+export function rating(value) {
+  return Number.isInteger(value) && value >= 0 && value <= 4000 ? value : initialRating
+}
+
+export function eloChange(own, opponent, result) {
+  const expected = 1 / (1 + 10 ** ((opponent - own) / 400))
+  const points = 32 * (result - expected)
+  return Math.sign(points) * Math.round(Math.abs(points))
+}
+
 export function playerName(value) {
   if (typeof value !== 'string') return ''
   return value
@@ -27,6 +39,7 @@ export function profile(data, fallback = 'n') {
     avatar: avatars.includes(avatar) || photo ? avatar : fallback,
     wins: counter(data?.wins),
     losses: counter(data?.losses),
+    rating: rating(data?.rating),
   }
 }
 
@@ -42,10 +55,10 @@ export function profiles(saved) {
 // or receiving duplicate packets must never count a result twice.
 export function score(players, match) {
   const { mode, side } = match.options
-  const winner = match.winner
-  if (winner === match.counted) return false
+  const outcome = match.over ? match.winner || 'draw' : null
+  if (outcome === match.counted) return false
   function adjust(color, amount) {
-    if (!color) return
+    if (!color || color === 'draw') return
     const won = color === side
     const ours = won ? 'wins' : 'losses'
     players.player[ours] = Math.max(0, players.player[ours] + amount)
@@ -54,9 +67,24 @@ export function score(players, match) {
     players[mode][theirs] = Math.max(0, players[mode][theirs] + amount)
   }
   adjust(match.counted, -1)
-  adjust(winner, 1)
-  match.counted = winner
-  return true
+  adjust(outcome, 1)
+  // Revert the exact previous award on undo, even after a reload.
+  const own = players.player.rating - match.ratingDelta
+  const opponent =
+    mode === 'computer'
+      ? engineRatings[match.options.level]
+      : mode === 'online'
+        ? rating(match.rivalRating)
+        : players.local.rating + match.ratingDelta
+  const result = outcome === 'draw' ? 0.5 : Number(outcome === side)
+  const raw = outcome ? eloChange(own, opponent, result) : 0
+  const allowed = mode === 'computer' ? raw : Math.max(opponent - 4000, Math.min(opponent, raw))
+  const change = Math.max(-own, Math.min(4000 - own, allowed))
+  match.ratingDelta = change
+  match.counted = outcome
+  players.player.rating = own + change
+  if (mode === 'local') players.local.rating = opponent - change
+  return outcome !== 'draw' || change !== 0
 }
 
 export async function thumbnail(file) {

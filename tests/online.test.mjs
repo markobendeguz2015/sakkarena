@@ -188,7 +188,7 @@ test('profile data only travels in paired syncs and stops repeating after acknow
   a.sync()
   assert.equal(a.latest.key, a.pairedKey)
   await b.receive([1, a.latest.msg])
-  assert.deepEqual(b.remoteProfile, { name: 'Csillag', avatar: 'q', wins: 2, losses: 1 })
+  assert.deepEqual(b.remoteProfile, { name: 'Csillag', avatar: 'q', wins: 2, losses: 1, rating: 350 })
   b.sync()
   await a.receive([1, b.latest.msg])
   a.sync()

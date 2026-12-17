@@ -29,6 +29,7 @@ export class Match {
   started = performance.now()
   review = null
   counted = null
+  ratingDelta = 0
 
   constructor(saved) {
     if (!saved) return
@@ -52,7 +53,13 @@ export class Match {
       throw new Error('Érvénytelen mentés')
     }
     this.times = { ...saved.times }
-    if (saved.counted === this.winner) this.counted = saved.counted
+    if (this.over && saved.counted === (this.winner || 'draw')) {
+      this.counted = saved.counted
+      if (Number.isInteger(saved.ratingDelta) && Math.abs(saved.ratingDelta) <= 32)
+        this.ratingDelta = saved.ratingDelta
+    }
+    this.startRating = saved.startRating
+    this.rivalRating = saved.rivalRating
     this.date = saved.date ?? this.date
     this.started = performance.now()
   }
@@ -147,6 +154,9 @@ export class Match {
       moves: this.history.map((m) => m.lan),
       times: this.times,
       counted: this.counted,
+      ratingDelta: this.ratingDelta,
+      startRating: this.startRating,
+      rivalRating: this.rivalRating,
       date: this.date,
     })
   }

@@ -1638,3 +1638,296 @@ dialog .primary {
     padding: 24px 18px;
   }
 }
+
+/* Learning and game review */
+#learn {
+  width: auto;
+  padding-inline: 16px;
+  font-size: 14px;
+}
+.ratingLine,
+.ratingCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(110deg, #f8c0711a, #9373cc12);
+  border: 1px solid #edcb982f;
+  border-radius: 14px;
+  padding: 10px 15px;
+  margin-top: 16px;
+}
+.ratingLine strong,
+.ratingCard strong,
+.ratingText {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.ratingText {
+  font-size: 12px;
+}
+.ratingCard {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+.ratingCard > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ratingCard strong {
+  font-size: 27px;
+}
+.ratingCard p {
+  margin: 4px 0 0;
+  color: #d3cbdf;
+  font-size: 13px;
+}
+.lesson {
+  width: 100%;
+  padding: 13px 15px;
+  gap: 14px;
+  text-align: left;
+  border: 1px solid var(--edge);
+  background: #d7bcff09;
+  border-radius: 16px;
+  margin-top: 10px;
+}
+.lesson small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.lesson b {
+  margin-left: auto;
+  font-size: 22px;
+  color: var(--gold);
+}
+.puzzleBadge {
+  position: relative;
+  height: 45px;
+  width: 45px;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #529c8e, #183d48);
+}
+#analyzeLast .puzzleBadge {
+  background: linear-gradient(145deg, #b785d0, #523975);
+}
+#reviewProgress progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin: 20px 0 26px;
+}
+dialog:has(.study) {
+  width: min(94vw, 816px);
+}
+.study {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40%;
+  gap: 26px;
+  align-items: center;
+}
+#studyBoard {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  aspect-ratio: 1;
+  background: var(--light);
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 2px #ffd59799,
+    0 10px 26px #0e081d55;
+  overflow: hidden;
+  container-type: inline-size;
+}
+#studyBoard [data-cell] {
+  position: relative;
+  border-radius: 0;
+  background: var(--light);
+  color: var(--dark);
+  -webkit-user-select: none;
+  user-select: none;
+}
+#studyBoard .dark {
+  background: var(--dark);
+  color: var(--light);
+}
+#studyBoard button:is(:hover, :focus-visible) {
+  box-shadow: inset 0 0 0 3px #ffd074;
+  outline: 0;
+}
+#studyBoard .sprite {
+  filter: drop-shadow(0 1px 2px #170e2966);
+}
+#studyBoard [data-cell]::before,
+#studyBoard [data-cell]::after {
+  position: absolute;
+  font:
+    800 2.4cqw/1 Manrope,
+    sans-serif;
+  pointer-events: none;
+}
+#studyBoard [data-rank]::before {
+  content: attr(data-rank);
+  top: 0.6cqw;
+  left: 0.5cqw;
+}
+#studyBoard [data-file]::after {
+  content: attr(data-file);
+  bottom: 0.6cqw;
+  right: 0.6cqw;
+}
+#studyBoard .marked {
+  box-shadow: inset 0 0 0 12cqw #53dcae83;
+}
+#studyBoard .wrong {
+  box-shadow: inset 0 0 0 12cqw #ef696991;
+}
+#studyBoard [data-point='move'] {
+  background-image: radial-gradient(circle, #271336a8 20%, transparent 22%);
+}
+#studyBoard [data-point='take'] {
+  box-shadow: inset 0 0 0 1cqw #ffb648;
+}
+.studyPanel small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.studyPanel h3 {
+  font:
+    600 23px/1.3 Lora,
+    serif;
+  margin: 4px 0 14px;
+}
+.studyPanel p {
+  font-size: 14px;
+}
+.studyPanel .note {
+  font-size: 12px;
+}
+.studyActions {
+  display: flex;
+  gap: 9px;
+}
+.studyActions button {
+  flex: 1;
+  padding: 0 5px;
+  font-size: 14px;
+}
+.studyPanel .success {
+  color: #8fecc7;
+}
+.studyPanel .mistake {
+  color: #ffaba5;
+}
+#played,
+#better {
+  background: #ffffff06;
+  border: 1px solid var(--edge);
+  flex-direction: column;
+  padding-block: 9px;
+  gap: 2px;
+}
+#played strong,
+#better strong {
+  font-size: 18px;
+}
+#report [aria-pressed='true'] {
+  color: var(--gold);
+  background: #ffd89114;
+  border-color: var(--gold);
+}
+.studyNav button:not(#nextError) {
+  flex: none;
+  font-size: 24px;
+  width: 40px;
+}
+@media (max-width: 760px) {
+  #learn {
+    width: 38px;
+    padding: 0;
+  }
+  #learn span {
+    display: none;
+  }
+  dialog:has(.study) {
+    max-height: 95svh;
+    width: min(94vw, 432px);
+    padding: 18px 20px;
+  }
+  dialog:has(.study) h2 {
+    margin-bottom: 15px;
+    font-size: 23px;
+  }
+  dialog:has(.study) #close {
+    top: 14px;
+    right: 12px;
+  }
+  .study {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  #studyBoard {
+    width: min(100%, max(245px, 47svh));
+    margin: auto;
+  }
+  .studyPanel h3 {
+    font-size: 19px;
+    margin: 0 0 8px;
+  }
+  .studyPanel p {
+    margin: 9px 0;
+  }
+}
+@media (max-width: 620px), (max-height: 510px) and (orientation: landscape) {
+  #online {
+    padding-inline: 0;
+    width: 38px;
+  }
+  #online span {
+    display: none;
+  }
+}
+@media (max-width: 445px) {
+  header {
+    padding: 0;
+  }
+  nav {
+    gap: 4px;
+  }
+  nav button,
+  #learn,
+  #online {
+    width: 34px;
+    height: 36px;
+  }
+  h1 {
+    font-size: clamp(19px, 5.8vw, 23px);
+  }
+  dialog:has(#learnMenu) {
+    padding: 23px 18px;
+  }
+  dialog:has(#learnMenu) h2 {
+    font-size: 21px;
+  }
+}
+@media (max-width: 350px) {
+  nav {
+    gap: 2px;
+  }
+  nav button,
+  #learn,
+  #online {
+    width: 30px;
+    height: 33px;
+  }
+  h1 {
+    font-size: 18px;
+  }
+}
