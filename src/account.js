@@ -1,4 +1,5 @@
 import { profile } from './profile.js'
+import { renderGoogle } from './google-signin.js'
 
 // Both the GitHub Pages game and the Railway copy use the same accounts.
 // Never accept an API address from a link, saved game or another player.
@@ -50,7 +51,7 @@ export async function restoreAccount() {
     if (!token) return
     if (error.status === 401) {
       sessionStorage.removeItem(sessionKey)
-      startupNotice = 'A belépés lejárt. Új kóddal ismét bejelentkezhetsz.'
+      startupNotice = 'A bejelentkezés lejárt. Lépj be újra a profilodhoz.'
     } else startupNotice = unavailable
     token = null
   }
@@ -107,6 +108,13 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
   }
   const guest = '<button class="secondary" id="guest">Játék vendégként</button>'
   const warning = '<p role="alert"></p>'
+  const copyGuest =
+    '<label class="copyGuest"><input type="checkbox" name="copy">Új fióknál átmásolom a vendégprofilomat a képpel és az eredményekkel együtt.</label>'
+  const close = () => $('modal').close()
+  function signIn(token) {
+    sessionStorage.setItem(sessionKey, token)
+    location.reload()
+  }
   function show() {
     if (inRoom()) {
       view(
@@ -118,7 +126,7 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
     if (account) {
       const { active, error } = view(
         'Fiókom',
-        '<p>A profilod, az eredményeid és az Élő-pontszámod másik eszközön is elérhető ugyanazzal az e-mail-címmel.</p>' +
+        '<p>Másik eszközön is eléred a profilodat, az eredményeidet és az Élő-pontszámodat, ha ugyanazzal a fiókkal lépsz be.</p>' +
           '<p class="note">A bejelentkezés ezen a lapon legfeljebb 7 napig érvényes.</p>' +
           '<button class="primary" id="editAccount">Saját profil</button>' +
           warning +
@@ -140,17 +148,78 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
       return
     }
     const { active, panel } = view('Bejelentkezés', '<p role="status">Kapcsolódás…</p>' + guest)
-    $('guest').onclick = () => $('modal').close()
+    $('guest').onclick = close
     call('status')
       .then((result) => {
         if (!active()) return
+        if (result.google) return googleForm(result.google, result.emailEnabled)
         if (result.emailEnabled) return emailForm()
         panel.querySelector('p').textContent =
-          issues[503] + ' A játék addig is elmenti a profilodat ebben a böngészőben.'
+          'A Google-fiókos bejelentkezés még nincs bekapcsolva. Vendégként a profilod és a játszmád ebben a böngészőben marad.'
+        $('guest').className = 'primary'
       })
       .catch(() => {
         if (active()) panel.querySelector('p').textContent = unavailable
       })
+  }
+
+  async function googleForm(config, emailEnabled) {
+    const { active, panel, error } = view(
+      'Bejelentkezés',
+      '<p>Lépj be Google-fiókoddal, hogy a profilodat és az eredményeidet másik eszközön is elérd.</p>' +
+        copyGuest +
+        '<div id="googleButton">A Google-gomb betöltése…</div>' +
+        '<p id="signingIn" role="status" hidden>Bejelentkezés…</p>' +
+        warning +
+        '<button class="secondary" id="retryGoogle" hidden>Újrapróbálás</button>' +
+        (emailEnabled ? '<button class="secondary" id="viaCode">Belépés e-mailes kóddal</button>' : '') +
+        guest +
+        '<p class="note">Az ellenfeled a játékosnevedet látja. A játék nem menti el a Google-fiókod nevét és e-mail-címét.</p>',
+    )
+    const container = $('googleButton')
+    const progress = $('signingIn')
+    const retry = $('retryGoogle')
+    const copy = panel.querySelector('[name=copy]')
+    const viaCode = $('viaCode')
+    if (viaCode) viaCode.onclick = () => emailForm()
+    $('guest').onclick = close
+    retry.onclick = show
+    const failed = (message) => {
+      if (!active()) return
+      error(message)
+      container.hidden = progress.hidden = true
+      retry.hidden = copy.disabled = false
+      if (viaCode) viaCode.disabled = false
+    }
+    try {
+      sessionStorage.setItem('sakkarena.check', '1')
+      sessionStorage.removeItem('sakkarena.check')
+      await renderGoogle(container, config, async ({ credential, proof }) => {
+        if (!active() || container.hidden || inRoom()) return
+        container.hidden = copy.disabled = true
+        progress.hidden = false
+        if (viaCode) viaCode.disabled = true
+        try {
+          const initial = copy.checked ? profile(player()) : undefined
+          const result = await call('google', { credential, proof, initial })
+          if (active() && !inRoom()) signIn(result.token)
+        } catch (err) {
+          failed(
+            err.status === 401
+              ? 'A belépés nem érvényes. Frissítsd az oldalt, és válaszd ki újra a Google-fiókodat.'
+              : err.status === 429
+                ? 'Túl sok belépési próbálkozás. Várj néhány percet.'
+                : 'A Google-bejelentkezés most nem sikerült. Próbáld újra később.',
+          )
+        }
+      })
+    } catch (err) {
+      failed(
+        err.name === 'SecurityError'
+          ? 'A belépéshez engedélyezd a böngésző tárhelyét.'
+          : 'A Google-gomb nem töltődött be. Ellenőrizd a kapcsolatot és a böngésződ beállításait.',
+      )
+    }
   }
 
   function emailForm(previous = '') {
@@ -167,7 +236,7 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
     const field = form.elements.email
     field.value = previous
     field.focus()
-    $('guest').onclick = () => $('modal').close()
+    $('guest').onclick = close
     form.onsubmit = async (e) => {
       e.preventDefault()
       const submit = form.querySelector('button')
@@ -199,7 +268,7 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
       '<p>A kódot ide küldtük<br><strong id="sentTo"></strong></p>' +
         '<form id="verifyCode"><label>Hatjegyű kód<input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></label>' +
         '<p class="note">A kód 10 percig érvényes. Ha nem találod a levelet, nézd meg a spam mappát is.</p>' +
-        '<label class="copyGuest"><input type="checkbox" name="copy">Új fióknál átmásolom a vendégprofilomat a képpel és az eredményekkel együtt.</label>' +
+        copyGuest +
         warning +
         '<button class="primary">Belépés</button></form>' +
         '<button class="secondary" id="anotherCode">Másik cím vagy új kód</button>',
@@ -220,8 +289,7 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
         const initial = form.elements.copy.checked ? profile(player()) : undefined
         const result = await call('verify', { challenge, code: field.value, initial })
         if (!active()) return
-        sessionStorage.setItem(sessionKey, result.token)
-        location.reload()
+        signIn(result.token)
       } catch (err) {
         if (!active()) return
         error(issues[err.status] || unavailable)

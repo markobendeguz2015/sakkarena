@@ -21,7 +21,7 @@ async function readJson(req) {
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > 24_000) throw new RequestError(413)
+    if (size > (req.url === '/google' ? 32_000 : 24_000)) throw new RequestError(413)
     chunks.push(chunk)
   }
   let body
@@ -39,6 +39,7 @@ export function createAccounts({
   secret,
   origins,
   deliver,
+  google,
   now = Date.now,
   railway = false,
   serveGame,
@@ -54,6 +55,7 @@ export function createAccounts({
       'CREATE INDEX IF NOT EXISTS expiration ON sessions(expires)',
       'CREATE TABLE IF NOT EXISTS codes (challenge TEXT PRIMARY KEY, user TEXT UNIQUE NOT NULL, proof TEXT NOT NULL, tries INTEGER NOT NULL, expires INTEGER NOT NULL)',
       'CREATE TABLE IF NOT EXISTS quotas (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS used_nonces (nonce TEXT PRIMARY KEY, expires INTEGER NOT NULL)',
     ].join(';'),
   )
   const digest = (value) => createHmac('sha256', secret).update(value).digest('hex')
@@ -61,6 +63,7 @@ export function createAccounts({
   function prune() {
     db.prepare('DELETE FROM codes WHERE expires <= ?').run(now())
     db.prepare('DELETE FROM quotas WHERE expires <= ?').run(now())
+    db.prepare('DELETE FROM used_nonces WHERE expires <= ?').run(now())
     db.prepare('DELETE FROM sessions WHERE expires <= ?').run(now())
   }
   function limit(key, count, duration) {
@@ -115,13 +118,49 @@ export function createAccounts({
     )
       throw new RequestError(401)
     db.prepare('DELETE FROM codes WHERE challenge=?').run(challenge)
+    return startSession(item.user, initial)
+  }
+
+  // Only the nonce is sent to Google. The browser keeps the matching proof in memory.
+  const googleNonce = (origin, proof) => digest('google-login:' + origin + ':' + proof)
+  function status(origin) {
+    const result = { emailEnabled: !!deliver }
+    if (google) {
+      const proof = randomId()
+      result.google = { clientId: google.clientId, nonce: googleNonce(origin, proof), proof }
+    }
+    return result
+  }
+
+  async function signInWithGoogle({ credential, proof, initial }, origin, ip) {
+    if (!google) throw new RequestError(503)
+    if (!validId(proof)) throw new RequestError(401)
+    prune()
+    limit(digest('google-ip:' + ip), 30, 5 * minute)
+    const nonce = googleNonce(origin, proof)
+    let subject
+    try {
+      subject = await google.verify(credential, nonce)
+    } catch {
+      throw new RequestError(503)
+    }
+    if (!subject) throw new RequestError(401)
+    // Atomically consume the challenge for longer than the accepted ID token lifetime.
+    const used = db
+      .prepare('INSERT OR IGNORE INTO used_nonces VALUES (?, ?)')
+      .run(nonce, now() + 15 * minute)
+    if (!used.changes) throw new RequestError(401)
+    return startSession(digest('google:' + subject), initial)
+  }
+
+  function startSession(user, initial) {
     // An optional guest profile can only initialize a brand new account.
     db.prepare('INSERT OR IGNORE INTO players VALUES (?, ?, ?, 0)').run(
       randomId(),
-      item.user,
+      user,
       JSON.stringify(profile(initial)),
     )
-    const { id } = db.prepare('SELECT id FROM players WHERE address=?').get(item.user)
+    const { id } = db.prepare('SELECT id FROM players WHERE address=?').get(user)
     const token = randomId()
     db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(
       digest('session:' + token),
@@ -169,7 +208,7 @@ export function createAccounts({
       res.end(JSON.stringify(data))
     }
     if (req.url === '/health' && req.method === 'GET')
-      return reply(200, { ok: true, emailEnabled: !!deliver })
+      return reply(200, { ok: true, emailEnabled: !!deliver, googleEnabled: !!google })
     if (serveGame && ['GET', 'HEAD'].includes(req.method)) return serveGame(req, res)
     if (!origins.includes(req.headers.origin)) return reply(403)
     res.setHeader('Access-Control-Allow-Origin', req.headers.origin)
@@ -179,8 +218,9 @@ export function createAccounts({
     if (req.method !== 'POST') return reply(405)
     try {
       const body = await readJson(req)
-      if (req.url === '/status') return reply(200, { emailEnabled: !!deliver })
+      if (req.url === '/status') return reply(200, status(req.headers.origin))
       const ip = (railway && req.headers['x-real-ip']) || req.socket.remoteAddress
+      if (req.url === '/google') return reply(200, await signInWithGoogle(body, req.headers.origin, ip))
       if (req.url === '/code') return reply(200, await send(body.email, ip))
       if (req.url === '/verify') return reply(200, verify(body))
       return reply(200, authenticated(req, body))

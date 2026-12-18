@@ -5,7 +5,9 @@ import { randomBytes } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
 import { createAccounts } from '../_server/accounts.mjs'
+import { googleLogin } from '../_server/google.mjs'
 import { makeDelivery } from '../_server/mail.mjs'
 import { serveGame } from '../_server/static.mjs'
 
@@ -48,6 +50,106 @@ async function setup(t, config = {}) {
   }
   return { url, post, login, mails, close, tick: (ms) => (time += ms) }
 }
+
+// Only the key source is replaced. Exercise the same JWT verification as production.
+const clientId = '123456789-test.apps.googleusercontent.com'
+const keys = await generateKeyPair('RS256')
+const localKeys = createLocalJWKSet({ keys: [{ ...(await exportJWK(keys.publicKey)), kid: 'one' }] })
+const google = googleLogin(clientId, localKeys)
+function signedToken(nonce, claims = {}, key = keys.privateKey) {
+  const now = Math.floor(Date.now() / 1000)
+  return new SignJWT({
+    iss: 'https://accounts.google.com',
+    aud: clientId,
+    sub: 'google-player',
+    email: address,
+    email_verified: true,
+    iat: now,
+    exp: now + 3600,
+    nonce,
+    ...claims,
+  })
+    .setProtectedHeader({ alg: 'RS256', kid: 'one' })
+    .sign(key)
+}
+
+test('Google login is optional, requires a valid web client ID and never needs email delivery', async (t) => {
+  assert.equal(googleLogin(undefined), null)
+  assert.equal(googleLogin('a-secret'), null)
+  const off = await setup(t, { deliver: null })
+  assert.deepEqual(await off.post('status'), { status: 200, emailEnabled: false })
+  assert.equal((await off.post('google')).status, 503)
+  const { url, post } = await setup(t, { google, deliver: null })
+  assert.deepEqual(await (await fetch(url + '/health')).json(), {
+    ok: true,
+    emailEnabled: false,
+    googleEnabled: true,
+  })
+  const config = (await post('status')).google
+  assert.equal(config.clientId, clientId)
+  const login = { credential: await signedToken(config.nonce), proof: config.proof }
+  const replies = await Promise.all([post('google', login), post('google', login)])
+  assert.deepEqual(replies.map((r) => r.status).sort(), [200, 401])
+  const token = replies.find((r) => r.token).token
+  const account = await post('me', {}, token)
+  assert.equal(account.profile.rating, 350)
+  assert.ok(!JSON.stringify(account).includes(address))
+  assert.ok(!JSON.stringify(account).includes('google-player'))
+  await post('logout', {}, token)
+  assert.equal((await post('me', {}, token)).status, 401)
+  assert.equal((await post('google', login)).status, 401)
+})
+
+test('Google subject is stable across devices and distinct from other Google and email accounts', async (t) => {
+  const { post, login } = await setup(t, { google })
+  async function enter(claims, initial) {
+    const { nonce, proof } = (await post('status')).google
+    const credential = await signedToken(nonce, claims)
+    const session = await post('google', { credential, proof, initial })
+    assert.equal(session.status, 200)
+    return session.token
+  }
+  const first = await enter({}, { name: 'Vendég', wins: 3, rating: 372 })
+  const me = await post('me', {}, first)
+  assert.equal(me.profile.wins, 3)
+  await post('profile', { version: 0, profile: { ...me.profile, name: 'Mester' } }, first)
+  const second = await enter({ email: 'changed@example.org' }, { name: 'Másik' })
+  const other = await enter({ sub: 'other-google-player' })
+  assert.deepEqual(await post('me', {}, second), await post('me', {}, first))
+  assert.equal((await post('me', {}, second)).profile.name, 'Mester')
+  assert.notEqual((await post('me', {}, other)).id, me.id)
+  assert.notEqual((await post('me', {}, await login(address))).id, me.id)
+})
+
+test('Google login rejects untrusted, expired, wrong-audience or mismatched challenges', async (t) => {
+  const other = 'https://other.example'
+  const { post } = await setup(t, { google, origins: [origin, other] })
+  const { nonce, proof } = (await post('status')).google
+  const now = Math.floor(Date.now() / 1000)
+  for (const claims of [
+    { sub: '' },
+    { iss: 'https://unknown.example' },
+    { aud: 'other' },
+    { azp: 'other' },
+    { aud: [clientId, 'other'] },
+    { exp: now - 60 },
+    { iat: now - 700 },
+    { iat: now + 60 },
+    { nonce: 'wrong' },
+  ]) {
+    const credential = await signedToken(nonce, claims)
+    assert.equal((await post('google', { credential, proof })).status, 401)
+  }
+  const wrongKey = await generateKeyPair('RS256')
+  const invalid = await signedToken(nonce, {}, wrongKey.privateKey)
+  assert.equal((await post('google', { credential: invalid, proof })).status, 401)
+  const credential = await signedToken(nonce)
+  const second = (await post('status')).google
+  assert.equal((await post('google', { credential, proof: second.proof })).status, 401)
+  assert.equal((await post('google', { credential, proof }, null, other)).status, 401)
+  assert.equal((await post('google', { credential, proof }, null, 'https://foreign.example')).status, 403)
+  assert.equal((await post('google', { credential, proof })).status, 200)
+})
 
 test('a restart preserves accounts, outstanding codes and sending limits', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'sakkarena-test-'))

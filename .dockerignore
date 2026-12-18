@@ -3,6 +3,8 @@
 !assets/
 !vendor/
 !index.html
+!package.json
+!package-lock.json
 !style.css
 !_server/
 _server/*

@@ -19,13 +19,15 @@ A felső sávban válaszd a **Tanulás** gombot. Telefonon a nyitott könyv ikon
 - A matt és az időre megnyert parti beleszámít a mérlegbe. A döntetlen és a félbehagyott játszma nem változtatja meg. Ha visszavonod a mattot, a játék az eredményt is visszavonja.
 - Vendégként a profilod és a számlálók az adott webhelyhez és böngészőhöz tartoznak. Az oldal adatainak törlésével a vendégprofil is elvész.
 
-## E-mailes bejelentkezés
+## Bejelentkezés
 
-Ha a kiszolgálón beállították a levélküldést, a **Bejelentkezés** gombbal kérhetsz hatjegyű kódot. Telefonon a jobb felső sarokban lévő ember ikonra koppints. A kód egyszer használható, 10 percig érvényes. Új kódot egy perc után kérhetsz. Online parti közben előbb lépj ki a szobából.
+Kattints a **Bejelentkezés** gombra. Telefonon a jobb felső sarokban lévő ember ikonra koppints. Online parti közben előbb lépj ki a szobából. Vendégként fiók nélkül is játszhatsz.
 
-Az első sikeres belépéskor létrejön a fiókod. Külön bejelölheted, hogy a játék átmásolja a vendégprofilodat az új fiókba. A nevedet, profilképedet, győzelmeidet, vereségeidet és Élő-pontszámodat másik eszközön is eléred, ha ugyanazzal a címmel lépsz be. A megkezdett parti és a beállítások az eszközön maradnak. A **Fiókom → Kijelentkezés** után visszakapod a vendégprofilodat. A belépés a böngészőlapon legfeljebb 7 napig érvényes.
+**Google-fiókkal** a [Google-belépés beállítása](#google-belépés-beállítása) után léphetsz be. A Google gombján válaszd ki a saját fiókodat. A játék csak a bejelentkezési ablak megnyitásakor tölti be a Google bejelentkezési felületét. A SakkArena a Google által aláírt igazolásból a fiókod egyedi azonosítóját használja. Az adatbázisba az azonosító kulccsal képzett lenyomata kerül. A játék nem menti el a Google-nevedet, a Google-profilképedet vagy az e-mail-címedet.
 
-A belépési kódot a kiszolgáló beállításától függően a Brevo vagy a Resend kézbesíti. A játék adatbázisa az e-mail-címről kulccsal képzett lenyomatot tárol. Az ellenfeled nem kapja meg az e-mail-címedet.
+**E-mailes kódot** akkor kérhetsz, ha a kiszolgálón külön beállították a levélküldést. A Brevo vagy a Resend által kézbesített hatjegyű kód egyszer használható, 10 percig érvényes. Új kódot egy perc után kérhetsz. A játék adatbázisa a címről kulccsal képzett lenyomatot tárol. A Google-belépés és a kódos belépés külön profilokat használ akkor is, ha a cím megegyezik.
+
+Az első sikeres belépéskor létrejön a fiókod. Bejelölheted, hogy a játék átmásolja a vendégprofilodat az új fiókba. A játékosnevedet, profilképedet, győzelmeidet, vereségeidet és Élő-pontszámodat másik eszközön is eléred, ha ugyanazzal a fiókkal lépsz be. A megkezdett parti és a beállítások az eszközön maradnak. A **Fiókom → Kijelentkezés** után visszakapod a vendégprofilodat. A belépés a böngészőlapon legfeljebb 7 napig érvényes.
 
 ## Visszavágó
 
@@ -62,15 +64,25 @@ A gyökérben lévő Dockerfile a játékot és a fiókszervert együtt indítja
 
 | Railway-változó | Érték |
 | --- | --- |
-| `ACCOUNT_SECRET` | Legalább 32 véletlen bájtból képzett titok, például az `openssl rand -hex 32` kimenete. Őrizd meg, mert megváltoztatása után a meglévő fiókok nem érhetők el a címükkel. |
+| `ACCOUNT_SECRET` | Legalább 32 véletlen bájtból képzett titok, például az `openssl rand -hex 32` kimenete. Őrizd meg, mert megváltoztatása után a meglévő fiókok elérhetetlenné válnak. |
 | `GAME_ORIGINS` | Az engedélyezett webhelyek pontos címei, útvonal és záró perjel nélkül, vesszővel elválasztva. |
+| `GOOGLE_CLIENT_ID` | A webes Google OAuth-ügyfél nyilvános azonosítója. A Google-belépéshez a levélküldési változók üresen maradhatnak. |
 | `MAIL_FROM` | A levélküldőnél igazolt feladói e-mail-cím, név és idézőjelek nélkül. |
 | `BREVO_API_KEY` | Brevo API-kulcs tranzakciós e-mailek küldéséhez. Egyetlen igazolt feladói címmel is használható. |
 | `RESEND_API_KEY` | A Brevo helyett választható Resend kulcsa. A játékosoknak küldött levelekhez [igazolt saját domain](https://resend.com/docs/dashboard/domains/introduction) szükséges. |
 
-A [Railway Hobby csomagon](https://docs.railway.com/networking/outbound-networking#email-delivery) a szerver HTTPS-en küld levelet. A feladó mellett egy szolgáltató kulcsát add meg. Ha mindkét kulcs jelen van, a szerver csak a Brevót használja. Ha nincs feladó vagy kulcs, a játék vendégként működik.
+#### Google-belépés beállítása
+
+1. A [Google Cloud ügyfelek oldalán](https://console.developers.google.com/auth/clients) válaszd ki vagy hozd létre a **SakkArena** projektet. Ha a Google Auth Platform első beállítást kér, válaszd a **Get started** lehetőséget. Add meg a játék nevét és a szükséges kapcsolattartói e-mail-címet. Személyes Google-fióknál a célközönség **External**.
+2. A **Clients → Create client** alatt válaszd a **Web application** típust. Az **Authorized JavaScript origins** listába két külön sorban vedd fel a `https://sakkarena.up.railway.app` és a `https://markobendeguz2015.github.io` címeket. Az útvonalat és a záró perjelet hagyd ki. A felugró ablakos belépéshez az **Authorized redirect URIs** üres maradhat.
+3. Kattints a **Create** gombra. A nyilvános **Client ID** értékét másold a Railway **sakkarena → Variables → GOOGLE_CLIENT_ID** változóba, majd kattints a **Deploy** gombra. A titkos **Client Secret** és a letölthető JSON-fájl nem kell a játékhoz.
+4. A [kiszolgáló állapotában](https://sakkarena.up.railway.app/health) a `googleEnabled` értéke sikeres beállítás után `true`. Ez a konfiguráció meglétét jelzi. A működést a [játékban](https://sakkarena.up.railway.app/) végzett belépéssel ellenőrizd. Ha a Google tesztfelhasználót kér, az **Audience → Test users** alatt add hozzá a tesztelő fiókot. A Google beállításainak érvényesítése eltarthat egy ideig.
+
+[A Google hivatalos beállítási útmutatója](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) · [A Google-igazolás ellenőrzése](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)
 
 #### Brevo beállítása saját domain nélkül
+
+Ez a rész csak az opcionális e-mailes belépéshez szükséges. A [Railway Hobby csomagon](https://docs.railway.com/networking/outbound-networking#email-delivery) a szerver HTTPS-en küld levelet. A feladó mellett egy szolgáltató kulcsát add meg. Ha mindkét kulcs jelen van, a szerver csak a Brevót használja.
 
 1. Hozz létre egy [Brevo-fiókot](https://app.brevo.com/account/register). A [Senders oldalon](https://app.brevo.com/senders) válaszd ki a játékhoz használt címet, majd igazold a levélben kapott kóddal. A címet a játékosok láthatják.
 2. A [Brevo API-kulcsoknál](https://app.brevo.com/settings/keys/api) készíts külön kulcsot a SakkArena számára. Válaszd a **Restricted** hozzáférést, és csak a **Transactional email** részben adj **All** engedélyt. Az SMTP-kulcs erre a célra nem használható.
@@ -79,7 +91,9 @@ A [Railway Hobby csomagon](https://docs.railway.com/networking/outbound-networki
 
 Igazolt saját domain hiányában a [Brevo átmenetileg lecserélheti a feladói címet](https://help.brevo.com/hc/en-us/articles/14925263522578). Ha a kód nem érkezik meg, ellenőrizd a levélszemét mappát és a Brevo tranzakciós naplóját. A belépési kódok védelméhez az [e-mail-előnézetek tárolását](https://help.brevo.com/hc/en-us/articles/4415743225746) tartsd kikapcsolva.
 
-Helyi fejlesztéshez a `DATA_DIR` változóban adj meg egy létező könyvtárat a repón kívül, a `GAME_ORIGINS` értéke legyen `http://127.0.0.1:3010`. Állíts be külön fejlesztői `ACCOUNT_SECRET` értéket, majd futtasd a `node _server/start.mjs` parancsot. A bejelentkezési tesztek szimulált levélküldést használnak.
+#### Helyi fiókszerver
+
+A `DATA_DIR` változóban adj meg egy létező könyvtárat a repón kívül, a `GAME_ORIGINS` értéke legyen `http://127.0.0.1:3010`. Állíts be külön fejlesztői `ACCOUNT_SECRET` értéket, majd futtasd az `npm ci` és az `npm start` parancsot. A bejelentkezési tesztek helyi tesztkulcsot és szimulált levélküldést használnak.
 
 ## Játék
 
@@ -111,7 +125,8 @@ A játékállapot a `src/game.js`, a gép vezérlése a `src/engine.js` fájlban
 A tesztek Node.js 24 vagy újabb verzióval futtathatók.
 
 ```sh
-node --test tests/*.mjs
+npm ci
+npm test
 ```
 
 ## Helyben tárolt külső összetevők

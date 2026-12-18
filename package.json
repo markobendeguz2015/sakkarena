@@ -1,0 +1,13 @@
+{
+  "name": "sakkarena",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node _server/start.mjs",
+    "test": "node --test tests/*.mjs"
+  },
+  "dependencies": {
+    "jose": "6.3.1"
+  }
+}

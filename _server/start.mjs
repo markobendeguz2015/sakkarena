@@ -1,5 +1,6 @@
 import { createAccounts } from './accounts.mjs'
 import { makeDelivery } from './mail.mjs'
+import { googleLogin } from './google.mjs'
 import { serveGame } from './static.mjs'
 import { join } from 'node:path'
 
@@ -27,6 +28,7 @@ const server = createAccounts({
   origins,
   serveGame,
   deliver: makeDelivery(env),
+  google: googleLogin(env.GOOGLE_CLIENT_ID),
 })
 server.listen(Number(env.PORT || 3010), railway ? '0.0.0.0' : '127.0.0.1')
 process.on('SIGTERM', () => server.close())
