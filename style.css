@@ -2176,7 +2176,7 @@ dialog:has(.study) {
     height: 36px;
   }
   h1 {
-    font-size: clamp(19px, 5.8vw, 23px);
+    font-size: clamp(17px, 5.05vw, 23px);
   }
   dialog:has(#learnMenu) {
     padding: 23px 18px;
@@ -2196,7 +2196,7 @@ dialog:has(.study) {
     height: 33px;
   }
   h1 {
-    font-size: 18px;
+    font-size: clamp(16px, 5.1vw, 18px);
   }
 }
 
@@ -2234,7 +2234,7 @@ dialog:has(.study) {
 #playersOnline.joined #onlineCount {
   display: none;
 }
-@media (min-width: 861px) and (max-width: 1220px) {
+@media (min-width: 861px) and (max-width: 1290px) {
   nav {
     gap: 7px;
   }
@@ -2739,4 +2739,513 @@ dialog:has(#collection) h2 {
   .unlockedSet small {
     font-size: 11px;
   }
+}
+
+/* Daily challenges and the trophy cabinet */
+#rewards {
+  color: var(--gold);
+  border-color: #ffcd7659;
+  background: #ffca7410;
+}
+#rewards:hover {
+  background: #ffc65e27;
+}
+#profileRewards {
+  width: 100%;
+  font-size: 14px;
+}
+#profileRewards span + span {
+  color: var(--gold);
+  font-size: 13px;
+}
+#learnRewards .puzzleBadge {
+  display: grid;
+  place-items: center;
+  color: #ffdfa1;
+  background: linear-gradient(130deg, #a16a38, #592e43);
+}
+#learnRewards .icon {
+  width: 25px;
+  height: 25px;
+}
+dialog:has(#rewardHub) {
+  width: min(514px, 95vw);
+  padding: 26px;
+  scrollbar-width: thin;
+}
+#rewardHub {
+  font-size: 14px;
+}
+.rewardStats,
+.rewardBoards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rewardStats {
+  border-radius: 17px;
+  padding: 15px 0;
+  background:
+    radial-gradient(ellipse at 2% 12%, #fbae652d, transparent 58%),
+    linear-gradient(130deg, #68467742, #53448835);
+  border: 1px solid #ffc78540;
+}
+.rewardStats span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  color: #ded6e8;
+  text-align: center;
+  font-size: 12px;
+}
+.rewardStats span + span {
+  border-left: 1px solid var(--line);
+}
+.rewardStats .icon {
+  color: var(--gold);
+  height: 22px;
+  width: 22px;
+}
+.rewardStats strong {
+  font-size: 24px;
+  color: #ffefd6;
+  font-variant-numeric: tabular-nums;
+}
+.rewardTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #100c224d;
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+  margin: 17px 0;
+}
+.rewardTabs button {
+  width: auto;
+  height: 36px;
+  font-size: 13px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--muted);
+}
+.rewardTabs button[aria-pressed='true'] {
+  background: #5b4667;
+  color: #ffe0a2;
+  box-shadow: 0 2px 6px #0f042444;
+}
+#rewardHub h3 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  margin: 16px 0 10px;
+}
+#rewardHub h3 span {
+  color: var(--gold);
+  font-size: 15px;
+}
+.rewardStats .icon use,
+.quest b .icon,
+.earnedStars .icon {
+  fill: #ffce773d;
+}
+.quest,
+.earnedStars,
+.medal {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.quest {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.quest > .icon {
+  width: 25px;
+  height: 25px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  padding: 4px;
+  color: #d4cae5;
+  flex: none;
+}
+.quest.done > .icon {
+  color: #8aecbd;
+  background: #56edb220;
+  border-color: #56edb255;
+}
+.quest.done span {
+  color: #92e7c4;
+}
+.quest b {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #ffda8b;
+  font-size: 13px;
+}
+.quest b .icon {
+  width: 16px;
+  height: 16px;
+}
+#playDaily {
+  height: 38px;
+  font-size: 13px;
+  color: var(--gold);
+  margin-top: 12px;
+}
+.rewardBoards {
+  gap: 9px;
+}
+.rewardBoards button {
+  background: #120c2038;
+  border: 1px solid var(--edge);
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  font-size: 14px;
+}
+.rewardBoards button:disabled {
+  opacity: 0.78;
+}
+.rewardBoards button[aria-pressed='true'],
+.rewardBoards button:enabled:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.rewardBoards small,
+.medal small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+  display: block;
+}
+.rewardBoards small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rewardBoards small .icon {
+  width: 12px;
+  height: 12px;
+}
+.boardSample {
+  background: conic-gradient(var(--dark) 25%, var(--light) 0 50%, var(--dark) 0 75%, var(--light) 0);
+  background-size: 25% 50%;
+  width: 100%;
+  aspect-ratio: 2;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+#rewardHub .note {
+  margin-bottom: 0;
+}
+.trophyGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.medal {
+  background: #130e2333;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px;
+  gap: 8px;
+}
+.medal.earned {
+  background: linear-gradient(125deg, #fda55e24, #df9b480a);
+  border-color: #ffbf6045;
+}
+.medal > .icon {
+  color: #b4aaca;
+  background: #9b8cb626;
+  padding: 8px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  flex: none;
+}
+.medal.earned > .icon {
+  background: linear-gradient(135deg, #fff1ad, #e69941);
+  color: #542d22;
+  box-shadow: 0 2px 14px #f4a65826;
+}
+.medal b {
+  color: #bfb6d3;
+  font-size: 11px;
+}
+.medal.earned b {
+  color: var(--gold);
+}
+.ratingPlot {
+  padding: 15px 12px;
+  background: #10092145;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-align: center;
+}
+.ratingPlot svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+}
+.ratingPlot input {
+  display: block;
+  width: 100%;
+  margin: 12px auto 0;
+}
+.ratingPlot output {
+  color: var(--gold);
+  font-weight: 700;
+}
+.soundPicker {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.soundPicker label {
+  flex: 1;
+  margin: 14px 0 4px;
+  min-width: 0;
+}
+#voice {
+  width: 100%;
+  padding: 0 10px;
+}
+#sampleSound {
+  width: auto;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+#boardThemes label:has(:disabled) {
+  opacity: 0.66;
+  cursor: default;
+}
+#boardThemes label small {
+  display: block;
+  color: var(--gold);
+}
+#boardThemes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+}
+.earnedStars {
+  color: var(--gold);
+  font-size: 13px;
+  gap: 6px;
+}
+.earnedStars .icon {
+  height: 17px;
+  width: 17px;
+  flex: none;
+}
+.mateBurst {
+  height: 63px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  pointer-events: none;
+}
+.mateBurst .icon {
+  width: 56px;
+  height: 56px;
+  fill: #ffbe4b50;
+  stroke: #ffdd92;
+  filter: drop-shadow(0 2px 13px #ffbe4680);
+  animation: crown-in 0.8s cubic-bezier(0.15, 0.83, 0.3, 1.3);
+}
+.mateBurst i {
+  position: absolute;
+  background: var(--gold);
+  width: 7px;
+  height: 13px;
+  clip-path: polygon(50% 0, 65% 38%, 100% 50%, 65% 60%, 50% 100%, 35% 60%, 0 50%, 35% 38%);
+  opacity: 0;
+  animation: star-out 1.15s var(--delay) ease-out forwards;
+}
+.mateBurst i:nth-child(3n) {
+  background: #aafdee;
+}
+@keyframes crown-in {
+  from {
+    transform: translateY(12px) scale(0.36) rotate(-17deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes star-out {
+  from {
+    transform: rotate(var(--angle)) translateY(-18px) scale(0.35);
+    opacity: 0;
+  }
+  26% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--angle)) translateY(calc(-1 * var(--reach))) scale(1.45);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mateBurst {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  dialog:has(#rewardHub) {
+    padding: 20px 16px;
+  }
+  dialog:has(#rewardHub) h2 {
+    font-size: 21px;
+    margin-bottom: 14px;
+  }
+  dialog:has(#rewardHub) #close {
+    top: 14px;
+    right: 9px;
+  }
+  .rewardStats {
+    padding: 11px 0;
+  }
+  .rewardStats span {
+    font-size: 11px;
+  }
+  .rewardStats strong {
+    font-size: 21px;
+  }
+  .rewardTabs button {
+    font-size: 12px;
+  }
+  .medal {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .medal > .icon {
+    width: 31px;
+    height: 31px;
+    padding: 6px;
+  }
+  .quest {
+    font-size: 13px;
+  }
+  .rewardBoards button {
+    font-size: 13px;
+    padding: 6px;
+  }
+  #boardThemes label {
+    gap: 5px;
+    font-size: 12px;
+    padding: 7px 5px;
+  }
+}
+@media (max-width: 360px) {
+  .rewardStats span,
+  .rewardTabs button {
+    font-size: 10px;
+  }
+  .rewardBoards small {
+    font-size: 10px;
+  }
+  .quest {
+    font-size: 12px;
+    gap: 6px;
+  }
+  #profileRewards {
+    padding-inline: 10px;
+  }
+}
+#watchBoard {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  margin: 10px auto;
+  aspect-ratio: 1;
+  border: 3px solid #e8bb7e;
+  border-radius: 6px;
+  overflow: hidden;
+}
+#watchBoard > div {
+  position: relative;
+  background: #ffe5cf;
+}
+#watchBoard .dark {
+  background: #695578;
+}
+#liveView h3,
+#liveSection h3 {
+  color: var(--gold);
+  font-size: 16px;
+  margin: 12px 0;
+}
+#watchBlack,
+#watchWhite {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+#watchTurn {
+  font-size: 14px;
+  color: #a1edcc;
+  text-align: center;
+}
+#liveGames {
+  max-height: 26svh;
+  overflow: auto;
+}
+.watchButton {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-size: 14px;
+  padding: 12px;
+  border: 1px solid #a1edcc55;
+  background: #8dfbd10a;
+  margin-bottom: 6px;
+}
+.watchButton span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  margin-right: auto;
+}
+.watchButton .icon {
+  flex: none;
+}
+.watchButton b,
+.watchButton .icon {
+  color: #a1edcc;
+}
+#hideStream {
+  margin-bottom: 10px;
+}
+#onlineLobby .watchHelp {
+  font-size: 12px;
+}
+#onlineLobby .switch input {
+  flex: none;
+}
+@media (min-width: 861px) and (max-width: 935px) {
+  header nav {
+    gap: 4px;
+  }
+  header nav:last-child button,
+  header #account,
+  header #learn {
+    width: 38px;
+    height: 38px;
+  }
+  #playersOnline,
+  #online {
+    padding-inline: 7px;
+    gap: 4px;
+  }
+}
+
+#backRewards,
+#backProfile {
+  margin-top: 14px;
 }

@@ -11,6 +11,20 @@ A felső sávban válaszd a **Tanulás** gombot. Telefonon a nyitott könyv ikon
 - A nyilakkal végiglépkedhetsz a játszmán. A **Következő hiba** gombbal a problémás helyzetekre ugorhatsz. A **Játszott lépés** és a **Javaslat** között váltva összehasonlíthatod a két állást. A rövid motoros elemzés becslés. Az értékelés legalább fél gyalognyi romlása pontatlanság, egy gyalognyi hiba, két és fél gyalognyi nagy hiba. A kihagyott vagy megengedett kényszerített matt is nagy hiba.
 - **Élő-pontszám** · Minden játékos 350 pontról indul. A saját profilban és a Tanulás menüben követheted a pontszámodat. Az alkalmazás a befejezett meccseket az Élő-képlettel, 32-es szorzóval értékeli. Azonos pontszámú ellenfelek között egy győzelem 16 pontot ér. A döntetlen az erősebb ellenféllel szemben növelheti a pontszámot. A négy gépi szinthez rendelt érték 300, 600, 1000 és 1500. A pontszám helyi játékbeli becslés, hivatalos minősítést nem ad.
 
+## Jutalmak és fejlődés
+
+A felső sávban koppints a **serlegre**. A jutalmakat a profilodból és a **Tanulás** menüből is eléred. A második helyi játékos a saját profiljában láthatja a jutalmait.
+
+- **Küldetések** · Az első befejezett partiért 1, az első győzelemért további 2, a napi mattfeladvány saját megoldásáért 1 csillag jár. A **Megoldás** gomb és a gyakorlás nem ad csillagot. Mindhárom feladatot naponta egyszer teljesítheted. Helyi idő szerint éjfélkor újraindulnak, a csillagok megmaradnak.
+- **Jutalomtáblák** · A Hajnal 3, a Jégpalota 10, a Galaxis 24 csillagnál nyílik meg. Bármelyik megszerzett táblát kiválaszthatod a serleg alatt vagy a **Beállítások** menüben. Helyi játékban mindkét játékos feloldott táblái elérhetők.
+- **Trófeák** · Nyolc trófeát gyűjthetsz. A győzelmekhez kötött trófeáknál a korábbi győzelmeid is számítanak. A döntetlen és a vereség megszakítja az aktuális győzelmi sorozatot, a rekordod megmarad.
+- **Élő-grafikon** · A csúszkával megnézheted az utolsó 30 parti pontváltozásait. A játék a frissítéstől kezdve menti a sorozatokat és a pontszámok alakulását. A bejelentkezett játékos jutalmai és eredményei a fiókkal együtt szinkronizálódnak.
+- A legutóbbi matt visszavonásakor a hozzá tartozó csillagok, feloldások és pontváltozások is visszaállnak. Ha közben már egy másik partit is befejeztél, a régebbi mattot nem lehet visszavonni.
+
+## Látvány és élmény
+
+A **Beállítások** menüben négy lépéshang közül választhatsz. A **Próba** gombbal meghallgathatod a kiválasztott hangot. Mattkor egy aranykorona jelenik meg csillagokkal. Az animációt itt kikapcsolhatod, csökkentett mozgásra állított eszközön pedig automatikusan elmarad.
+
 ## Profil és eredmények
 
 - Kattints a ceruzával jelölt képedre, vagy nyisd meg a **Beállítások → Saját profil** menüt. Írj be egy legfeljebb 20 karakteres becenevet, válassz a hat sakkfigura közül, vagy tölts be egy saját képet. A **Mentés** gombbal véglegesítheted a változtatásokat.
@@ -63,6 +77,12 @@ Online az egyik játékos visszavágót kér, a másik a **Visszavágó elfogad�
 Amíg fogadsz kihívásokat, a listán látszik a választott figurád és az Élő-pontszámod. A listát megnyitva a beállított beceneveddel, egyébként véletlen vendégnéven jelensz meg. A **Kihívásokat fogadok** kapcsoló kikapcsolásával elrejtheted magad. A böngésző megjegyzi ezt a beállítást. Online játszma közben mindkét fél eltűnik a listáról.
 
 A nyilvános lista és a párosítás a játékszerver `/lobby` WebSocket-kapcsolatát használja. A két böngésző külön belépőkulcsot kap és a lépéseket ECDH-val egyeztetett AES-GCM kulccsal titkosítja. Kapcsolatvesztés után két percig visszatérhetsz ugyanabban a böngészőben. A szerver a párosításokat memóriában tartja, ezért újraindításkor a folyamatban lévő nyilvános kapcsolatok megszűnnek.
+
+### Néző mód
+
+A kihívás elküldése előtt bekapcsolhatod a **Nézőket engedek a partira** kapcsolót. A meghívott játékos külön dönthet az engedélyezésről. A parti és a visszavágók csak mindkettőtök beleegyezésével jelennek meg az **Online játékosok → Élő játszmák** listában. A **Nézem** gombbal bárki követheti az állást, lépni csak a játékosok tudnak.
+
+A közvetítéshez a játék külön üzenetben elküldi az állást a szervernek. A nézők a két nyilvános játékosnevet, a táblát, a soron következő színt és az eredményt láthatják. Az ellenfelek egymás közti titkosított üzeneteihez és a fiókadatokhoz nem férnek hozzá. Az **Online játék → Nézők kikapcsolása** gombbal bármelyik fél leállíthatja a közvetítést. Kapcsolatvesztéskor a közvetítés megszűnik. Kódos privát szobákhoz nem lehet nézőként csatlakozni.
 
 ### Online privát játék
 

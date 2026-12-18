@@ -34,7 +34,7 @@ export function editProfile(player, second, modal, save, signedIn = false) {
          <span><strong>${player.wins}</strong>Győzelem</span>
          <span><strong>${player.losses}</strong>Vereség</span>
        </div>
-       <div class="ratingLine">Élő-pontszám <strong>${player.rating}</strong></div>
+       <button class="ratingLine" type="button" id="profileRewards"><span>Élő <strong>${player.rating}</strong></span><span>Jutalmak · <b id="profileStars">${player.progress?.stars || 0}</b> ★ ›</span></button>
        <button type="button" class="openSets" id="openSets"></button>
        <label>Játékosnév<input name="nickname" autocomplete="nickname" maxlength="20"
          placeholder="Írd be a beceneved" spellcheck="false"></label>

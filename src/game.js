@@ -11,6 +11,8 @@ export const defaults = {
   minutes: 10,
   flip: false,
   sound: true,
+  voice: 'classic',
+  mateEffect: true,
   tilt: 52,
   yaw: 0,
   theme: defaultTheme,
@@ -55,6 +57,7 @@ export class Match {
     this.times = { ...saved.times }
     if (this.over && saved.counted === (this.winner || 'draw')) {
       this.counted = saved.counted
+      this.rewardUndo = saved.rewardUndo
       if (Number.isInteger(saved.ratingDelta) && Math.abs(saved.ratingDelta) <= 32)
         this.ratingDelta = saved.ratingDelta
     }
@@ -154,6 +157,7 @@ export class Match {
       moves: this.history.map((m) => m.lan),
       times: this.times,
       counted: this.counted,
+      rewardUndo: this.rewardUndo,
       ratingDelta: this.ratingDelta,
       startRating: this.startRating,
       rivalRating: this.rivalRating,

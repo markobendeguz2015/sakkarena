@@ -182,11 +182,18 @@ function finishedRoom() {
 
 test('profile data only travels in paired syncs and stops repeating after acknowledgement', async () => {
   const [a, b] = finishedRoom()
-  a.setProfile({ name: 'Csillag', avatar: 'q', wins: 2, losses: 1 })
+  a.setProfile({
+    name: 'Csillag',
+    avatar: 'q',
+    wins: 2,
+    losses: 1,
+    progress: { stars: 23, ratings: [351, 350] },
+  })
   a.hello()
   assert.equal(a.latest.msg.profile, undefined)
   a.sync()
   assert.equal(a.latest.key, a.pairedKey)
+  assert.equal(a.latest.msg.profile.progress, undefined)
   await b.receive([1, a.latest.msg])
   assert.deepEqual(b.remoteProfile, { name: 'Csillag', avatar: 'q', wins: 2, losses: 1, rating: 350 })
   b.sync()

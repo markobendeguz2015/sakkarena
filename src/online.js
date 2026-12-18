@@ -6,6 +6,7 @@ import { avatars, profile, rating } from './profile.js'
 
 function gameProfile(player, publicName) {
   const info = profile(player)
+  delete info.progress
   if (publicName) {
     info.name = publicName
     if (!avatars.includes(info.avatar)) info.avatar = 'n'
@@ -69,6 +70,11 @@ export class OnlineGame {
           }
         },
         () => this.finish('left'),
+        () => {
+          if (!this.seat.share) return
+          this.seat.share = false
+          this.changed(null, 'private')
+        },
       )
       if (this.stopped) return wire.close()
       this.channel = wire
@@ -116,6 +122,7 @@ export class OnlineGame {
 
   sync() {
     if (!this.pairedKey || this.stopped) return
+    if (this.ready && this.seat.host && this.seat.share) this.channel.publish(this.match, this.seat.round)
     this.channel.send(
       {
         type: 'sync',

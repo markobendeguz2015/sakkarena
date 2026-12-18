@@ -1,3 +1,4 @@
+import { progress, recordResult, undoResult } from './progress.js'
 import { chosenSet } from './piece-sets.js'
 
 export const avatars = ['n', 'q', 'r', 'b', 'k', 'p']
@@ -42,6 +43,7 @@ export function profile(data, fallback = 'n') {
     name: playerName(data?.name),
     avatar: avatars.includes(avatar) || photo ? avatar : fallback,
     wins,
+    ...(data?.progress && { progress: progress(data.progress) }),
     ...(pinned && { pieceSet: pinned.id }),
     losses: counter(data?.losses),
     rating: rating(data?.rating),
@@ -75,6 +77,11 @@ export function score(players, match) {
     const winner = won ? players.player : players[mode]
     if (amount < 0 && winner?.pieceSet && !chosenSet(winner.pieceSet, winner.wins)) delete winner.pieceSet
   }
+  if (match.counted) {
+    undoResult(players.player, match.rewardUndo?.player)
+    if (mode === 'local') undoResult(players.local, match.rewardUndo?.local)
+    delete match.rewardUndo
+  }
   adjust(match.counted, -1)
   adjust(outcome, 1)
   // Revert the exact previous award on undo, even after a reload.
@@ -93,7 +100,12 @@ export function score(players, match) {
   match.counted = outcome
   players.player.rating = own + change
   if (mode === 'local') players.local.rating = opponent - change
-  return outcome !== 'draw' || change !== 0
+  if (outcome) {
+    match.rewardUndo = { player: recordResult(players.player, own, outcome === side) }
+    if (mode === 'local')
+      match.rewardUndo.local = recordResult(players.local, opponent, outcome !== 'draw' && outcome !== side)
+  }
+  return true
 }
 
 export async function thumbnail(file) {

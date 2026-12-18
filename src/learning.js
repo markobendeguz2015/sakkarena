@@ -2,26 +2,16 @@ import { Chess } from '../vendor/chess.js'
 import { colorName, pieceName } from './game.js'
 import { sprite } from './controls.js'
 import { themes } from './themes.js'
+import { dayNumber, solveDaily } from './progress.js'
 import { initialRating } from './profile.js'
 import { puzzles } from './puzzles.js'
 import { analyze, notation } from './analysis.js'
 
-const $ = (id) => document.getElementById(id)
-const dailyKey = 'sakkarena.puzzle.v1'
-export function dayNumber(date = new Date()) {
-  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000)
-}
-function today() {
-  const day = dayNumber()
-  try {
-    const saved = JSON.parse(localStorage.getItem(dailyKey))
-    if (saved?.day === day) return saved
-  } catch {}
-  return { day }
-}
+export { dayNumber }
 
-export function learningMenu(modal, player, last, theme, running) {
-  const solved = today().solved
+const $ = (id) => document.getElementById(id)
+export function learningMenu(modal, player, last, theme, running, rewards, save) {
+  const solved = player.progress?.puzzleDay === dayNumber()
   modal(
     'Tanulás és fejlődés',
     `
@@ -29,6 +19,8 @@ export function learningMenu(modal, player, last, theme, running) {
       <div class="ratingCard"><div><span>Saját Élő-pontszám</span><strong>${player.rating}</strong></div>
         <p>${initialRating} pontról indulsz. A pontszámodat a parti eredménye és az ellenfél erőssége alapján számoljuk. Ez játékbeli becslés.</p>
       </div>
+      <button id="learnRewards" class="lesson"><span class="puzzleBadge"><svg class="icon"><use href="./assets/icons.svg?v=2#trophy"></use></svg></span>
+        <span>Jutalmak és fejlődés<small>${player.progress?.stars || 0} csillag · Küldetések és trófeák</small></span><b>›</b></button>
       <button id="daily" class="lesson"><span class="puzzleBadge">${sprite({ type: 'n', color: 'w' })}</span>
         <span>Napi feladvány<small>${solved ? 'Ma már megoldottad' : 'Adj mattot egy lépésben!'}</small></span><b>›</b></button>
       <button id="analyzeLast" class="lesson" ${last ? '' : 'disabled'}>
@@ -37,7 +29,8 @@ export function learningMenu(modal, player, last, theme, running) {
       ${running ? '<p class="note">A folyamatban lévő parti órája közben is jár.</p>' : ''}
     </div>`,
   )
-  $('daily').onclick = () => dailyPuzzle(modal, theme)
+  $('learnRewards').onclick = rewards
+  $('daily').onclick = () => dailyPuzzle(modal, theme, player, save)
   if (last) $('analyzeLast').onclick = () => requestAnalysis(modal, last, theme)
 }
 
@@ -71,9 +64,9 @@ function studyBoard(theme, flipped, interactive) {
   }
 }
 
-function dailyPuzzle(modal, theme, practice = 0) {
-  const state = today()
-  const fen = puzzles[(state.day + puzzles.length - (practice % puzzles.length)) % puzzles.length]
+export function dailyPuzzle(modal, theme, player, save, back, practice = 0) {
+  const day = dayNumber()
+  const fen = puzzles[(day + puzzles.length - (practice % puzzles.length)) % puzzles.length]
   const game = new Chess(fen)
   const side = game.turn()
   const legal = game.moves({ verbose: true })
@@ -94,8 +87,10 @@ function dailyPuzzle(modal, theme, practice = 0) {
         </div>
         <button id="more" class="primary" hidden>Másik feladvány</button>
       </div>
-    </div>`,
+    </div>
+    ${back ? '<button id="backRewards" class="secondary">Vissza a jutalmakhoz</button>' : ''}`,
   )
+  if (back) $('backRewards').onclick = back
   const draw = studyBoard(theme, side === 'b', true)
   let selected,
     done = false
@@ -117,10 +112,9 @@ function dailyPuzzle(modal, theme, practice = 0) {
     $('feedback').classList.add('success')
     $('clue').parentNode.hidden = true
     $('more').hidden = false
-    if (!practice && !reveal) {
-      try {
-        localStorage.setItem(dailyKey, JSON.stringify({ day: state.day, solved: true }))
-      } catch {}
+    if (!practice && !reveal && day === dayNumber() && solveDaily(player, day)) {
+      save()
+      $('feedback').textContent += ' +1 csillag ★'
     }
   }
   $('studyBoard').onclick = (event) => {
@@ -149,7 +143,7 @@ function dailyPuzzle(modal, theme, practice = 0) {
     tell('Ezzel a bábuval próbálkozz – ' + mate.from + ', ' + pieceName[mate.piece] + '.')
   }
   $('reveal').onclick = () => finish(true)
-  $('more').onclick = () => dailyPuzzle(modal, theme, practice + 1)
+  $('more').onclick = () => dailyPuzzle(modal, theme, player, save, back, practice + 1)
   draw(game)
 }
 

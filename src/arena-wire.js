@@ -12,11 +12,12 @@ export function arenaSocket() {
 
 // The two players already exchanged public keys during pairing. Keep the
 // existing encrypted game protocol, including its resync and rematch checks.
-export function arenaWire(ticket, packet, connection, expired) {
+export function arenaWire(ticket, packet, connection, expired, stopSharing) {
   let socket,
     retry,
     closed = false,
     ready = false
+  let lastFrame
   function connect() {
     if (closed || socket || retry) return
     const ws = (socket = arenaSocket())
@@ -25,7 +26,9 @@ export function arenaWire(ticket, packet, connection, expired) {
     ws.onmessage = ({ data }) => {
       if (closed) return
       if (typeof data === 'string') {
-        if (JSON.parse(data).type === 'ready') {
+        const msg = JSON.parse(data)
+        if (msg.type === 'private' || (msg.type === 'ready' && !msg.share)) stopSharing()
+        if (msg.type === 'ready') {
           ready = true
           connection(true)
         }
@@ -45,6 +48,27 @@ export function arenaWire(ticket, packet, connection, expired) {
   }
   return {
     addRelay: connect,
+    hide() {
+      if (ready) socket.send(JSON.stringify({ type: 'private' }))
+    },
+    publish(match, round) {
+      if (!ready || closed) return
+      const board = match.game
+        .board()
+        .flat()
+        .map((piece) => (!piece ? '.' : piece.color === 'w' ? piece.type.toUpperCase() : piece.type))
+        .join('')
+      const frame = JSON.stringify({
+        type: 'position',
+        board,
+        turn: match.game.turn(),
+        result: match.over ? match.winner || 'draw' : null,
+        round,
+      })
+      if (frame === lastFrame) return
+      lastFrame = frame
+      socket.send(frame)
+    },
     async send(payload, key) {
       if (!key || !ready || closed) return
       const data = await seal(key, payload, true)

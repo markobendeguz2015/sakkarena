@@ -215,10 +215,21 @@ test('two devices share one profile, concurrent changes and other accounts stay 
   const other = await post('me', {}, c)
   assert.notEqual(other.id, own.id)
   assert.equal(other.profile.name, '')
-  const change = { id: other.id, version: 0, profile: { ...own.profile, name: 'New', wins: 4 } }
+  const progress = {
+    stars: 4,
+    games: 4,
+    streak: 1,
+    best: 3,
+    playedDay: 123,
+    wonDay: 123,
+    puzzleDay: 123,
+    ratings: [334, 350],
+  }
+  const change = { id: other.id, version: 0, profile: { ...own.profile, name: 'New', wins: 4, progress } }
   assert.equal((await post('profile', change, a)).version, 1)
   assert.equal((await post('profile', change, b)).status, 409)
   assert.equal((await post('me', {}, b)).profile.name, 'New')
+  assert.deepEqual((await post('me', {}, b)).profile.progress, progress)
   assert.deepEqual(await post('me', {}, c), other)
   await post('logout', {}, a)
   assert.equal((await post('me', {}, a)).status, 401)

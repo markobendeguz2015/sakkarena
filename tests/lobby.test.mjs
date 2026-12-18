@@ -195,3 +195,69 @@ test('an abandoned seat expires after the reconnect window', async (t) => {
   const seated = await play((await a.next('match')).ticket)
   assert.equal((await seated.next('close')).code, 4001)
 })
+
+async function audience(t, request, accept) {
+  const { join, play } = await lobby(t)
+  const a = await join('A'),
+    b = await join('B'),
+    viewer = await join('Viewer')
+  a.send({ type: 'challenge', target: b.id, minutes: 3, share: request })
+  const offer = await b.next('offer')
+  assert.equal(offer.share, request)
+  b.send({ type: 'accept', id: offer.id, share: accept })
+  const first = await a.next('match'),
+    second = await b.next('match')
+  for (const seat of [first, second]) assert.equal(seat.share, request && accept)
+  const host = await play((first.host ? first : second).ticket)
+  const guest = await play((first.host ? second : first).ticket)
+  return { host, guest, viewer, names: first.host ? ['A', 'B'] : ['B', 'A'] }
+}
+const frame = { type: 'position', board: 'k' + '.'.repeat(62) + 'K', turn: 'w', round: 1, result: null }
+
+test('an audience requires consent from both players', async (t) => {
+  for (const [request, accept] of [
+    [false, true],
+    [true, false],
+  ]) {
+    const { host, viewer } = await audience(t, request, accept)
+    host.send(frame)
+    const list = await viewer.next('list', (m) => m.users.length === 1)
+    assert.deepEqual(list.games, [])
+  }
+})
+
+test('spectators only receive public positions and either player can end the broadcast', async (t) => {
+  const { host, guest, viewer, names } = await audience(t, true, true)
+  host.send({ ...frame, profile: { name: 'private' }, ticket: 'hidden' })
+  const { games } = await viewer.next('list', (m) => m.games.length === 1)
+  const id = games[0].id
+  assert.deepEqual(games, [{ id, names }])
+  viewer.send({ type: 'watch', id })
+  assert.deepEqual(await viewer.next('position'), { ...frame, id })
+  await viewer.next('list', (m) => m.users.length === 1 && m.users[0].busy)
+  viewer.send({ ...frame, round: 2 })
+  guest.send({ ...frame, round: 3 })
+  host.send({ ...frame, board: 'broken' })
+  host.send({ ...frame, turn: 'b' })
+  assert.deepEqual(await viewer.next('position'), { ...frame, id, turn: 'b' })
+  guest.send({ type: 'private' })
+  assert.equal((await viewer.next('endedWatch')).id, id)
+  await host.next('private')
+  await guest.next('private')
+  host.send(frame)
+  await viewer.next('list', (m) => !m.games.length && !m.users[0].busy)
+  viewer.send({ type: 'watch', id })
+  assert.equal((await viewer.next('endedWatch')).id, id)
+})
+
+test('a disconnect stops the position feed', async (t) => {
+  const { host, guest, viewer } = await audience(t, true, true)
+  host.send(frame)
+  const { games } = await viewer.next('list', (m) => m.games.length > 0)
+  viewer.send({ type: 'watch', id: games[0].id })
+  await viewer.next('position')
+  host.ws.close()
+  await guest.next('private')
+  await viewer.next('endedWatch')
+  await viewer.next('list', (m) => m.games.length === 0 && m.users.length === 1 && !m.users[0].busy)
+})

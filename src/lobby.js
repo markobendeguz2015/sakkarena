@@ -1,3 +1,5 @@
+import { colorName, pieceName } from './game.js'
+import { sprite } from './controls.js'
 import { identity } from './channel.js'
 import { arenaSocket } from './arena-wire.js'
 import { portrait } from './profile-editor.js'
@@ -31,6 +33,8 @@ export function setupLobby({
     offer,
     me,
     users = [],
+    games = [],
+    watching,
     previous,
     autoOpened = false
   let allowed = true,
@@ -48,7 +52,7 @@ export function setupLobby({
     const listed = panel() && !autoOpened
     return {
       visible: allowed,
-      busy: !listed && !offer && (busy() || $('modal').open),
+      busy: !!watching || (!listed && !offer && (busy() || $('modal').open)),
       name: listed ? current.name : '',
       rating: current.rating,
       avatar: avatars.includes(current.avatar) ? current.avatar : 'n',
@@ -65,9 +69,73 @@ export function setupLobby({
     return el
   }
 
+  function leaveWatch(reason = '') {
+    if (!watching) return
+    watching = null
+    send({ type: 'watch', id: null })
+    if (panel()) {
+      $('liveView').hidden = true
+      $('publicPlayers').hidden = false
+      $('onlineNotice').textContent = reason
+      renderList()
+    }
+    sync()
+  }
+  function showPosition(msg) {
+    if (!panel() || watching?.id !== msg.id) return
+    const [white, black] = msg.round % 2 ? watching.names : [...watching.names].reverse()
+    $('watchWhite').textContent = 'Világos · ' + white
+    $('watchBlack').textContent = 'Sötét · ' + black
+    $('watchTurn').textContent = msg.result
+      ? msg.result === 'draw'
+        ? 'Döntetlen'
+        : msg.result === 'w'
+          ? 'Világos nyert'
+          : 'Sötét nyert'
+      : msg.turn === 'w'
+        ? 'Világos következik'
+        : 'Sötét következik'
+    const description = []
+    $('watchBoard').innerHTML = Array.from(msg.board, (ch, i) => {
+      const type = ch.toLowerCase(),
+        color = ch === ch.toUpperCase() ? 'w' : 'b'
+      const piece = ch === '.' ? '' : sprite({ type, color })
+      if (piece)
+        description.push(
+          'abcdefgh'[i % 8] + (8 - Math.floor(i / 8)) + ' ' + colorName[color] + ' ' + pieceName[type],
+        )
+      return '<div class="' + ((i + Math.floor(i / 8)) % 2 ? 'dark' : 'light') + '">' + piece + '</div>'
+    }).join('')
+    $('watchBoard').setAttribute('aria-label', description.join(', '))
+  }
+  function renderGames() {
+    const list = $('liveGames')
+    list.replaceChildren()
+    for (const game of games) {
+      const row = document.createElement('button')
+      row.className = 'watchButton'
+      row.innerHTML = icon('eye') + '<span></span><b>Nézem</b>'
+      row.querySelector('span').textContent = game.names.join(' – ')
+      row.onclick = () => {
+        watching = game
+        $('publicPlayers').hidden = true
+        $('liveView').hidden = false
+        $('onlineNotice').textContent = ''
+        $('watchTurn').textContent = 'Kapcsolódás…'
+        for (const id of ['watchBoard', 'watchWhite', 'watchBlack']) $(id).replaceChildren()
+        $('modal').scrollTop = 0
+        sync()
+        send({ type: 'watch', id: game.id })
+      }
+      list.append(row)
+    }
+    $('liveSection').hidden = games.length === 0
+  }
+
   function renderList() {
     $('onlineCount').textContent = me ? users.length : '–'
-    if (!panel() || offer) return
+    if (!panel() || offer || watching) return
+    renderGames()
     const others = users.filter((p) => p.id !== me?.id).sort((a, b) => a.busy - b.busy)
     const self = users.find((p) => p.id === me?.id)
     $('onlineStatus').textContent = !me ? 'Kapcsolódás…' : self ? self.name + ' · Te' : 'Rejtett mód'
@@ -88,6 +156,7 @@ export function setupLobby({
         send({
           type: 'challenge',
           target: p.id,
+          share: $('allowWatch').checked,
           minutes: Number($('onlineLobby').querySelector('select').value),
         })
       }
@@ -114,11 +183,20 @@ export function setupLobby({
       <div id="publicPlayers">
         <div class="lobbyTop"><strong>Online játékosok <b id="onlineTotal">–</b></strong><span id="onlineStatus"></span></div>
         <label class="switch">Kihívásokat fogadok<input type="checkbox" id="invites" ${allowed ? 'checked' : ''}></label>
+        <div id="liveSection" hidden><h3>Élő játszmák</h3><div id="liveGames"></div></div>
         ${timeSelection()}
+        <label class="switch">Nézőket engedek a partira<input type="checkbox" id="allowWatch"></label>
         <div id="onlineList"></div>
         <p id="onlineEmpty"></p>
         <p class="note" id="onlineDetails"></p>
+        <p class="note watchHelp">Ha mindketten engeditek, mások élőben láthatják a neveteket és az állást a visszavágókon is. A parti alatt az Online játék gombbal leállíthatod a közvetítést.</p>
         <button id="openPrivate" class="secondary">${icon('lock')}Online privát játék</button>
+      </div>
+      <div id="liveView" hidden>
+        <h3>Néző mód</h3><div id="watchBlack"></div>
+        <div id="watchBoard" role="img" aria-label="Élő játszma"></div>
+        <div id="watchWhite"></div><p id="watchTurn" role="status"></p>
+        <button id="leaveWatch" class="secondary">Vissza a listához</button>
       </div>
       <div id="invitation" hidden></div></div>`,
     )
@@ -130,13 +208,20 @@ export function setupLobby({
       sync()
       renderList()
     }
+    $('leaveWatch').onclick = () => leaveWatch()
     $('openPrivate').onclick = privateGame
     renderList()
     sync()
   }
 
   function showOffer(data) {
-    if (!allowed || inGame() || (!panel() && ($('modal').open || busy())) || (!data.incoming && !panel())) {
+    if (
+      watching ||
+      !allowed ||
+      inGame() ||
+      (!panel() && ($('modal').open || busy())) ||
+      (!data.incoming && !panel())
+    ) {
       return send({ type: 'cancel', id: data.id })
     }
     offer = data
@@ -149,6 +234,7 @@ export function setupLobby({
     box.innerHTML = `<h3>${data.incoming ? 'Kihívást kaptál!' : 'Kihívás elküldve'}</h3>
       <div class="inviteMeta">${icon('clock-3')}${time} · Véletlen szín</div>
       <p class="note">${data.incoming ? 'Elfogadod a kihívást?' : 'Várakozás a válaszra…'} <b id="replyTime"></b></p>
+      ${data.share && data.incoming ? '<label class="switch">Nézőket engedek<input type="checkbox" id="acceptWatch"></label><p class="note">Ha bekapcsolod, mások láthatják a neveteket és az állást a visszavágókon is.</p>' : ''}
       ${data.incoming ? '<button class="primary" id="acceptChallenge">Elfogadás</button>' : ''}
       <button class="secondary" id="cancelChallenge">${data.incoming ? 'Elutasítás' : 'Kihívás visszavonása'}</button>`
     box.querySelector('h3').after(row(data.other))
@@ -162,7 +248,11 @@ export function setupLobby({
     for (const button of box.querySelectorAll('button'))
       button.onclick = () => {
         for (const b of box.querySelectorAll('button')) b.disabled = true
-        send({ type: button.id === 'acceptChallenge' ? 'accept' : 'cancel', id: data.id })
+        send({
+          type: button.id === 'acceptChallenge' ? 'accept' : 'cancel',
+          id: data.id,
+          share: $('acceptWatch')?.checked === true,
+        })
       }
     $('modal').scrollTop = 0
   }
@@ -185,6 +275,14 @@ export function setupLobby({
     socket?.close()
     socket = me = previous = null
     users = []
+    games = []
+    if (watching) {
+      watching = null
+      if (panel()) {
+        $('liveView').hidden = true
+        $('publicPlayers').hidden = false
+      }
+    }
     if (offer) resetOffer('')
     renderList()
   }
@@ -223,8 +321,11 @@ export function setupLobby({
       }
       if (msg.type === 'list') {
         users = msg.users
+        games = msg.games || []
         renderList()
       }
+      if (msg.type === 'position') showPosition(msg)
+      if (msg.type === 'endedWatch' && watching?.id === msg.id) leaveWatch('A közvetítés véget ért.')
       if (msg.type === 'offer') showOffer(msg)
       if (msg.type === 'ended') resetOffer(ended[msg.reason])
       if (msg.type === 'match' && panel() && offer && !inGame()) {
@@ -232,6 +333,7 @@ export function setupLobby({
           ...keys,
           host: msg.host,
           ticket: msg.ticket,
+          share: msg.share === true,
           peer: msg.peer,
           name: msg.name,
           opponent: msg.opponent,
@@ -257,6 +359,7 @@ export function setupLobby({
     }
     if (!socket && !retry) return connect()
     if (!me) return
+    if (watching && !panel()) return leaveWatch()
     if (offer && !panel()) {
       send({ type: 'cancel', id: offer.id })
       resetOffer('')

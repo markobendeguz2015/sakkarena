@@ -1,6 +1,6 @@
 import { profiles, score, engineRatings } from './profile.js'
 import { restoreAccount, scoped, signedInPlayer, syncPlayer, setupAccount } from './account.js'
-import { cancelAnalysis, learningMenu, requestAnalysis } from './learning.js'
+import { cancelAnalysis, dailyPuzzle, learningMenu, requestAnalysis } from './learning.js'
 import { editProfile, portrait } from './profile-editor.js'
 import { activeSet, atlas, boardSets } from './piece-sets.js'
 import { collectionButton, unlockNotice } from './collection.js'
@@ -8,8 +8,10 @@ import { createBoard } from './board.js'
 import { Engine, levels } from './engine.js'
 import { Match, defaults, colorName, pieceName, other, timeControls } from './game.js'
 import { input, flatBoard, sprite } from './controls.js'
-import { unlock, playSound } from './sound.js'
-import { themes } from './themes.js'
+import { unlock, playSound, voices } from './sound.js'
+import { latestResult } from './progress.js'
+import { rewardsPanel, matchReward, mateCelebration } from './rewards.js'
+import { themes, unlockedBoard, defaultTheme } from './themes.js'
 import { backgroundPicker } from './backgrounds.js'
 import { OnlineGame } from './online.js'
 import { setupLobby } from './lobby.js'
@@ -18,7 +20,7 @@ import { generateCode, parseCode, displayCode } from './room.js'
 
 const $ = (id) => document.getElementById(id)
 const icon = (name) =>
-  '<svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#' + name + '"></use></svg>'
+  '<svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#' + name + '"></use></svg>'
 for (const el of document.querySelectorAll('[data-icon]')) {
   el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon))
   if (el.ariaLabel) el.title = el.ariaLabel
@@ -117,7 +119,12 @@ function notify(text) {
   toastTimer = setTimeout(() => ($('toast').hidden = true), 2900)
 }
 const currentSets = () => boardSets(players, match.options, online?.remoteProfile)
+function boardStars() {
+  const local = match.options.mode === 'local' ? players.local.progress?.stars : 0
+  return Math.max(players.player.progress?.stars || 0, local || 0)
+}
 function draw(move) {
+  if (!unlockedBoard(match.options.theme, boardStars())) match.options.theme = defaultTheme
   const position = match.position
   const pieces = position.board().flat().filter(Boolean)
   const check = position.inCheck()
@@ -189,7 +196,7 @@ function timeExpired() {
 }
 function afterMove(played) {
   const winner = match.over ? updateScores() : null
-  if (match.options.sound) playSound(played)
+  if (match.options.sound) playSound(played, match.options.voice)
   save()
   render(played)
   if (match.over) result(winner)
@@ -235,7 +242,9 @@ function status() {
     (match.position.inCheck() ? ' warning' : '')
   $('hint').disabled = !!online || !canPlay() || suggesting
   $('hint').hidden = $('undo').hidden = !!online
-  $('undo').disabled = !match.canUndo || match.review !== null
+  const latest = latestResult(players.player, match.rewardUndo?.player)
+  $('undo').disabled = !match.canUndo || match.review !== null || !latest
+  $('undo').title = latest ? '' : 'Azóta újabb partit fejeztél be.'
 }
 function setupCollection(second = false) {
   const who = second ? players.local : players.player
@@ -264,6 +273,19 @@ function showProfile(second = false) {
     !!signedInPlayer(),
   )
   setupCollection(second)
+  $('profileRewards').onclick = () => {
+    // Restore the same form so even unsaved names and photos survive a visit.
+    const form = $('profileEditor')
+    const title = $('modalHeading').textContent
+    const scroll = $('modal').scrollTop
+    showRewards(second, () => {
+      $('modalHeading').textContent = title
+      $('modalContent').replaceChildren(form)
+      $('profileStars').textContent = who.progress?.stars || 0
+      $('profileRewards').focus({ preventScroll: true })
+      $('modal').scrollTop = scroll
+    })
+  }
 }
 $('player').querySelector('.avatar').onclick = () => showProfile()
 $('opponent').querySelector('.avatar').onclick = () => {
@@ -381,7 +403,13 @@ function render(move) {
     : icon('plus') + 'Új játék'
   if (online) {
     $('room').firstElementChild.textContent = publicGame ? 'Online játék' : 'Szobakód'
-    $('code').textContent = publicGame ? (online.ready ? 'Élő' : '…') : displayCode(online.seat.code)
+    $('code').textContent = publicGame
+      ? online.ready
+        ? online.seat.share
+          ? 'Nézhető'
+          : 'Élő'
+        : '…'
+      : displayCode(online.seat.code)
   }
   $('levelName').textContent = levels[level].name
   $('level').querySelector('.bars').outerHTML = bars(level)
@@ -568,7 +596,7 @@ $('sound').onclick = () => {
   match.options.sound = !match.options.sound
   if (match.options.sound) {
     unlock()
-    playSound()
+    playSound(null, match.options.voice)
   }
   save()
   render()
@@ -593,6 +621,42 @@ setupAccount({
   inRoom: () => !!online,
   edit: () => showProfile(),
 })
+function showRewards(second = false, back) {
+  const who = second ? players.local : players.player
+  rewardsPanel({
+    player: who,
+    icon,
+    modal,
+    theme: match.options.theme,
+    second,
+    puzzle: () =>
+      dailyPuzzle(
+        modal,
+        match.options.theme,
+        who,
+        () => saveProfiles(!second),
+        () => showRewards(second, back),
+      ),
+    apply(id) {
+      if (!unlockedBoard(id, who.progress?.stars || 0)) return
+      match.options.theme = id
+      draw()
+      save()
+      if (back) return back()
+      $('modal').close()
+      notify(themes[id].name + ' tábla kiválasztva.')
+    },
+  })
+  if (back) {
+    const button = document.createElement('button')
+    button.className = 'secondary'
+    button.id = 'backProfile'
+    button.textContent = 'Vissza a profilhoz'
+    button.onclick = back
+    $('rewardHub').append(button)
+  }
+}
+$('rewards').onclick = () => showRewards()
 $('learn').onclick = () =>
   learningMenu(
     modal,
@@ -600,6 +664,8 @@ $('learn').onclick = () =>
     lastFinished(),
     match.options.theme,
     !!match.history.length && !!match.limit && !match.over && (!online || online.ready),
+    () => showRewards(),
+    () => saveProfiles(),
   )
 $('modal').onclick = (e) => {
   if (e.target !== $('modal')) return
@@ -717,9 +783,11 @@ function result(winner) {
   modal(
     title,
     `
+    ${match.game.isCheckmate() && !match.timeout && match.options.mateEffect && !reducedMotion.matches ? mateCelebration(icon) : ''}
     <p>${match.result().replace('Matt! ', '')}</p>
     <div id="standings"></div>
     ${unlockNotice(winner)}
+    ${matchReward(match, icon)}
     <button id="analyze" class="secondary">${icon('book')}Elemzés kérése</button>
     <p class="note" role="status" id="offerStatus"></p>
     <button class="primary" id="rematch">Visszavágó</button>
@@ -845,6 +913,13 @@ function connectRoom(game, seat) {
   match = game
   const room = new OnlineGame(match, seat, (move, event) => {
     if (room !== online) return
+    if (event === 'private') {
+      save()
+      render()
+      $('hideStream')?.remove()
+      notify('A parti már nem nézhető.')
+      return
+    }
     if (event === 'profile') {
       renderPlayers()
       return draw()
@@ -903,8 +978,10 @@ function showRoom() {
     modal(
       'Online játék',
       `<div id="roomInfo"><p role="status">${roomStatus[status]}</p></div>
+      ${seat.share && !stopped ? '<button class="secondary" id="hideStream">Nézők kikapcsolása</button>' : ''}
       <button class="secondary" id="cancelRoom">${stopped ? 'Vissza a játékhoz' : 'Kilépés a partiból'}</button>`,
     )
+    if ($('hideStream')) $('hideStream').onclick = () => online.channel?.hide()
     $('cancelRoom').onclick = confirmLeave
     return
   }
@@ -1051,14 +1128,19 @@ function newGame() {
 }
 $('new').onclick = () => (online ? confirmLeave() : newGame())
 $('settings').onclick = () => {
-  const options = { labels: 'Mezők jelölése', highlights: 'Lehetséges lépések', animate: 'Lépésanimációk' }
+  const options = {
+    labels: 'Mezők jelölése',
+    highlights: 'Lehetséges lépések',
+    animate: 'Lépésanimációk',
+    mateEffect: 'Mattanimáció',
+  }
   const swatches = Object.entries(themes)
     .map(
       ([id, theme]) => `
     <label>
       <input type="radio" name="theme" value="${id}" ${match.options.theme === id ? 'checked' : ''}
-        style="--light:${theme.light}; --dark:${theme.dark}">
-      ${theme.name}${icon('check')}
+        style="--light:${theme.light}; --dark:${theme.dark}" ${unlockedBoard(id, boardStars()) ? '' : 'disabled'}>
+      <span>${theme.name}${theme.stars ? '<small>' + theme.stars + ' ★</small>' : ''}</span>${icon('check')}
     </label>`,
     )
     .join('')
@@ -1069,6 +1151,22 @@ $('settings').onclick = () => {
       '<fieldset id="boardThemes"><legend>Tábla színe</legend>' +
       swatches +
       '</fieldset>' +
+      '<div class="soundPicker"><label>Lépéshang<select id="voice">' +
+      Object.entries(voices)
+        .map(
+          ([v, label]) =>
+            '<option value="' +
+            v +
+            '" ' +
+            (match.options.voice === v ? 'selected' : '') +
+            '>' +
+            label +
+            '</option>',
+        )
+        .join('') +
+      '</select></label><button type="button" class="secondary" id="sampleSound" aria-label="Hang kipróbálása">' +
+      icon('volume-2') +
+      'Próba</button></div>' +
       Object.entries(options)
         .map(
           ([key, label]) =>
@@ -1093,7 +1191,17 @@ $('settings').onclick = () => {
   backgroundPicker($('backgrounds'), icon('check'), notify)
   setupCollection()
   $('myProfile').onclick = () => showProfile()
+  $('sampleSound').onclick = () => {
+    unlock()
+    playSound(null, match.options.voice)
+  }
+  $('voice').onchange = () => {
+    match.options.voice = $('voice').value
+    if (match.options.sound) $('sampleSound').click()
+    save()
+  }
   $('boardThemes').onchange = (event) => {
+    if (!unlockedBoard(event.target.value, boardStars())) return
     match.options.theme = event.target.value
     draw()
     save()
@@ -1135,9 +1243,11 @@ $('help').onclick = () =>
   modal(
     'Hogyan játssz?',
     '<p>A <b>Tanulás</b> menüben naponta új mattfeladvány vár. Az <b>Elemzés kérése</b> gombbal nézheted át az utolsó befejezett partit. A <b>Javaslat</b> megmutatja a Stockfish lépését. Az Élő-pontszám játékbeli becslés.</p>' +
+      '<p>A <b>serleg</b> alatt találod a napi küldetéseket, a trófeáidat és az Élő-grafikont. Csillagokkal új táblákat oldhatsz fel. A Beállításokban lépéshangot választhatsz, és kikapcsolhatod a mattanimációt.</p>' +
       '<p>A <b>profilképedre</b> koppintva nevet, képet és bábukészletet választhatsz. Fa bábukkal indulsz, 10 győzelem után bronzot kapsz. A bábukészleteknél a többi jutalmat is láthatod. Egy eszközön a második játékosnak is külön profilja van.</p>' +
       '<p>A <b>Visszavágó</b> új partit indít fordított színekkel és ugyanannyi kezdőidővel. Online a másik játékosnak is el kell fogadnia a kérést.</p>' +
       '<p>Az <b>Online játékosok</b> listáján válassz időt, majd hívd ki a másik játékost. A lista megnyitásáig vendégnéven látszol. A kihívásokat a listában kapcsolhatod ki.</p>' +
+      '<p>Az <b>Élő játszmák</b> listában csak akkor látszik a parti, ha mindketten engeditek a nézőket. Az <b>Online játék</b> gombbal bármelyikőtök kikapcsolhatja a közvetítést.</p>' +
       '<p>Az <b>Online privát játék</b> gombbal hozz létre egy szobát. A másik játékos a saját eszközén ugyanitt írhatja be a szobakódot. Online játszmában nincs tipp vagy visszavonás.</p>' +
       '<p>Válassz ki egy bábut, majd a célmezőt, vagy húzd oda a figurát. Billentyűzettel a nyilakat és az Entert használd.</p>' +
       '<p>Telefonon a tábla alatti <b>négy sarok</b> ikonra koppintva nagyíthatod ki a játékteret. Ugyanott tudsz visszaváltani. Fekvő helyzetben az órák és a gombok a tábla mellé kerülnek.</p>' +

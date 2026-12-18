@@ -16,6 +16,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 24576, perMessageDeflate: false })
   const players = new Map()
   const tickets = new Map()
+  const streams = new Map()
   let listing
   function broadcast() {
     if (listing) return
@@ -23,9 +24,10 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       listing = null
       const users = []
       for (const p of players.values()) {
-        if (p.visible) users.push({ ...p.info, busy: p.busy || !!p.offer })
+        if (p.visible) users.push({ ...p.info, busy: p.busy || !!p.offer || !!p.watching })
       }
-      const message = JSON.stringify({ type: 'list', users })
+      const games = Array.from(streams.values(), (s) => ({ id: s.id, names: s.names }))
+      const message = JSON.stringify({ type: 'list', users, games })
       for (const p of players.values()) send(p.ws, message)
     }, 60)
   }
@@ -61,6 +63,8 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       !to ||
       to === from ||
       to.busy ||
+      to.watching ||
+      from.watching ||
       to.offer ||
       !to.visible ||
       !from.visible ||
@@ -71,31 +75,104 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       return tell(from.ws, { type: 'ended', reason: 'unavailable' })
     }
     from.cooldown = Date.now() + 2000
-    const offer = { id: token(), from, to, minutes: msg.minutes }
+    const offer = { id: token(), from, to, share: msg.share === true, minutes: msg.minutes }
     from.offer = to.offer = offer
     offer.timer = setTimeout(() => cancel(offer, 'expired'), offerMs)
-    const common = { type: 'offer', id: offer.id, minutes: offer.minutes, duration: offerMs }
+    const common = {
+      type: 'offer',
+      id: offer.id,
+      share: offer.share,
+      minutes: offer.minutes,
+      duration: offerMs,
+    }
     tell(from.ws, { ...common, incoming: false, other: to.info })
     tell(to.ws, { ...common, incoming: true, other: from.info })
     broadcast()
   }
 
+  // Spectators subscribe to a separate read-only position feed. Never send
+  // a room credential, player profile or encrypted game packet to this feed.
+  function stopStream(seat) {
+    const stream = seat.stream
+    if (!stream) return
+    streams.delete(stream.id)
+    for (const s of [seat, seat.peer]) {
+      s.stream = null
+      if (s.ws) tell(s.ws, { type: 'private' })
+    }
+    for (const p of players.values()) {
+      if (p.watching !== stream) continue
+      p.watching = null
+      tell(p.ws, { type: 'endedWatch', id: stream.id })
+    }
+    broadcast()
+  }
+  function watch(player, id) {
+    if (id !== null && typeof id !== 'string') return
+    const stream = streams.get(id)
+    if (player.offer || !stream) {
+      if (id) tell(player.ws, { type: 'endedWatch', id })
+      else player.watching = null
+    } else {
+      player.watching = stream
+      tell(player.ws, stream.frame)
+    }
+    broadcast()
+  }
+  function publish(seat, data) {
+    const stream = seat.stream
+    if (!stream || data.length > 512) return
+    let msg
+    try {
+      msg = JSON.parse(data)
+    } catch {
+      return
+    }
+    if (msg?.type === 'private') return stopStream(seat)
+    if (!seat.host || !seat.peer.ws || msg?.type !== 'position') return
+    const { board, turn, result, round } = msg
+    if (
+      typeof board !== 'string' ||
+      !/^[prnbqkPRNBQK.]{64}$/.test(board) ||
+      !['w', 'b'].includes(turn) ||
+      !['w', 'b', 'draw', null].includes(result) ||
+      !Number.isSafeInteger(round) ||
+      round < 1
+    )
+      return
+    const first = !stream.frame
+    stream.frame = { type: 'position', id: stream.id, board, turn, round, result }
+    if (first) {
+      streams.set(stream.id, stream)
+      broadcast()
+    }
+    for (const p of players.values()) if (p.watching === stream) tell(p.ws, stream.frame)
+  }
+
   // Issue two different, unlisted seat credentials. A relay can only forward
   // encrypted packets to its paired seat and never receives either private key.
-  function pair(offer) {
+  function pair(offer, allowWatch) {
     clearTimeout(offer.timer)
     const people = [offer.from, offer.to]
     if (randomInt(2)) people.reverse()
     const seats = [{ ticket: token() }, { ticket: token() }]
+    if (offer.share && allowWatch === true) {
+      seats[0].stream = seats[1].stream = {
+        id: randomBytes(12).toString('hex'),
+        names: people.map((p) => p.info.name),
+      }
+    }
     for (const [i, p] of people.entries()) {
       players.delete(p.id)
       p.offer = null
       const seat = seats[i]
+      seat.host = i === 0
       seat.peer = seats[1 - i]
       tickets.set(seat.ticket, seat)
       seat.timer = setTimeout(() => expire(seat), reconnectMs).unref()
       tell(p.ws, {
         type: 'match',
+        share: !!seat.stream,
         ticket: seat.ticket,
         host: i === 0,
         peer: people[1 - i].key,
@@ -109,6 +186,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
   }
 
   function expire(seat) {
+    stopStream(seat)
     for (const s of [seat, seat.peer]) {
       clearTimeout(s.timer)
       tickets.delete(s.ticket)
@@ -135,6 +213,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       }
       if (seat?.ws === ws && tickets.has(seat.ticket)) {
         seat.ws = null
+        stopStream(seat)
         if (code === 4002) expire(seat)
         else seat.timer = setTimeout(() => expire(seat), reconnectMs).unref()
       }
@@ -145,6 +224,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       last = now
       if (allowance < 0) return ws.close(1008)
       if (seat) {
+        if (seat.ws === ws && !binary) return publish(seat, data)
         if (seat.ws === ws && binary && data.length >= 29 && data[0] === 1 && seat.peer.ws)
           send(seat.peer.ws, data)
         return
@@ -160,7 +240,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
             clearTimeout(seat.timer)
             seat.ws?.close(4001)
             seat.ws = ws
-            return tell(ws, { type: 'ready' })
+            return tell(ws, { type: 'ready', share: !!seat.stream })
           }
           if (
             msg.type !== 'join' ||
@@ -178,12 +258,13 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
           return presence(player, msg)
         }
         if (!players.has(player.id)) return
+        if (msg.type === 'watch') return watch(player, msg.id)
         if (msg.type === 'presence') return presence(player, msg)
         if (msg.type === 'challenge') return challenge(player, msg)
         const offer = player.offer
         if (!offer || offer.id !== msg.id) return
         if (msg.type === 'cancel') cancel(offer, offer.from === player ? 'cancelled' : 'declined')
-        if (msg.type === 'accept' && offer.to === player) pair(offer)
+        if (msg.type === 'accept' && offer.to === player) pair(offer, msg.share)
       } catch {
         ws.close(1008)
       }
