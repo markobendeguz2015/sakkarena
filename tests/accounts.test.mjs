@@ -141,6 +141,79 @@ test('missing email credentials leave the game playable and fail closed', async 
   assert.equal(wasm.headers.get('content-type'), 'application/wasm')
 })
 
+test('email sign-in is disabled until a sender and a provider key are set', () => {
+  for (const config of [
+    {},
+    { MAIL_FROM: 'sender@example.org' },
+    { BREVO_API_KEY: 'test-key' },
+    { MAIL_FROM: 'sender@example.org', BREVO_API_KEY: '  ' },
+    { MAIL_FROM: 'invalid', BREVO_API_KEY: 'test-key' },
+    { MAIL_FROM: 'sender@example.org\r\nBcc: other@example.org', BREVO_API_KEY: 'test-key' },
+  ]) {
+    assert.equal(makeDelivery(config), null)
+  }
+})
+
+test('Brevo delivers a usable one-time code with a single verified sender', async (t) => {
+  const mail = []
+  const deliver = makeDelivery(
+    { MAIL_FROM: 'sender@example.net', BREVO_API_KEY: 'test-brevo' },
+    async (url, settings) => {
+      mail.push({ url, settings })
+      return Response.json({ messageId: '<message@example.net>' }, { status: 201 })
+    },
+  )
+  const { post } = await setup(t, { deliver })
+  assert.equal((await post('status')).emailEnabled, true)
+  const request = await post('code', { email: address })
+  assert.equal(request.status, 200)
+  assert.equal(mail.length, 1)
+  const [{ url, settings }] = mail
+  assert.equal(url, 'https://api.brevo.com/v3/smtp/email')
+  assert.equal(settings.method, 'POST')
+  assert.equal(settings.redirect, 'error')
+  assert.equal(settings.headers['api-key'], 'test-brevo')
+  assert.equal(settings.headers.Authorization, undefined)
+  assert.ok(!settings.body.includes('test-brevo'))
+  const body = JSON.parse(settings.body)
+  assert.deepEqual(body.sender, { name: 'SakkArena', email: 'sender@example.net' })
+  assert.deepEqual(
+    body.to.map((recipient) => recipient.email),
+    [address],
+  )
+  const code = body.textContent.match(/\b\d{6}\b/)[0]
+  assert.ok(body.htmlContent.includes(code))
+  assert.ok(!body.subject.includes(code))
+  const proof = { challenge: request.challenge, code }
+  assert.equal((await post('verify', proof)).status, 200)
+  assert.equal((await post('verify', proof)).status, 401)
+})
+
+test('Brevo failures do not leak credentials or trigger a second provider', async (t) => {
+  const attempts = []
+  const deliver = makeDelivery(
+    { MAIL_FROM: 'sender@example.org', BREVO_API_KEY: 'test-brevo', RESEND_API_KEY: 'test-resend' },
+    async (url, settings) => {
+      attempts.push({ url, settings })
+      return Response.json({ message: 'provider error' }, { status: 403 })
+    },
+  )
+  const { post } = await setup(t, { deliver })
+  assert.deepEqual(await post('code', { email: address }), { status: 502 })
+  assert.deepEqual(
+    attempts.map((req) => req.url),
+    ['https://api.brevo.com/v3/smtp/email'],
+  )
+  assert.ok(!JSON.stringify(attempts).includes('test-resend'))
+})
+
+test('Resend remains available with a verified domain and no Brevo key', async () => {
+  const deliver = makeDelivery({ MAIL_FROM: 'sender@example.org', RESEND_API_KEY: 'test-key' }, async () =>
+    Response.json({ id: 'message' }),
+  )
+  await deliver(address, '012345')
+})
+
 test('transactional mail is sent over HTTPS and delivery errors never expose provider details', async (t) => {
   let request
   const deliver = await makeDelivery(

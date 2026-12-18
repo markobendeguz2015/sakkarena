@@ -26,7 +26,7 @@ const server = createAccounts({
   railway,
   origins,
   serveGame,
-  deliver: env.MAIL_FROM && env.RESEND_API_KEY ? makeDelivery(env) : null,
+  deliver: makeDelivery(env),
 })
 server.listen(Number(env.PORT || 3010), railway ? '0.0.0.0' : '127.0.0.1')
 process.on('SIGTERM', () => server.close())

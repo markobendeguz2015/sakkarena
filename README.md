@@ -25,7 +25,7 @@ Ha a kiszolgálón beállították a levélküldést, a **Bejelentkezés** gombb
 
 Az első sikeres belépéskor létrejön a fiókod. Külön bejelölheted, hogy a játék átmásolja a vendégprofilodat az új fiókba. A nevedet, profilképedet, győzelmeidet, vereségeidet és Élő-pontszámodat másik eszközön is eléred, ha ugyanazzal a címmel lépsz be. A megkezdett parti és a beállítások az eszközön maradnak. A **Fiókom → Kijelentkezés** után visszakapod a vendégprofilodat. A belépés a böngészőlapon legfeljebb 7 napig érvényes.
 
-A kódot a Resend kézbesíti. A játék adatbázisa az e-mail-címről kulccsal képzett lenyomatot tárol. Az ellenfeled nem kapja meg az e-mail-címedet.
+A belépési kódot a kiszolgáló beállításától függően a Brevo vagy a Resend kézbesíti. A játék adatbázisa az e-mail-címről kulccsal képzett lenyomatot tárol. Az ellenfeled nem kapja meg az e-mail-címedet.
 
 ## Visszavágó
 
@@ -64,10 +64,20 @@ A gyökérben lévő Dockerfile a játékot és a fiókszervert együtt indítja
 | --- | --- |
 | `ACCOUNT_SECRET` | Legalább 32 véletlen bájtból képzett titok, például az `openssl rand -hex 32` kimenete. Őrizd meg, mert megváltoztatása után a meglévő fiókok nem érhetők el a címükkel. |
 | `GAME_ORIGINS` | Az engedélyezett webhelyek pontos címei, útvonal és záró perjel nélkül, vesszővel elválasztva. |
-| `RESEND_API_KEY` | A Resend levélküldési jogosultságú titkos kulcsa. |
-| `MAIL_FROM` | Feladói cím a [Resendben igazolt saját domainen](https://resend.com/docs/dashboard/domains/introduction). |
+| `MAIL_FROM` | A levélküldőnél igazolt feladói e-mail-cím, név és idézőjelek nélkül. |
+| `BREVO_API_KEY` | Brevo API-kulcs tranzakciós e-mailek küldéséhez. Egyetlen igazolt feladói címmel is használható. |
+| `RESEND_API_KEY` | A Brevo helyett választható Resend kulcsa. A játékosoknak küldött levelekhez [igazolt saját domain](https://resend.com/docs/dashboard/domains/introduction) szükséges. |
 
-A [Railway Hobby csomagon](https://docs.railway.com/networking/outbound-networking#email-delivery) a szerver HTTPS-en küld levelet. A két levélküldési változó nélkül a vendégjáték működik, a belépés szünetel. A titkokat csak a szerveren állítsd be. A változások alkalmazásához indíts új telepítést.
+A [Railway Hobby csomagon](https://docs.railway.com/networking/outbound-networking#email-delivery) a szerver HTTPS-en küld levelet. A feladó mellett egy szolgáltató kulcsát add meg. Ha mindkét kulcs jelen van, a szerver csak a Brevót használja. Ha nincs feladó vagy kulcs, a játék vendégként működik.
+
+#### Brevo beállítása saját domain nélkül
+
+1. Hozz létre egy [Brevo-fiókot](https://app.brevo.com/account/register). A [Senders oldalon](https://app.brevo.com/senders) válaszd ki a játékhoz használt címet, majd igazold a levélben kapott kóddal. A címet a játékosok láthatják.
+2. A [Brevo API-kulcsoknál](https://app.brevo.com/settings/keys/api) készíts külön kulcsot a SakkArena számára. Válaszd a **Restricted** hozzáférést, és csak a **Transactional email** részben adj **All** engedélyt. Az SMTP-kulcs erre a célra nem használható.
+3. A Railwayen nyisd meg a **sakkarena → Variables** lapot. A `MAIL_FROM` értéke az igazolt cím, a `BREVO_API_KEY` értéke a titkos kulcs legyen. Alkalmazd a módosításokat a **Deploy** gombbal. A kulcsot csak a szerveren tárold.
+4. A sikeres telepítés után nyisd meg a játékot, és a **Bejelentkezés** gombbal kérj kódot a saját címedre. Az `/health` válaszában az `emailEnabled` mező a beállítások meglétét jelzi. A kézbesítést a beérkezett levél igazolja.
+
+Igazolt saját domain hiányában a [Brevo átmenetileg lecserélheti a feladói címet](https://help.brevo.com/hc/en-us/articles/14925263522578). Ha a kód nem érkezik meg, ellenőrizd a levélszemét mappát és a Brevo tranzakciós naplóját. A belépési kódok védelméhez az [e-mail-előnézetek tárolását](https://help.brevo.com/hc/en-us/articles/4415743225746) tartsd kikapcsolva.
 
 Helyi fejlesztéshez a `DATA_DIR` változóban adj meg egy létező könyvtárat a repón kívül, a `GAME_ORIGINS` értéke legyen `http://127.0.0.1:3010`. Állíts be külön fejlesztői `ACCOUNT_SECRET` értéket, majd futtasd a `node _server/start.mjs` parancsot. A bejelentkezési tesztek szimulált levélküldést használnak.
 
