@@ -2193,3 +2193,295 @@ dialog:has(.study) {
     font-size: 18px;
   }
 }
+
+/* Live opponents and private rooms */
+.playNav {
+  margin-left: auto;
+  margin-right: 12px;
+}
+#playersOnline {
+  width: auto;
+  padding-inline: 15px 11px;
+  color: #a0f1cd;
+  border-color: #84e6bb77;
+  font-size: 14px;
+}
+.playNav button {
+  white-space: nowrap;
+}
+#playersOnline.joined {
+  background: #234742;
+}
+#onlineCount,
+#onlineTotal {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  padding: 1px 6px;
+  height: 24px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  background: #91e6c61f;
+  color: #a0f1cd;
+}
+#playersOnline.joined #onlineCount {
+  display: none;
+}
+@media (min-width: 861px) and (max-width: 1220px) {
+  nav {
+    gap: 7px;
+  }
+  .playNav {
+    margin-right: 7px;
+  }
+  #playersOnline,
+  #online,
+  #learn {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  #account {
+    width: 44px;
+    padding: 0;
+  }
+  #account span {
+    display: none;
+  }
+}
+@media (min-width: 861px) and (max-width: 1040px) {
+  #learn {
+    width: 44px;
+    padding: 0;
+  }
+  #learn span {
+    display: none;
+  }
+  header {
+    width: 96%;
+  }
+}
+@media (max-width: 860px) and (min-height: 511px), (max-width: 629px) {
+  :root {
+    --head: 124px;
+  }
+  header {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 1fr 54px;
+  }
+  header nav:last-child {
+    justify-self: end;
+  }
+  .playNav {
+    grid-column: 1/-1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-self: start;
+    gap: 8px;
+    margin: 0;
+  }
+  .playNav #online,
+  #playersOnline {
+    width: 100%;
+    padding: 0 6px;
+    height: 40px;
+    font-size: clamp(12px, 3.4vw, 14px);
+    gap: 6px;
+  }
+  .playNav #online span {
+    display: inline;
+  }
+  #onlineCount {
+    min-width: 20px;
+    height: 20px;
+    font-size: 12px;
+    padding: 0 5px;
+  }
+}
+@media (max-width: 440px) {
+  :root {
+    --head: 110px;
+  }
+  header {
+    grid-template-rows: 1fr 50px;
+  }
+  .playNav {
+    gap: 5px;
+  }
+  .playNav #online,
+  #playersOnline {
+    height: 37px;
+    gap: 4px;
+    padding-inline: 3px;
+  }
+  .playNav .icon {
+    height: 16px;
+    width: 16px;
+  }
+}
+@media (max-width: 370px) {
+  #playersOnline .icon,
+  #online .icon {
+    display: none;
+  }
+}
+@media (min-width: 630px) and (max-height: 510px) and (max-width: 860px) {
+  .playNav {
+    margin-right: 8px;
+  }
+  #playersOnline {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  #playersOnline span,
+  #learn span {
+    display: none;
+  }
+  #learn {
+    width: 38px;
+    padding-inline: 0;
+  }
+}
+dialog:has(#onlineLobby) {
+  width: min(460px, 94vw);
+}
+.lobbyTop,
+.onlinePlayer,
+.inviteMeta,
+#onlineStatus {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lobbyTop {
+  justify-content: space-between;
+  font-size: 15px;
+  flex-wrap: wrap;
+}
+.lobbyTop strong {
+  white-space: nowrap;
+}
+#onlineStatus {
+  color: var(--muted);
+  font-size: 13px;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+#onlineStatus.available:before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #91e6c6;
+  box-shadow: 0 0 9px #91e6c680;
+}
+#onlineLobby .switch {
+  margin: 16px 0;
+  font-size: 14px;
+}
+#onlineList {
+  max-height: 34svh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.onlinePlayer {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-top: 7px;
+  background: linear-gradient(110deg, #ece1ff0d, #fff1);
+}
+.onlinePlayer .portrait {
+  width: 42px;
+  flex: none;
+}
+.onlinePlayer div {
+  flex: 1;
+  min-width: 0;
+}
+.onlinePlayer strong,
+.onlinePlayer small {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.onlinePlayer small {
+  color: var(--muted);
+  margin-top: 3px;
+}
+.challenge {
+  color: #312039;
+  background: linear-gradient(110deg, #ffe1a0, #f6bd73);
+  height: 38px;
+  padding: 0 15px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.challenge:hover:enabled {
+  filter: brightness(1.09);
+}
+.challenge:disabled {
+  background: #fff1;
+  color: #e5ddf3;
+  opacity: 0.8;
+}
+#onlineEmpty {
+  font-size: 14px;
+  text-align: center;
+  padding: 22px;
+  border: 1px dashed var(--edge);
+  border-radius: 14px;
+  background: #1a122c44;
+}
+#onlineNotice:not(:empty) {
+  margin: 0 0 16px;
+  color: var(--gold);
+  font-size: 14px;
+}
+#openPrivate {
+  margin-top: 6px;
+}
+#invitation .onlinePlayer {
+  margin-block: 18px;
+}
+#invitation .secondary {
+  margin-top: 10px;
+}
+#invitation .primary {
+  margin-top: 4px;
+}
+.inviteMeta {
+  font-size: 14px;
+}
+#replyTime {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 440px) {
+  dialog:has(#onlineLobby),
+  dialog:has(#createRoom) {
+    padding: 23px 18px;
+  }
+  dialog:has(#onlineLobby) #close,
+  dialog:has(#createRoom) #close {
+    top: 18px;
+    right: 12px;
+  }
+  dialog:has(#createRoom) h2 {
+    font-size: clamp(19px, 5.6vw, 24px);
+  }
+  .onlinePlayer {
+    gap: 8px;
+    padding: 10px;
+  }
+  .onlinePlayer .portrait {
+    width: 35px;
+  }
+  .challenge {
+    font-size: 13px;
+    padding: 0 11px;
+  }
+}

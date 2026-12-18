@@ -10,6 +10,7 @@ import { unlock, playSound } from './sound.js'
 import { themes } from './themes.js'
 import { backgroundPicker } from './backgrounds.js'
 import { OnlineGame } from './online.js'
+import { setupLobby } from './lobby.js'
 import { identity } from './channel.js'
 import { generateCode, parseCode, displayCode } from './room.js'
 
@@ -26,6 +27,7 @@ const roomKey = scoped('sakkarena.online.v1')
 const profileKey = scoped('sakkarena.profiles.v1')
 const finishedKey = scoped('sakkarena.finished.v1')
 let online = null
+let lobby
 let players
 try {
   players = profiles(JSON.parse(localStorage.getItem(profileKey)))
@@ -348,9 +350,17 @@ function render(move) {
   $('level').parentNode.hidden = local || !!online
   $('room').hidden = !online
   rematchControls()
-  $('online').classList.toggle('joined', !!online)
-  $('new').innerHTML = online ? icon('chevron-left') + 'Kilépés a szobából' : icon('plus') + 'Új játék'
-  if (online) $('code').textContent = displayCode(online.seat.code)
+  lobby?.sync()
+  const publicGame = !!online?.seat.ticket
+  $('online').classList.toggle('joined', !!online && !publicGame)
+  $('playersOnline').classList.toggle('joined', publicGame)
+  $('new').innerHTML = online
+    ? icon('chevron-left') + (publicGame ? 'Kilépés a partiból' : 'Kilépés a szobából')
+    : icon('plus') + 'Új játék'
+  if (online) {
+    $('room').firstElementChild.textContent = publicGame ? 'Online játék' : 'Szobakód'
+    $('code').textContent = publicGame ? (online.ready ? 'Élő' : '…') : displayCode(online.seat.code)
+  }
   $('levelName').textContent = levels[level].name
   $('level').querySelector('.bars').outerHTML = bars(level)
   $('level').ariaLabel = 'Nehézségi szint – ' + levels[level].name
@@ -548,6 +558,7 @@ function modal(title, html) {
   $('modalHeading').textContent = title
   $('modalContent').innerHTML = html
   $('modal').showModal()
+  lobby?.sync()
 }
 $('modal').addEventListener('close', () => {
   if (!$('modal').open) cancelAnalysis()
@@ -690,7 +701,7 @@ function result() {
     <button class="primary" id="rematch">Visszavágó</button>
     <div class="resultActions">
       <button id="reviewGame" class="secondary">Táblanézet</button>
-      <button class="secondary" id="restart">${online ? 'Kilépés a szobából' : 'Új játék'}</button>
+      <button class="secondary" id="restart">${online?.seat.ticket ? 'Kilépés a partiból' : online ? 'Kilépés a szobából' : 'Új játék'}</button>
     </div>`,
   )
   standings()
@@ -733,13 +744,13 @@ function timeSelection() {
 function onlineSetup() {
   if (!globalThis.crypto?.subtle) {
     modal(
-      'Online játék',
+      'Online privát játék',
       '<p>A biztonságos kapcsolathoz nyisd meg a játékot HTTPS-címen, friss böngészővel.</p>',
     )
     return
   }
   modal(
-    'Online játék',
+    'Online privát játék',
     `
     <form id="createRoom">
       <label>A te színed
@@ -847,8 +858,10 @@ function resumeRoom() {
     const saved = JSON.parse(localStorage.getItem(roomKey))
     if (!saved) return false
     const { seat, game } = saved
-    if (game.options.mode !== 'online' || parseCode(seat.code) !== seat.code || !seat.key || !seat.id)
-      return false
+    const validRoom = seat.ticket
+      ? /^[\w-]{43}$/.test(seat.ticket) && !!seat.peer
+      : typeof seat.code === 'string' && parseCode(seat.code) === seat.code
+    if (game.options.mode !== 'online' || !validRoom || !seat.key || !seat.id) return false
     connectRoom(new Match(game), seat)
     if (!seat.peer) showRoom()
     return true
@@ -859,18 +872,27 @@ function resumeRoom() {
 
 function showRoom() {
   const { status, seat, stopped } = online
+  if (seat.ticket) {
+    modal(
+      'Online játék',
+      `<div id="roomInfo"><p role="status">${roomStatus[status]}</p></div>
+      <button class="secondary" id="cancelRoom">${stopped ? 'Vissza a játékhoz' : 'Kilépés a partiból'}</button>`,
+    )
+    $('cancelRoom').onclick = confirmLeave
+    return
+  }
   const copy = seat.host && !seat.peer && !stopped
   const retry = ['full', 'missing', 'error'].includes(status)
   const cancel = stopped ? 'Vissza a játékhoz' : seat.host ? 'Szoba bezárása' : 'Csatlakozás megszakítása'
   modal(
-    'Online játék',
+    'Online privát játék',
     `
     <div id="roomInfo">
       <span>Szobakód</span>
       <strong id="inviteCode">${displayCode(seat.code)}</strong>
       <p role="status">${roomStatus[status]}</p>
     </div>
-    ${copy ? '<p>A társad válassza az <b>Online játék</b> menüt a saját eszközén, írja be ezt a kódot, majd nyomja meg a <b>Csatlakozás kóddal</b> gombot.</p><button class="primary" id="copyCode">Kód másolása</button>' : ''}
+    ${copy ? '<p>A társad válassza az <b>Online privát játék</b> menüt a saját eszközén, írja be ezt a kódot, majd nyomja meg a <b>Csatlakozás kóddal</b> gombot.</p><button class="primary" id="copyCode">Kód másolása</button>' : ''}
     ${retry ? '<button class="primary" id="retryRoom">Másik kód megadása</button>' : ''}
     ${stopped || !seat.peer ? '<button class="secondary" id="cancelRoom">' + cancel + '</button>' : ''}
     `,
@@ -903,7 +925,7 @@ function showRoom() {
 function confirmLeave() {
   if (!online.seat.peer || online.stopped || match.over) return leaveRoom()
   modal(
-    'Kilépsz a szobából?',
+    online.seat.ticket ? 'Kilépsz a partiból?' : 'Kilépsz a szobából?',
     '<p>A közös játszma véget ér. Visszatérhetsz a korábbi játékodhoz.</p><button class="secondary" id="stay">Folytatás</button><button class="primary" id="leave">Kilépés</button>',
   )
   $('stay').onclick = $('close').onclick
@@ -923,6 +945,26 @@ function leaveRoom() {
   computerMove()
 }
 
+lobby = setupLobby({
+  modal,
+  icon,
+  timeSelection,
+  preference: scoped('sakkarena.invites.v1'),
+  player: () => players.player,
+  inGame: () => !!online,
+  busy: () => !!match.history.length && !match.over,
+  privateGame: onlineSetup,
+  start(seat, minutes) {
+    save()
+    const game = new Match()
+    const side = seat.host ? 'w' : 'b'
+    game.options = { ...match.options, mode: 'online', side, minutes, flip: side === 'b' }
+    connectRoom(game, seat)
+    showRoom()
+    window.scrollTo(0, 0)
+  },
+})
+$('playersOnline').onclick = () => (online ? showRoom() : lobby.show())
 $('online').onclick = () => (online ? showRoom() : onlineSetup())
 $('room').onclick = showRoom
 
@@ -931,7 +973,7 @@ function newGame() {
   modal(
     'Új játék',
     '<form id="setup"><label>Játékmód<select name="mode">' +
-      '<option value="computer">Gép ellen</option><option value="local">Két játékos egy eszközön</option><option value="online">Online játék két eszközön</option></select></label>' +
+      '<option value="computer">Gép ellen</option><option value="local">Két játékos egy eszközön</option><option value="public">Online játék</option><option value="online">Online privát játék</option></select></label>' +
       '<label id="difficulty">Nehézségi szint<select name="level">' +
       levels.map(({ name }, i) => '<option value="' + i + '">' + name + '</option>').join('') +
       '</select></label><label id="sideLabel"><span></span><select name="side">' +
@@ -950,6 +992,7 @@ function newGame() {
   fields.level.value = level
   fields.side.value = side
   fields.mode.onchange = () => {
+    if (fields.mode.value === 'public') return lobby.show()
     if (fields.mode.value === 'online') return onlineSetup()
     const local = fields.mode.value === 'local'
     $('difficulty').hidden = local
@@ -1065,7 +1108,8 @@ $('help').onclick = () =>
     '<p>A <b>Tanulás</b> menüben naponta új mattfeladvány vár. Az <b>Elemzés kérése</b> gombbal nézheted át az utolsó befejezett partit. A <b>Javaslat</b> megmutatja a Stockfish lépését. Az Élő-pontszám játékbeli becslés.</p>' +
       '<p>A <b>profilképedre</b> koppintva nevet és képet választhatsz. A győzelmeket és vereségeket a böngésző menti. Egy eszközön a második játékosnak is külön profilja van.</p>' +
       '<p>A <b>Visszavágó</b> új partit indít fordított színekkel és ugyanannyi kezdőidővel. Online a másik játékosnak is el kell fogadnia a kérést.</p>' +
-      '<p>Az <b>Online játék</b> gombbal hozz létre egy szobát. A másik játékos a saját eszközén ugyanitt írhatja be a szobakódot. Online játszmában nincs tipp vagy visszavonás.</p>' +
+      '<p>Az <b>Online játékosok</b> listáján válassz időt, majd hívd ki a másik játékost. A lista megnyitásáig vendégnéven látszol. A kihívásokat a listában kapcsolhatod ki.</p>' +
+      '<p>Az <b>Online privát játék</b> gombbal hozz létre egy szobát. A másik játékos a saját eszközén ugyanitt írhatja be a szobakódot. Online játszmában nincs tipp vagy visszavonás.</p>' +
       '<p>Válassz ki egy bábut, majd a célmezőt, vagy húzd oda a figurát. Billentyűzettel a nyilakat és az Entert használd.</p>' +
       '<p>Telefonon a tábla alatti <b>négy sarok</b> ikonra koppintva nagyíthatod ki a játékteret. Ugyanott tudsz visszaváltani. Fekvő helyzetben az órák és a gombok a tábla mellé kerülnek.</p>' +
       '<p>A pontok a szabad célmezőket, a karikák az ütéseket jelzik. Sáncoláshoz lépj a királlyal két mezőt a bástya felé. A gyalog az utolsó sorban átváltozhat.</p>' +

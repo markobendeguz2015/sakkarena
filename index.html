@@ -12,11 +12,16 @@
   <body>
     <header>
       <h1><img src="./assets/knight.svg" alt="" />Sakk<span>Arena</span></h1>
+      <nav class="playNav" aria-label="Online játék">
+        <button id="playersOnline" aria-label="Online játékosok" data-icon="users-round">
+          <span>Online játékosok</span><b id="onlineCount">–</b>
+        </button>
+        <button id="online" data-icon="lock" aria-label="Online privát játék">
+          <span>Online privát játék</span>
+        </button>
+      </nav>
       <nav aria-label="Eszközök">
         <button id="learn" data-icon="book" aria-label="Tanulás és fejlődés"><span>Tanulás</span></button>
-        <button id="online" data-icon="users-round" aria-label="Online játék két eszközön">
-          <span>Online játék</span>
-        </button>
         <button id="sound" data-icon="volume-2" aria-label="Hang kikapcsolása"></button>
         <button id="settings" data-icon="settings" aria-label="Beállítások"></button>
         <button id="help" data-icon="circle-question-mark" aria-label="Súgó"></button>

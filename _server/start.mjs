@@ -1,3 +1,4 @@
+import { attachLobby } from './lobby.mjs'
 import { createAccounts } from './accounts.mjs'
 import { makeDelivery } from './mail.mjs'
 import { createGmail } from './gmail.mjs'
@@ -41,5 +42,9 @@ const server = createAccounts({
   gmail,
   google: googleLogin(env.GOOGLE_CLIENT_ID),
 })
+const stopLobby = attachLobby(server, origins)
 server.listen(Number(env.PORT || 3010), railway ? '0.0.0.0' : '127.0.0.1')
-process.on('SIGTERM', () => server.close())
+process.on('SIGTERM', () => {
+  stopLobby()
+  server.close()
+})

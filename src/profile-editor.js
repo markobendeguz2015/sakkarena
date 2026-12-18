@@ -23,7 +23,9 @@ export function portrait(element, avatar) {
 }
 
 export function editProfile(player, second, modal, save, signedIn = false) {
-  const storage = signedIn ? 'A profilodat a fiókodhoz mentjük.' : 'A profilod ebben a böngészőben marad meg.'
+  const storage = signedIn
+    ? 'A profilodat a fiókodhoz mentjük.'
+    : 'A profilod ebben a böngészőben marad meg.'
   modal(
     second ? 'Második játékos' : 'Saját profil',
     `<form id="profileEditor">
@@ -41,7 +43,7 @@ export function editProfile(player, second, modal, save, signedIn = false) {
          <button id="upload" type="button" class="secondary"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#upload"></use></svg>Saját kép kiválasztása</button>
        </fieldset>
        <div class="profileError" role="alert"></div>
-       <p class="note">${second ? 'Ez a profil a második játékosé ezen az eszközön.' : storage + ' Online az ellenfeled látja a nevedet, a képedet, az eredményeidet és az Élő-pontszámodat.'}</p>
+       <p class="note">${second ? 'Ez a profil a második játékosé ezen az eszközön.' : storage + ' Az online listát megnyitva mások látják a játékosnevedet, a figurádat és az Élő-pontodat. A feltöltött képedet csak a privát ellenfeled látja.'}</p>
        <button class="primary">Mentés</button>
      </form>`,
   )

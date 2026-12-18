@@ -1,7 +1,17 @@
+import { arenaWire } from './arena-wire.js'
 import { channel, pairingKey } from './channel.js'
 import { other, timeControls } from './game.js'
 import { snapshot, receiveTurn } from './room.js'
-import { profile, rating } from './profile.js'
+import { avatars, profile, rating } from './profile.js'
+
+function gameProfile(player, publicName) {
+  const info = profile(player)
+  if (publicName) {
+    info.name = publicName
+    if (!avatars.includes(info.avatar)) info.avatar = 'n'
+  }
+  return info
+}
 
 // Each tab starts a fresh challenge. Only a response to that challenge
 // enables play, including after a reload or a temporary network outage.
@@ -36,8 +46,9 @@ export class OnlineGame {
   async start() {
     try {
       if (this.seat.peer) this.pairedKey = await pairingKey(this.seat.key, this.seat.peer)
-      const wire = await channel(
-        this.seat.code,
+      const transport = this.seat.ticket ? arenaWire : channel
+      const wire = await transport(
+        this.seat.ticket || this.seat.code,
         (packet) => {
           // Preserve wire order even if Web Crypto takes longer on one packet.
           this.incoming = this.incoming
@@ -57,6 +68,7 @@ export class OnlineGame {
             this.channel.addRelay()
           }
         },
+        () => this.finish('left'),
       )
       if (this.stopped) return wire.close()
       this.channel = wire
@@ -81,7 +93,7 @@ export class OnlineGame {
   }
 
   setProfile(player) {
-    this.localProfile = profile(player)
+    this.localProfile = gameProfile(player, this.seat.name)
     this.match.startRating ??= this.localProfile.rating
     this.localVersion++
   }
@@ -142,7 +154,7 @@ export class OnlineGame {
       if (this.seat.peer) this.setStatus('reconnecting')
       else if (this.seat.host) this.setStatus('waiting')
       else this.setStatus(elapsed > 22000 ? 'missing' : 'joining')
-      this.hello()
+      if (!this.seat.ticket) this.hello()
     }
     this.sync()
   }
@@ -215,7 +227,7 @@ export class OnlineGame {
     this.supportsRematch = message.round !== undefined
     if (message.seen === this.localVersion) this.acknowledged = this.localVersion
     if (message.profile && Number.isSafeInteger(message.version) && message.version > this.remoteVersion) {
-      this.remoteProfile = profile(message.profile)
+      this.remoteProfile = gameProfile(message.profile, this.seat.opponent)
       this.remoteVersion = message.version
       this.changed(null, 'profile')
     }
@@ -251,7 +263,7 @@ export class OnlineGame {
     const wire = this.channel
     if (!wire) return
     if (leave && this.pairedKey) {
-      wire.send({ type: 'leave', host: this.seat.host }, this.pairedKey).finally(() => wire.close())
+      wire.send({ type: 'leave', host: this.seat.host }, this.pairedKey).finally(() => wire.close(true))
     } else wire.close()
   }
 }

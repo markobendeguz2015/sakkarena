@@ -1,4 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="lock" viewBox="0 0 24 24">
+  <rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/>
+</symbol>
 <symbol id="pawn" viewBox="0 0 24 24">
   <path d="M9.6 9.2a4 4 0 1 1 4.8 0L16 11v1.5h-1.6c.2 2.8 1.7 4.4 4.1 5.6l.9 3.4H4.6l.9-3.4c2.4-1.2 3.9-2.8 4.1-5.6H8V11z"/>
 </symbol>

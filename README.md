@@ -14,7 +14,7 @@ A felső sávban válaszd a **Tanulás** gombot. Telefonon a nyitott könyv ikon
 ## Profil és eredmények
 
 - Kattints a ceruzával jelölt képedre, vagy nyisd meg a **Beállítások → Saját profil** menüt. Írj be egy legfeljebb 20 karakteres becenevet, válassz a hat sakkfigura közül, vagy tölts be egy saját képet. A **Mentés** gombbal véglegesítheted a változtatásokat.
-- A böngésző a legfeljebb 10 MB-os JPG-, PNG- vagy WebP-képből 128 × 128 képpontos, négyzetes bélyegképet készít. Online játékban a párosított ellenfeled a titkosított kapcsolaton át megkapja a nevedet, a bélyegképet vagy a kiválasztott figurát, a győzelmeid és vereségeid számát, valamint az Élő-pontszámodat.
+- A böngésző a legfeljebb 10 MB-os JPG-, PNG- vagy WebP-képből 128 × 128 képpontos, négyzetes bélyegképet készít. Online az ellenfeled megkapja a játékban használt nevedet, a győzelmeid és vereségeid számát, valamint az Élő-pontszámodat. A feltöltött fénykép bélyegképét csak a privát szobában küldi el a játék. A nyilvános listán és az onnan indított partiban sakkfigura jelenik meg.
 - A profilképed mellett látható mérleg az összes játékmód eredményeit összesíti. A második helyi játékosnak külön szerkeszthető profilja van. A számítógép mellett a gép saját eredményei láthatók az ezen a böngészőn játszott meccseken.
 - A matt és az időre megnyert parti beleszámít a mérlegbe. A döntetlen és a félbehagyott játszma nem változtatja meg. Ha visszavonod a mattot, a játék az eredményt is visszavonja.
 - Vendégként a profilod és a számlálók az adott webhelyhez és böngészőhöz tartoznak. Az oldal adatainak törlésével a vendégprofil is elvész.
@@ -33,24 +33,36 @@ Az első sikeres belépéskor létrejön a fiókod. Bejelölheted, hogy a játé
 
 A parti végén a **Visszavágó** gombbal újra játszhattok. A színek felcserélődnek, a tábla visszaáll a kezdőállásba, az órák újra a kiválasztott időkeretet mutatják. A profilok, az eredmények és a beállítások megmaradnak.
 
-Online az egyik játékos visszavágót kér, a másik a **Visszavágó elfogadása** gombbal indítja el a következő játszmát. A szobakód változatlan. Ha bezártad az eredményablakot, a játékosok alatt is megtalálod a gombot. Az előző parti PGN-fájlját a visszavágó előtt töltsd le.
+Online az egyik játékos visszavágót kér, a másik a **Visszavágó elfogadása** gombbal indítja el a következő játszmát. Privát játékban a szobakód változatlan. Ha bezártad az eredményablakot, a játékosok alatt is megtalálod a gombot. Az előző parti PGN-fájlját a visszavágó előtt töltsd le.
 
 ## Online játszma két eszközön
 
-1. Mindketten nyissátok meg a [SakkArena](https://markobendeguz2015.github.io/sakkarena/) játékot, és válasszátok az **Online játék** gombot. Telefonon a két embert ábrázoló ikonra koppintsatok.
+### Online játék
+
+1. Nyisd meg a [SakkArenát](https://sakkarena.up.railway.app/), és válaszd felül az **Online játékosok** gombot. A számláló minden látható játékost tartalmaz, téged is. A lista magától frissül. A **Foglalt** jelzésű játékos most nem hívható ki.
+2. Válassz gondolkodási időt, majd nyomd meg a **Kihívás** gombot egy ellenfél mellett. A meghívást visszavonhatod. A másik játékos 30 másodpercig fogadhatja el vagy utasíthatja el.
+3. Elfogadáskor a játék kisorsolja a színeket, és mindkét oldalon megnyílik a tábla. Szobakód és bejelentkezés nélkül is játszhattok. A **Kilépés a partiból** gombbal visszakapod a korábbi helyi játékodat.
+
+Amíg fogadsz kihívásokat, a listán látszik a választott figurád és az Élő-pontszámod. A listát megnyitva a beállított beceneveddel, egyébként véletlen vendégnéven jelensz meg. A **Kihívásokat fogadok** kapcsoló kikapcsolásával elrejtheted magad. A böngésző megjegyzi ezt a beállítást. Online játszma közben mindkét fél eltűnik a listáról.
+
+A nyilvános lista és a párosítás a játékszerver `/lobby` WebSocket-kapcsolatát használja. A két böngésző külön belépőkulcsot kap és a lépéseket ECDH-val egyeztetett AES-GCM kulccsal titkosítja. Kapcsolatvesztés után két percig visszatérhetsz ugyanabban a böngészőben. A szerver a párosításokat memóriában tartja, ezért újraindításkor a folyamatban lévő nyilvános kapcsolatok megszűnnek.
+
+### Online privát játék
+
+1. Mindketten nyissátok meg a [SakkArena](https://sakkarena.up.railway.app/) játékot, és válasszátok a lakattal jelölt **Online privát játék** gombot.
 2. Egyikőtök válasszon színt és gondolkodási időt, majd kattintson a **Szoba létrehozása** gombra. A megjelenő nyolckarakteres kódot csak a játékostársának adja meg.
 3. A másik játékos írja be a szobakódot a saját eszközén, és válassza a **Csatlakozás kóddal** gombot. A kötőjel elhagyható.
 4. A tábla mindkét oldalon a saját szín felé fordul. Világos kezd. A lépések automatikusan megjelennek a másik eszközön.
 
 Az első csatlakozás után a két hely a két böngészőhöz tartozik. Frissítéskor az oldal a helyi mentésből újracsatlakozik. A szobát eszközönként egy lapon tartsátok nyitva. A böngészőadatok törlése megszünteti a visszacsatlakozás lehetőségét. A **Kilépés a szobából** gombbal visszakapod a korábbi gépi vagy helyi játszmádat. A közös parti PGN-fájlját kilépés előtt töltsd le a beállításokból.
 
-Az online módhoz HTTPS (fejlesztéshez localhost), internetkapcsolat és Web Crypto szükséges. A játék csak online játszmánál használ külső üzenetközvetítőt. Az [EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker) nyilvános MQTT-szolgáltatásához kapcsolódik, és szükség esetén a [HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/) szolgáltatását is használja. Ha a szolgáltatások nem elérhetők vagy a hálózat tiltja a 8084-es és 8884-es portot, a játékosok nem tudnak kapcsolódni.
+Az online módhoz HTTPS (fejlesztéshez localhost), internetkapcsolat és Web Crypto szükséges. A privát játék külső üzenetközvetítőt használ. Az [EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker) nyilvános MQTT-szolgáltatásához kapcsolódik, és szükség esetén a [HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/) szolgáltatását is használja. Ha a szolgáltatások nem elérhetők vagy a hálózat tiltja a 8084-es és 8884-es portot, a játékosok nem tudnak kapcsolódni.
 
 A böngészők a kódból képezik a szoba azonosítóját és a meghívás titkosítási kulcsát. A párosítás után a lépéseket külön, ECDH-val egyeztetett AES-GCM kulccsal titkosítják. A közvetítők látják a kapcsolat adatait, például az IP-címet és az üzenetek időpontját. A két böngésző ellenőrzi a lépések sorrendjét és szabályosságát. A mód baráti partikhoz készült, központi versenybíró nélkül. A tipp és az egyoldalú visszavonás online nem érhető el.
 
 ## Indítás
 
-A repó könyvtárában indíts egy statikus HTTP-kiszolgálót.
+Az online játékoslista kipróbálásához indítsd el a [helyi fiókszervert](#helyi-fiókszerver). A többi játékmódhoz a repó könyvtárából indított statikus HTTP-kiszolgáló is elég.
 
 ```sh
 python3 -m http.server 3000 --bind 127.0.0.1
@@ -132,7 +144,7 @@ A `DATA_DIR` változóban adj meg egy létező könyvtárat a repón kívül, a 
 - A lépéslistával korábbi állásokat nézhetsz meg. A dupla nyíllal térhetsz vissza a játszmához.
 - A tábla fölötti **sakkóra** az első lépés után indul, és minden szabályos lépésnél automatikusan átvált. Az aktív óra aranyszínű, az utolsó 30 másodpercben piros. A lépéslista böngészése közben is jár az óra.
 - Az **Új játék → Gondolkodási idő** menüben fejenként 1, 3, 5, 10, 15 vagy 30 percet választhatsz. Az alapérték 10 perc. Az **Időkorlát nélkül** beállításnál mindkét óra az eltelt időt mutatja. A korábban elkezdett, időkorlát nélküli partik így folytatódnak.
-- Online játékban a szoba létrehozója választja ki a közös időkeretet. Mindkét eszköz a saját játékosa idejét méri, és elküldi a másiknak. A hálózati késés miatt az éppen futó óra kijelzése rövid ideig eltérhet. Újracsatlakozás közben az óra szünetel.
+- A közös időkeretet a kihívó, privát játékban a szoba létrehozója választja ki. Mindkét eszköz a saját játékosa idejét méri, és elküldi a másiknak. A hálózati késés miatt az éppen futó óra kijelzése rövid ideig eltérhet. Újracsatlakozás közben az óra szünetel.
 - A böngésző helyben menti az aktuális partit, az órák állását és a beállításokat. A Beállítások menüben PGN-fájlt is letölthetsz.
 
 | Szint | Hogyan választ lépést a gép? |
