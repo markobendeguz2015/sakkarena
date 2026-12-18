@@ -11,6 +11,24 @@ const sendUrl = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send'
 const random = () => randomBytes(32).toString('base64url')
 const hash = (value) => createHash('sha256').update(value).digest('base64url')
 
+// Google's messages can include addresses and other private data. Only keep known categories.
+function classify(status, error) {
+  const reasons = [error?.status, error?.errors?.[0]?.reason, error?.details?.[0]?.reason]
+  const has = (...list) => list.some((item) => reasons.includes(item))
+  if (has('SERVICE_DISABLED', 'accessNotConfigured')) return 'api-disabled'
+  if (
+    status === 429 ||
+    has('rateLimitExceeded', 'userRateLimitExceeded', 'dailyLimitExceeded', 'RESOURCE_EXHAUSTED')
+  )
+    return 'limit'
+  if (has('ACCESS_TOKEN_SCOPE_INSUFFICIENT', 'insufficientPermissions')) return 'scope'
+  if (has('FAILED_PRECONDITION', 'failedPrecondition', 'mailServiceNotEnabled')) return 'mailbox'
+  if (status === 401) return 'authorization'
+  if (status === 403) return 'forbidden'
+  if (has('INVALID_ARGUMENT', 'invalidArgument', 'badRequest', 'invalid')) return 'invalid-request'
+  return 'unavailable'
+}
+
 // Only the refresh token survives restarts. Bind it to this app, client and sender.
 function grantStore(directory, secret, client, from) {
   const path = join(directory, 'gmail-grant.jwe')
@@ -40,7 +58,11 @@ function grantStore(directory, secret, client, from) {
   }
 }
 
-export async function createGmail(env, directory, { request = fetch, keys, now = Date.now } = {}) {
+export async function createGmail(
+  env,
+  directory,
+  { request = fetch, keys, now = Date.now, log = console.warn } = {},
+) {
   const client = googleLogin(env.GMAIL_CLIENT_ID, keys)
   const clientSecret = env.GMAIL_CLIENT_SECRET?.trim()
   const from = env.MAIL_FROM?.trim().toLowerCase()
@@ -57,6 +79,7 @@ export async function createGmail(env, directory, { request = fetch, keys, now =
   const store = grantStore(directory, env.ACCOUNT_SECRET, client.clientId, from)
   let refresh = await store.read()
   let cached, refreshing
+  let issue = null
   const pending = new Map()
 
   function begin(redirect) {
@@ -92,6 +115,10 @@ export async function createGmail(env, directory, { request = fetch, keys, now =
     })
     const result = await response.json()
     if (!response.ok || !result.access_token) {
+      if (fields.refresh_token) {
+        issue = result.error === 'invalid_grant' ? 'revoked' : 'authorization'
+        log(`Gmail API refresh HTTP ${response.status} ${issue}`)
+      }
       if (fields.refresh_token && result.error === 'invalid_grant') {
         refresh = ''
         cached = null
@@ -126,6 +153,7 @@ export async function createGmail(env, directory, { request = fetch, keys, now =
     if (refresh) return 'expired'
     await store.save(tokens.refresh_token)
     refresh = tokens.refresh_token
+    issue = null
     cache(tokens)
     pending.clear()
     return 'connected'
@@ -140,9 +168,8 @@ export async function createGmail(env, directory, { request = fetch, keys, now =
     return cache(tokens)
   }
 
-  async function deliver(to, code) {
+  async function submit(message, check = false) {
     if (!refresh) throw new Error('Gmail is not connected')
-    const raw = await gmailRaw(from, to, code)
     if (!cached || cached.until <= now()) {
       refreshing ??= renew().finally(() => {
         refreshing = null
@@ -155,16 +182,46 @@ export async function createGmail(env, directory, { request = fetch, keys, now =
       redirect: 'error',
       signal: AbortSignal.timeout(12000),
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ raw }),
+      body: JSON.stringify(message),
     })
     // Never retry an uncertain delivery, or pass Google's response to a player.
     if (response.status === 401 && cached?.token === token) cached = null
-    if (!response.ok || !(await response.json()).id) throw new Error('Gmail delivery failed')
+    const body = await response.json().catch(() => null)
+    if (response.ok && body?.id && !check) {
+      issue = null
+      return
+    }
+    const reason = classify(response.status, body?.error)
+    // The operator check has no raw MIME data or recipients. Expect validation to reject it.
+    if (check && response.status === 400 && reason === 'invalid-request') {
+      log('Gmail API check HTTP 400 request-validation')
+      return
+    }
+    issue = reason
+    const project = reason === 'api-disabled' ? ' project=' + client.clientId.split(/[.-]/)[0] : ''
+    log(`Gmail API ${check ? 'check' : 'send'} HTTP ${response.status} ${reason}${project}`)
+    if (!check) throw new Error('Gmail delivery failed')
+  }
+
+  async function deliver(to, code) {
+    const raw = await gmailRaw(from, to, code)
+    await submit({ raw })
+  }
+
+  if (refresh && env.GMAIL_CHECK_ON_START === '1') {
+    try {
+      await submit({}, true)
+    } catch {
+      log('Gmail API check unavailable')
+    }
   }
 
   return {
     begin,
     finish,
+    get issue() {
+      return issue
+    },
     get deliver() {
       return refresh ? deliver : null
     },

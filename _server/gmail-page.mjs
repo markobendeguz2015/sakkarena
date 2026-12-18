@@ -15,6 +15,20 @@ const failures = new Map([
   ],
 ])
 
+const deliveryIssues = {
+  'api-disabled':
+    'A Google szerint a Gmail API nincs bekapcsolva abban a projektben, amelyikben a webes ügyfél készült. Kapcsold be az Enable gombbal, várj néhány percet, majd kérj új kódot.',
+  scope:
+    'A Google nem adott küldési jogosultságot. Ellenőrizd a gmail.send engedélyt a Google Auth Platformon.',
+  limit: 'A Gmail elérte a küldési korlátot. Várj az újabb kódkéréssel.',
+  mailbox:
+    'A Google elutasította a küldést. Ellenőrizd, hogy a feladói Gmail-fiókból tudsz-e levelet küldeni.',
+  authorization: 'A Gmail hitelesítése sikertelen volt. Ellenőrizd a webes ügyfél adatait a Railwayen.',
+  revoked: 'A Google-engedély lejárt vagy visszavonták. Kapcsold össze újra a feladó fiókját.',
+  forbidden:
+    'A Google letiltotta a küldési kérést. Ellenőrizd a Gmail API és a feladói fiók jogosultságait.',
+}
+
 export async function gmailPage(req, res, gmail) {
   const [path, query] = req.url.split('?')
   const params = new URLSearchParams(query)
@@ -61,6 +75,10 @@ export async function gmailPage(req, res, gmail) {
 
 function render(gmail, error) {
   const configured = gmail && !gmail.incomplete
+  const issue = gmail?.issue
+  const warning = issue
+    ? deliveryIssues[issue] || 'Az utolsó küldés sikertelen volt. Próbáld újra később.'
+    : ''
   const steps = `
     <p>A játékosok hatjegyű belépési kódját a SakkArena a Gmail API-n keresztül küldi. Ezek a lépések csak a játék üzemeltetőjének szólnak.</p>
     <details open>
@@ -90,6 +108,7 @@ function render(gmail, error) {
       <a class="action" href="/gmail">Beállítás ellenőrzése</a>
     </details>`
   const connected = `<p class="success">A feladó összekapcsolása sikerült.</p>
+    ${issue === 'api-disabled' ? '<a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" rel="noreferrer" target="_blank">Gmail API megnyitása</a>' : ''}
     <p>A kézbesítés ellenőrzéséhez nyisd meg a játékot, válaszd a <b>Bejelentkezés</b> gombot, majd kérj kódot a saját e-mail-címedre.</p>
     <a class="action" href="/">Megnyitom a játékot</a>`
   const authorize = `<p>A szerver megkapta a Google-ügyfél adatait. Válaszd ki a feladói Gmail-fiókot, és engedélyezd az e-mailek küldését.</p>
@@ -101,6 +120,7 @@ function render(gmail, error) {
 <body><main><nav><a href="/"><img src="/assets/knight.svg" width="36" height="38" alt="">SakkArena</a><a href="/">Vissza a játékhoz</a></nav>
 <h1>Gmail beállítása</h1>
 ${error && !gmail?.deliver ? '<p role="alert">' + error + '</p>' : ''}
+${warning ? '<p role="alert">' + warning + '</p>' : ''}
 ${gmail?.incomplete ? '<p role="alert">Hiányos a beállítás. Ellenőrizd a 4. lépésben megadott változókat.</p>' : ''}
 ${gmail?.deliver ? connected : configured ? authorize : steps}
 </main></body></html>`

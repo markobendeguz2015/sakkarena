@@ -429,6 +429,7 @@ async function gmailFixture(t) {
     scope: 'openid email ' + gmailScope,
     calls: [],
     messages: [],
+    logs: [],
   }
   async function request(url, options) {
     assert.equal(options.method, 'POST')
@@ -454,6 +455,19 @@ async function gmailFixture(t) {
     }
     assert.equal(url, 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send')
     const { raw } = JSON.parse(options.body)
+    if (provider.disabled || raw === undefined) {
+      if (raw === undefined) assert.equal(options.body, '{}')
+      return Response.json(
+        {
+          error: {
+            message: env.GMAIL_CLIENT_SECRET,
+            status: provider.disabled ? 'PERMISSION_DENIED' : 'INVALID_ARGUMENT',
+            details: provider.disabled ? [{ reason: 'SERVICE_DISABLED' }] : [],
+          },
+        },
+        { status: provider.disabled ? 403 : 400 },
+      )
+    }
     assert.match(raw, /^[a-zA-Z0-9_-]+$/)
     provider.messages.push({
       mime: Buffer.from(raw, 'base64url').toString(),
@@ -463,7 +477,12 @@ async function gmailFixture(t) {
     return Response.json({ id: 'mail-id' })
   }
   const restart = (changes) =>
-    createGmail({ ...env, ...changes }, directory, { request, keys: localKeys, now: () => now })
+    createGmail({ ...env, ...changes }, directory, {
+      request,
+      keys: localKeys,
+      now: () => now,
+      log: (line) => provider.logs.push(line),
+    })
   const gmail = await restart()
   const { post, url } = await setup(t, { gmail })
   const connect = (origin = gmailOrigin) =>
@@ -498,6 +517,29 @@ async function gmailFixture(t) {
   }
   return { directory, provider, connect, start, restart, url, post, advance: (ms) => (now += ms) }
 }
+
+test('Gmail diagnostics identify a disabled project without sending mail or leaking Google errors', async (t) => {
+  const { provider, start, restart } = await gmailFixture(t)
+  assert.equal(await (await start()).finish(), '/gmail')
+  provider.disabled = true
+  const gmail = await restart({ GMAIL_CHECK_ON_START: '1' })
+  assert.equal(gmail.issue, 'api-disabled')
+  const { url, post } = await setup(t, { gmail })
+  const html = await (await fetch(url + '/gmail')).text()
+  assert.match(html, /Gmail API nincs bekapcsolva/)
+  assert.ok(!html.includes(sender) && !html.includes('private-client-secret'))
+  assert.deepEqual(provider.logs, ['Gmail API check HTTP 403 api-disabled project=123456789'])
+  assert.equal(provider.messages.length, 0)
+  assert.deepEqual(await post('code', { email: address }), { status: 502 })
+  assert.equal(provider.logs[1], 'Gmail API send HTTP 403 api-disabled project=123456789')
+  provider.disabled = false
+  assert.equal((await restart({ GMAIL_CHECK_ON_START: '1' })).issue, null)
+  assert.equal(provider.logs.at(-1), 'Gmail API check HTTP 400 request-validation')
+  assert.equal(provider.messages.length, 0)
+  assert.equal((await post('code', { email: 'new@example.org' })).status, 200)
+  assert.equal(gmail.issue, null)
+  assert.equal(provider.messages.length, 1)
+})
 
 test('Gmail OAuth binds the session, sender, nonce and sending permission before enabling login', async (t) => {
   const { post, url, provider, start, connect, advance, restart } = await gmailFixture(t)
