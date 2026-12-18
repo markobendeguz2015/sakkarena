@@ -67,11 +67,25 @@ A gyökérben lévő Dockerfile a játékot és a fiókszervert együtt indítja
 | `ACCOUNT_SECRET` | Legalább 32 véletlen bájtból képzett titok, például az `openssl rand -hex 32` kimenete. Őrizd meg, mert megváltoztatása után a meglévő fiókok elérhetetlenné válnak. |
 | `GAME_ORIGINS` | Az engedélyezett webhelyek pontos címei, útvonal és záró perjel nélkül, vesszővel elválasztva. |
 | `GOOGLE_CLIENT_ID` | A webes Google OAuth-ügyfél nyilvános azonosítója. A Google-belépéshez a levélküldési változók üresen maradhatnak. |
+| `GMAIL_CLIENT_ID` | A levelezéshez létrehozott Google webes OAuth-ügyfél azonosítója. |
+| `GMAIL_CLIENT_SECRET` | A levelezési OAuth-ügyfél titkos kulcsa. Csak a szerver változói között tárold. |
 | `SMTP_USER` | A Gmail SMTP-felhasználó teljes @gmail.com címe. Ezt látják a címzettek feladóként. |
 | `SMTP_PASS` | A Google-fiókban a SakkArena számára létrehozott 16 karakteres alkalmazásjelszó. Csak a szerveren tárold. |
-| `MAIL_FROM` | A Brevónál vagy a Resendnél igazolt feladói e-mail-cím, név és idézőjelek nélkül. |
+| `MAIL_FROM` | A Gmail API feladói @gmail.com címe vagy a Brevónál, illetve a Resendnél igazolt feladói cím. Név és idézőjelek nélkül add meg. |
 | `BREVO_API_KEY` | Brevo API-kulcs tranzakciós e-mailek küldéséhez. Egyetlen igazolt feladói címmel is használható. |
 | `RESEND_API_KEY` | A Brevo helyett választható Resend kulcsa. A játékosoknak küldött levelekhez [igazolt saját domain](https://resend.com/docs/dashboard/domains/introduction) szükséges. |
+
+#### Belépési kód küldése a Gmail API-val
+
+A [Gmail beállítóoldala](https://sakkarena.up.railway.app/gmail) végigvezet a lépéseken. A szerver HTTPS-en küld, ami a Railway Hobby csomagban is elérhető. Csak a feladó engedélyezi a küldést. A játékos bármelyik saját e-mail-címére kérhet kódot.
+
+1. A feladó Google-fiókjával engedélyezd a [Gmail API-t](https://console.cloud.google.com/apis/library/gmail.googleapis.com). Ugyanabban a projektben állítsd be a Google Auth Platformot. A kért jogosultságok az `openid`, az `userinfo.email` és a `gmail.send`. A szerver a feladó azonosítására és levélküldésre használja őket.
+2. Készíts külön **Web application** típusú [OAuth-ügyfelet](https://console.cloud.google.com/auth/clients). Az **Authorized redirect URIs** mező értéke pontosan `https://sakkarena.up.railway.app/gmail/callback` legyen. Másik telepítésnél a rögzített címet az `_server/gmail-page.mjs` fájlban is igazítsd a saját HTTPS-címedhez.
+3. A Railway szolgáltatás változóihoz add hozzá a `GMAIL_CLIENT_ID`, a `GMAIL_CLIENT_SECRET` és a `MAIL_FROM` értékeit. A **Deploy** után töltsd újra a beállítóoldalt. Kattints az **Összekapcsolás a Google-lal** gombra, és a feladó fiókjával engedélyezd az e-mailek küldését. A Google által igazolt címnek egyeznie kell a feladó címével. Kérj kódot a játékból a saját címedre a kézbesítés ellenőrzéséhez.
+
+**Testing** módban a feladót fel kell venni a tesztfelhasználók közé, és a [frissítési token hét nap után lejár](https://developers.google.com/identity/protocols/oauth2#expiration). Tartós használathoz a jóváhagyás előtt válts **In production** állapotra, és kövesd a Google által előírt ellenőrzést. A hozzáférés a [Google-fiókban](https://myaccount.google.com/connections) visszavonható. Amikor a Google elutasít egy visszavont vagy lejárt frissítési tokent, a beállítóoldalon újra összekapcsolhatod a fiókot.
+
+A szerver a frissítési tokent az `ACCOUNT_SECRET` segítségével titkosítva menti a tartós köteten. A Google-től letöltött ügyféladatokat soha ne tedd a repóba. Ha bármelyik `GMAIL_CLIENT_*` változót megadod, a szerver a Gmail API-t választja, és a sikeres összekapcsolásig kikapcsolva tartja a kódos belépést. Az SMTP- és a többi szolgáltató beállításait ilyenkor figyelmen kívül hagyja.
 
 #### Belépési kód küldése Gmail SMTP-vel
 
@@ -81,7 +95,7 @@ A [Railway a Pro és magasabb csomagokban engedélyezi a kimenő SMTP-t](https:/
 2. Kattints a **Deploy** gombra. A szerver induláskor levélküldés nélkül ellenőrzi a hitelesítést a `smtp.gmail.com` kiszolgáló 465-ös portján, titkosított TLS-kapcsolaton. Ehhez a bejelentkezési módhoz a két SMTP-változó elegendő.
 3. Ellenőrizd a [szerver állapotát](https://sakkarena.up.railway.app/health). Ha az `emailEnabled` értéke `true`, kérj kódot a játékban a saját címedre. Ha a hitelesítés vagy a kapcsolat sikertelen, az e-mailes belépés a következő szerverindításig kikapcsolva marad. Ellenőrizd a csomagot és a változókat, majd indítsd újra a szolgáltatást.
 
-Ha bármelyik SMTP-változó ki van töltve, a szerver kizárólag a Gmailt használja. A Brevo vagy a Resend használatához mindkét SMTP-változót hagyd üresen.
+A Gmail API beállításai nélkül az SMTP-változók elsőbbséget élveznek a Brevo és a Resend kulcsaival szemben. A Brevo vagy a Resend használatához mindkét SMTP-változót hagyd üresen.
 
 #### Google-belépés beállítása
 

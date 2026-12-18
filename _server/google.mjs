@@ -10,7 +10,7 @@ export function googleLogin(value, keys = googleKeys) {
   const clientId = value?.trim()
   if (!/^\d+(-[a-zA-Z0-9_-]+)?\.apps\.googleusercontent\.com$/.test(clientId)) return null
 
-  async function verify(credential, nonce) {
+  async function verify(credential, nonce, expectedEmail) {
     if (typeof credential !== 'string' || credential.length > 8192) return null
     try {
       const { payload } = await jwtVerify(credential, keys, {
@@ -22,6 +22,11 @@ export function googleLogin(value, keys = googleKeys) {
         clockTolerance: 10,
       })
       if (payload.aud !== clientId || (payload.azp !== undefined && payload.azp !== clientId)) return null
+      if (
+        expectedEmail &&
+        (payload.email_verified !== true || payload.email?.toLowerCase() !== expectedEmail)
+      )
+        return null
       if (
         payload.nonce !== nonce ||
         typeof payload.sub !== 'string' ||

@@ -3,6 +3,7 @@ import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import { DatabaseSync } from 'node:sqlite'
 import { profile } from '../src/profile.js'
 import { validAddress } from './mail.mjs'
+import { gmailPage } from './gmail-page.mjs'
 
 const minute = 60_000
 const lifetime = 7 * 24 * 60 * minute
@@ -40,6 +41,7 @@ export function createAccounts({
   secret,
   origins,
   deliver,
+  gmail,
   google,
   now = Date.now,
   railway = false,
@@ -76,8 +78,11 @@ export function createAccounts({
     if (!result.changes) throw new RequestError(429)
   }
 
+  // The sender can finish OAuth or revoke access while the game is running.
+  const delivery = () => (gmail ? gmail.deliver : deliver)
   async function send(email, ip) {
-    if (!deliver) throw new RequestError(503)
+    const sendCode = delivery()
+    if (!sendCode) throw new RequestError(503)
     const address = typeof email === 'string' ? email.trim().toLowerCase() : ''
     if (!validAddress(address)) throw new RequestError(400)
     prune()
@@ -90,7 +95,7 @@ export function createAccounts({
     const challenge = randomId()
     const code = String(randomInt(1_000_000)).padStart(6, '0')
     try {
-      await deliver(address, code)
+      await sendCode(address, code)
     } catch {
       throw new RequestError(502)
     }
@@ -124,7 +129,7 @@ export function createAccounts({
   // Only the nonce is sent to Google. The browser keeps the matching proof in memory.
   const googleNonce = (origin, proof) => digest('google-login:' + origin + ':' + proof)
   function status(origin) {
-    const result = { emailEnabled: !!deliver }
+    const result = { emailEnabled: !!delivery() }
     if (google) {
       const proof = randomId()
       result.google = { clientId: google.clientId, nonce: googleNonce(origin, proof), proof }
@@ -208,7 +213,8 @@ export function createAccounts({
       res.end(JSON.stringify(data))
     }
     if (req.url === '/health' && req.method === 'GET')
-      return reply(200, { ok: true, emailEnabled: !!deliver, googleEnabled: !!google })
+      return reply(200, { ok: true, emailEnabled: !!delivery(), googleEnabled: !!google })
+    if (/^\/gmail(?:[/?]|$)/.test(req.url)) return gmailPage(req, res, gmail)
     if (serveGame && ['GET', 'HEAD'].includes(req.method)) return serveGame(req, res)
     if (!origins.includes(req.headers.origin)) return reply(403)
     res.setHeader('Access-Control-Allow-Origin', req.headers.origin)

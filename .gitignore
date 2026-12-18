@@ -3,3 +3,5 @@ node_modules/
 .env.*
 *.sqlite
 *.sqlite-*
+client_secret*.json
+gmail-grant.*

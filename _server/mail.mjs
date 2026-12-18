@@ -18,6 +18,24 @@ function messageText(to, code) {
   return `A SakkArena belépési kódod\n\n${code}\n\n${note}\n${footer}`
 }
 
+function gmailMessage(from, to, code) {
+  return { from: { name: 'SakkArena', address: from }, to, subject, text: messageText(to, code) }
+}
+
+// Gmail's HTTPS API expects a complete RFC 2822 message in base64url.
+const mime = createTransport({
+  streamTransport: true,
+  buffer: true,
+  newline: 'windows',
+  disableFileAccess: true,
+  disableUrlAccess: true,
+})
+
+export async function gmailRaw(from, to, code) {
+  const { message } = await mime.sendMail(gmailMessage(from, to, code))
+  return message.toString('base64url')
+}
+
 function gmailSMTP(env, transport) {
   const user = env.SMTP_USER?.trim()
   // Google displays app passwords as four groups of four characters.
@@ -37,12 +55,7 @@ function gmailSMTP(env, transport) {
     disableUrlAccess: true,
   })
   async function deliver(to, code) {
-    const result = await smtp.sendMail({
-      from: { name: 'SakkArena', address: user },
-      to,
-      subject,
-      text: messageText(to, code),
-    })
+    const result = await smtp.sendMail(gmailMessage(user, to, code))
     if (!result.accepted?.includes(to)) throw new Error('Recipient not accepted')
   }
   deliver.verify = () => smtp.verify()

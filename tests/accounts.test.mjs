@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { randomBytes } from 'node:crypto'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { createHash, randomBytes } from 'node:crypto'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
 import { createAccounts } from '../_server/accounts.mjs'
+import { createGmail } from '../_server/gmail.mjs'
 import { googleLogin } from '../_server/google.mjs'
 import { makeDelivery } from '../_server/mail.mjs'
 import { serveGame } from '../_server/static.mjs'
@@ -407,4 +408,160 @@ test('transactional mail is sent over HTTPS and delivery errors never expose pro
   const body = JSON.parse(request.settings.body)
   assert.equal(body.to, address)
   assert.match(body.text, /\b\d{6}\b/)
+})
+
+const gmailOrigin = 'https://sakkarena.up.railway.app'
+const gmailScope = 'https://www.googleapis.com/auth/gmail.send'
+const sender = 'example.sender@gmail.com'
+
+async function gmailFixture(t) {
+  const directory = await mkdtemp(join(tmpdir(), 'sakkarena-gmail-'))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const env = {
+    GMAIL_CLIENT_ID: clientId,
+    GMAIL_CLIENT_SECRET: 'private-client-secret',
+    MAIL_FROM: sender,
+    ACCOUNT_SECRET: randomBytes(32).toString('hex'),
+  }
+  let now = Date.now()
+  const provider = {
+    claims: { email: sender },
+    scope: 'openid email ' + gmailScope,
+    calls: [],
+    messages: [],
+  }
+  async function request(url, options) {
+    assert.equal(options.method, 'POST')
+    assert.equal(options.redirect, 'error')
+    if (url === 'https://oauth2.googleapis.com/token') {
+      const fields = Object.fromEntries(options.body)
+      provider.calls.push(fields)
+      assert.equal(fields.client_secret, env.GMAIL_CLIENT_SECRET)
+      if (fields.grant_type === 'refresh_token') {
+        assert.equal(fields.refresh_token, 'private-refresh')
+        if (provider.revoked) return Response.json({ error: 'invalid_grant' }, { status: 400 })
+        return Response.json({ access_token: 'fresh', expires_in: 3600 })
+      }
+      assert.equal(fields.grant_type, 'authorization_code')
+      assert.equal(fields.redirect_uri, gmailOrigin + '/gmail/callback')
+      return Response.json({
+        id_token: await signedToken(provider.nonce, provider.claims),
+        scope: provider.scope,
+        access_token: 'initial',
+        refresh_token: 'private-refresh',
+        expires_in: 3600,
+      })
+    }
+    assert.equal(url, 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send')
+    const { raw } = JSON.parse(options.body)
+    assert.match(raw, /^[a-zA-Z0-9_-]+$/)
+    provider.messages.push({
+      mime: Buffer.from(raw, 'base64url').toString(),
+      auth: options.headers.Authorization,
+    })
+    if (provider.fail) return Response.json({ error: env.GMAIL_CLIENT_SECRET }, { status: 401 })
+    return Response.json({ id: 'mail-id' })
+  }
+  const restart = (changes) =>
+    createGmail({ ...env, ...changes }, directory, { request, keys: localKeys, now: () => now })
+  const gmail = await restart()
+  const { post, url } = await setup(t, { gmail })
+  const connect = (origin = gmailOrigin) =>
+    fetch(url + '/gmail/connect', {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { Origin: origin },
+    })
+  async function start() {
+    const response = await connect()
+    assert.equal(response.status, 303)
+    const cookie = response.headers.get('set-cookie')
+    assert.match(cookie, /HttpOnly; Secure; SameSite=Lax/)
+    const google = new URL(response.headers.get('location'))
+    assert.equal(google.origin, 'https://accounts.google.com')
+    const query = google.searchParams
+    assert.deepEqual(query.get('scope').split(' '), ['openid', 'email', gmailScope])
+    assert.equal(query.get('access_type'), 'offline')
+    assert.equal(query.get('code_challenge_method'), 'S256')
+    assert.ok(!google.href.includes(env.GMAIL_CLIENT_SECRET))
+    provider.nonce = query.get('nonce')
+    async function finish(session = cookie.split(';')[0], state = query.get('state')) {
+      const result = await fetch(url + '/gmail/callback?code=private-code&state=' + state, {
+        headers: { cookie: session },
+        redirect: 'manual',
+      })
+      assert.equal(result.status, 303)
+      assert.equal(result.headers.get('referrer-policy'), 'no-referrer')
+      return result.headers.get('location')
+    }
+    return { finish, challenge: query.get('code_challenge') }
+  }
+  return { directory, provider, connect, start, restart, url, post, advance: (ms) => (now += ms) }
+}
+
+test('Gmail OAuth binds the session, sender, nonce and sending permission before enabling login', async (t) => {
+  const { post, url, provider, start, connect, advance, restart } = await gmailFixture(t)
+  assert.equal((await connect('https://foreign.example')).status, 404)
+  assert.equal((await post('code', { email: address })).status, 503)
+  assert.equal((await restart({ GMAIL_CLIENT_SECRET: '' })).incomplete, true)
+  const html = await (await fetch(url + '/gmail')).text()
+  assert.ok(!html.includes(sender) && !html.includes('private-client-secret'))
+  const { finish } = await start()
+  assert.equal(await finish('bad-cookie'), '/gmail?error=expired')
+  assert.equal(await finish(undefined, 'wrong-state'), '/gmail?error=expired')
+  advance(600001)
+  assert.equal(await finish(), '/gmail?error=expired')
+  assert.equal(provider.calls.length, 0)
+  for (const claims of [
+    { email: address },
+    { email: sender, email_verified: false },
+    { email: sender, nonce: 'bad' },
+  ]) {
+    provider.claims = claims
+    const attempt = await start()
+    assert.equal(await attempt.finish(), '/gmail?error=sender')
+    assert.equal(await attempt.finish(), '/gmail?error=expired')
+  }
+  provider.claims = { email: sender }
+  provider.scope = 'openid email'
+  assert.equal(await (await start()).finish(), '/gmail?error=denied')
+  assert.deepEqual(await post('status'), { status: 200, emailEnabled: false })
+  assert.equal(provider.messages.length, 0)
+})
+
+test('Gmail API sends a working OTP, protects secrets, refreshes after restart and stops on revocation', async (t) => {
+  const { post, url, provider, start, restart, advance, directory } = await gmailFixture(t)
+  const { finish, challenge } = await start()
+  assert.equal(await finish(), '/gmail')
+  assert.equal(provider.messages.length, 0)
+  assert.equal(createHash('sha256').update(provider.calls[0].code_verifier).digest('base64url'), challenge)
+  const stored = await readFile(join(directory, 'gmail-grant.jwe'), 'utf8')
+  assert.ok(!stored.includes('private-refresh') && !stored.includes('private-client-secret'))
+  assert.equal((await restart({ MAIL_FROM: 'other@gmail.com' })).deliver, null)
+  assert.equal((await fetch(url + '/gmail-grant.jwe')).status, 404)
+  assert.deepEqual(await post('status'), { status: 200, emailEnabled: true })
+  const request = await post('code', { email: address })
+  assert.equal(request.status, 200)
+  const [{ mime, auth }] = provider.messages
+  assert.equal(auth, 'Bearer initial')
+  assert.ok(mime.includes('From: SakkArena <' + sender + '>'))
+  assert.ok(mime.includes('To: ' + address + '\r\n'))
+  assert.ok(!mime.includes('private-'))
+  const code = mime.match(/\r\n(\d{6})\r\n/)[1]
+  assert.equal((await post('verify', { challenge: request.challenge, code })).status, 200)
+  provider.fail = true
+  assert.deepEqual(await post('code', { email: 'second@example.org' }), { status: 502 })
+  assert.equal(provider.messages.length, 2)
+  provider.fail = false
+  const next = await restart()
+  await Promise.all([next.deliver(address, '001234'), next.deliver(address, '012345')])
+  assert.equal(provider.calls.length, 2)
+  assert.equal(provider.messages[2].auth, 'Bearer fresh')
+  assert.equal(provider.messages[3].auth, 'Bearer fresh')
+  advance(3600000)
+  provider.revoked = true
+  await assert.rejects(next.deliver(address, '000001'))
+  assert.equal(next.deliver, null)
+  assert.equal((await restart()).deliver, null)
+  assert.equal(provider.messages.length, 4)
 })

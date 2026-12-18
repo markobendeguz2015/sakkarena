@@ -1,5 +1,6 @@
 import { createAccounts } from './accounts.mjs'
 import { makeDelivery } from './mail.mjs'
+import { createGmail } from './gmail.mjs'
 import { googleLogin } from './google.mjs'
 import { serveGame } from './static.mjs'
 import { join } from 'node:path'
@@ -21,7 +22,8 @@ for (const origin of origins) {
     throw new Error('Invalid game origin')
 }
 process.umask(0o077)
-let deliver = makeDelivery(env)
+const gmail = await createGmail(env, data)
+let deliver = gmail ? null : makeDelivery(env)
 try {
   // Check SMTP connectivity and credentials once, without sending a message.
   await deliver?.verify?.()
@@ -36,6 +38,7 @@ const server = createAccounts({
   origins,
   serveGame,
   deliver,
+  gmail,
   google: googleLogin(env.GOOGLE_CLIENT_ID),
 })
 server.listen(Number(env.PORT || 3010), railway ? '0.0.0.0' : '127.0.0.1')
