@@ -25,7 +25,7 @@ Kattints a **Bejelentkezés** gombra. Telefonon a jobb felső sarokban lévő em
 
 **Google-fiókkal** a [Google-belépés beállítása](#google-belépés-beállítása) után léphetsz be. A Google gombján válaszd ki a saját fiókodat. A játék csak a bejelentkezési ablak megnyitásakor tölti be a Google bejelentkezési felületét. A SakkArena a Google által aláírt igazolásból a fiókod egyedi azonosítóját használja. Az adatbázisba az azonosító kulccsal képzett lenyomata kerül. A játék nem menti el a Google-nevedet, a Google-profilképedet vagy az e-mail-címedet.
 
-**E-mailes kódot** akkor kérhetsz, ha a kiszolgálón külön beállították a levélküldést. A Brevo vagy a Resend által kézbesített hatjegyű kód egyszer használható, 10 percig érvényes. Új kódot egy perc után kérhetsz. A játék adatbázisa a címről kulccsal képzett lenyomatot tárol. A Google-belépés és a kódos belépés külön profilokat használ akkor is, ha a cím megegyezik.
+**E-mailes kódot** akkor kérhetsz, ha a kiszolgálón külön beállították a levélküldést. A hatjegyű kód egyszer használható, 10 percig érvényes. Új kódot egy perc után kérhetsz. A játék adatbázisa a címről kulccsal képzett lenyomatot tárol. A Google-belépés és a kódos belépés külön profilokat használ akkor is, ha a cím megegyezik.
 
 Az első sikeres belépéskor létrejön a fiókod. Bejelölheted, hogy a játék átmásolja a vendégprofilodat az új fiókba. A játékosnevedet, profilképedet, győzelmeidet, vereségeidet és Élő-pontszámodat másik eszközön is eléred, ha ugyanazzal a fiókkal lépsz be. A megkezdett parti és a beállítások az eszközön maradnak. A **Fiókom → Kijelentkezés** után visszakapod a vendégprofilodat. A belépés a böngészőlapon legfeljebb 7 napig érvényes.
 
@@ -67,9 +67,21 @@ A gyökérben lévő Dockerfile a játékot és a fiókszervert együtt indítja
 | `ACCOUNT_SECRET` | Legalább 32 véletlen bájtból képzett titok, például az `openssl rand -hex 32` kimenete. Őrizd meg, mert megváltoztatása után a meglévő fiókok elérhetetlenné válnak. |
 | `GAME_ORIGINS` | Az engedélyezett webhelyek pontos címei, útvonal és záró perjel nélkül, vesszővel elválasztva. |
 | `GOOGLE_CLIENT_ID` | A webes Google OAuth-ügyfél nyilvános azonosítója. A Google-belépéshez a levélküldési változók üresen maradhatnak. |
-| `MAIL_FROM` | A levélküldőnél igazolt feladói e-mail-cím, név és idézőjelek nélkül. |
+| `SMTP_USER` | A Gmail SMTP-felhasználó teljes @gmail.com címe. Ezt látják a címzettek feladóként. |
+| `SMTP_PASS` | A Google-fiókban a SakkArena számára létrehozott 16 karakteres alkalmazásjelszó. Csak a szerveren tárold. |
+| `MAIL_FROM` | A Brevónál vagy a Resendnél igazolt feladói e-mail-cím, név és idézőjelek nélkül. |
 | `BREVO_API_KEY` | Brevo API-kulcs tranzakciós e-mailek küldéséhez. Egyetlen igazolt feladói címmel is használható. |
 | `RESEND_API_KEY` | A Brevo helyett választható Resend kulcsa. A játékosoknak küldött levelekhez [igazolt saját domain](https://resend.com/docs/dashboard/domains/introduction) szükséges. |
+
+#### Belépési kód küldése Gmail SMTP-vel
+
+A [Railway a Pro és magasabb csomagokban engedélyezi a kimenő SMTP-t](https://docs.railway.com/networking/outbound-networking#email-delivery). Csomagváltás után újra kell telepíteni a szolgáltatást.
+
+1. A **sakkarena → Variables** lapon add meg az `SMTP_USER` és az `SMTP_PASS` értékét. A Google által csoportosítva megjelenített [alkalmazásjelszóból](https://myaccount.google.com/apppasswords) a szerver eltávolítja a szóközöket. A Google-fiók rendes jelszavát soha ne add meg.
+2. Kattints a **Deploy** gombra. A szerver induláskor levélküldés nélkül ellenőrzi a hitelesítést a `smtp.gmail.com` kiszolgáló 465-ös portján, titkosított TLS-kapcsolaton. Ehhez a bejelentkezési módhoz a két SMTP-változó elegendő.
+3. Ellenőrizd a [szerver állapotát](https://sakkarena.up.railway.app/health). Ha az `emailEnabled` értéke `true`, kérj kódot a játékban a saját címedre. Ha a hitelesítés vagy a kapcsolat sikertelen, az e-mailes belépés a következő szerverindításig kikapcsolva marad. Ellenőrizd a csomagot és a változókat, majd indítsd újra a szolgáltatást.
+
+Ha bármelyik SMTP-változó ki van töltve, a szerver kizárólag a Gmailt használja. A Brevo vagy a Resend használatához mindkét SMTP-változót hagyd üresen.
 
 #### Google-belépés beállítása
 

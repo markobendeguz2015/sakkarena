@@ -1,4 +1,56 @@
-export function makeDelivery(env, request = fetch) {
+import { createTransport } from 'nodemailer'
+
+const subject = 'SakkArena – belépési kód'
+const note = 'A kód 10 percig érvényes, és csak egyszer használhatod. Ne add meg másnak!'
+const footer = 'Ha nem te kérted a kódot, hagyd figyelmen kívül ezt a levelet.'
+
+export function validAddress(address) {
+  return (
+    typeof address === 'string' &&
+    address.length <= 254 &&
+    /^[a-z0-9_+.%'-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(address)
+  )
+}
+
+function messageText(to, code) {
+  if (!validAddress(to)) throw new Error('Invalid recipient')
+  if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw new Error('Invalid sign-in code')
+  return `A SakkArena belépési kódod\n\n${code}\n\n${note}\n${footer}`
+}
+
+function gmailSMTP(env, transport) {
+  const user = env.SMTP_USER?.trim()
+  // Google displays app passwords as four groups of four characters.
+  const pass = env.SMTP_PASS?.replace(/\s/g, '')
+  if (!/^[a-z0-9.]+@gmail\.com$/i.test(user) || !/^[a-z0-9]{16}$/i.test(pass)) return null
+
+  const smtp = transport({
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    forceAuth: true,
+    auth: { user, pass },
+    connectionTimeout: 7000,
+    greetingTimeout: 5000,
+    socketTimeout: 10000,
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  })
+  async function deliver(to, code) {
+    const result = await smtp.sendMail({
+      from: { name: 'SakkArena', address: user },
+      to,
+      subject,
+      text: messageText(to, code),
+    })
+    if (!result.accepted?.includes(to)) throw new Error('Recipient not accepted')
+  }
+  deliver.verify = () => smtp.verify()
+  return deliver
+}
+
+export function makeDelivery(env, request = fetch, transport = createTransport) {
+  if (env.SMTP_USER?.trim() || env.SMTP_PASS?.trim()) return gmailSMTP(env, transport)
   const from = env.MAIL_FROM?.trim()
   const brevo = env.BREVO_API_KEY?.trim()
   const key = brevo || env.RESEND_API_KEY?.trim()
@@ -9,11 +61,7 @@ export function makeDelivery(env, request = fetch) {
   const url = brevo ? 'https://api.brevo.com/v3/smtp/email' : 'https://api.resend.com/emails'
   const auth = brevo ? { 'api-key': key } : { Authorization: 'Bearer ' + key }
   return async (to, code) => {
-    if (!/^\d{6}$/.test(code)) throw new Error('Invalid sign-in code')
-    const subject = 'SakkArena – belépési kód'
-    const note = 'A kód 10 percig érvényes, és csak egyszer használhatod. Ne add meg másnak!'
-    const footer = 'Ha nem te kérted a kódot, hagyd figyelmen kívül ezt a levelet.'
-    const text = `A SakkArena belépési kódod\n\n${code}\n\n${note}\n${footer}`
+    const text = messageText(to, code)
     const message = brevo
       ? {
           sender: { name: 'SakkArena', email: from },

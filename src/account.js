@@ -155,7 +155,7 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
         if (result.google) return googleForm(result.google, result.emailEnabled)
         if (result.emailEnabled) return emailForm()
         panel.querySelector('p').textContent =
-          'A Google-fiókos bejelentkezés még nincs bekapcsolva. Vendégként a profilod és a játszmád ebben a böngészőben marad.'
+          'A bejelentkezés még nincs bekapcsolva. Vendégként a profilod és a játszmád ebben a böngészőben marad.'
         $('guest').className = 'primary'
       })
       .catch(() => {

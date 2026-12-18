@@ -256,6 +256,81 @@ test('email sign-in is disabled until a sender and a provider key are set', () =
   }
 })
 
+const smtp = { SMTP_USER: 'sender.test@gmail.com', SMTP_PASS: 'aaaa bbbb cccc dddd' }
+
+test('incomplete Gmail credentials never enable sign-in or fall back to another provider', () => {
+  for (const config of [
+    { SMTP_USER: smtp.SMTP_USER },
+    { SMTP_PASS: smtp.SMTP_PASS },
+    { ...smtp, SMTP_PASS: 'short' },
+    { ...smtp, SMTP_USER: 'invalid' },
+    { ...smtp, SMTP_USER: smtp.SMTP_USER + '\r\nBcc: other@example.org' },
+  ]) {
+    assert.equal(makeDelivery({ ...config, MAIL_FROM: address, BREVO_API_KEY: 'test-key' }), null)
+  }
+})
+
+test('Gmail authenticates over TLS and sends a usable code as the SMTP user', async (t) => {
+  const messages = []
+  let verified = 0
+  const deliver = makeDelivery(smtp, assert.fail, (options) => {
+    assert.equal(options.host, 'smtp.gmail.com')
+    assert.equal(options.port, 465)
+    assert.equal(options.secure, true)
+    assert.equal(options.forceAuth, true)
+    assert.deepEqual(options.auth, { user: smtp.SMTP_USER, pass: 'aaaabbbbccccdddd' })
+    return {
+      verify: async () => ++verified,
+      async sendMail(mail) {
+        messages.push(mail)
+        return { accepted: [mail.to] }
+      },
+    }
+  })
+  await deliver.verify()
+  assert.equal(verified, 1)
+  assert.equal(messages.length, 0)
+  const { post } = await setup(t, { deliver })
+  assert.deepEqual(await post('status'), { status: 200, emailEnabled: true })
+  const request = await post('code', { email: address })
+  assert.equal(request.status, 200)
+  assert.equal(messages.length, 1)
+  const [mail] = messages
+  assert.deepEqual(mail.from, { name: 'SakkArena', address: smtp.SMTP_USER })
+  assert.equal(mail.to, address)
+  const code = mail.text.match(/\b\d{6}\b/)[0]
+  assert.ok(!mail.subject.includes(code))
+  assert.ok(!JSON.stringify(mail).includes('aaaabbbbccccdddd'))
+  const proof = { challenge: request.challenge, code }
+  assert.equal((await post('verify', proof)).status, 200)
+  assert.equal((await post('verify', proof)).status, 401)
+  await deliver(address, '012345')
+  assert.match(messages[1].text, /\b012345\b/)
+  await assert.rejects(deliver(address + ',second@example.org', '123456'))
+  await assert.rejects(deliver(address, '1'))
+  assert.equal(messages.length, 2)
+})
+
+test('Gmail errors and refused recipients do not expose secrets or trigger a second send', async (t) => {
+  const attempts = []
+  const deliver = makeDelivery(
+    { ...smtp, MAIL_FROM: address, RESEND_API_KEY: 'test-key' },
+    () => attempts.push('HTTP'),
+    () => ({
+      async sendMail(mail) {
+        attempts.push(mail.to)
+        if (mail.to === address) throw new Error(smtp.SMTP_PASS)
+        return { accepted: [] }
+      },
+    }),
+  )
+  const { post } = await setup(t, { deliver })
+  for (const email of [address, 'other@example.org']) {
+    assert.deepEqual(await post('code', { email }), { status: 502 })
+  }
+  assert.deepEqual(attempts, [address, 'other@example.org'])
+})
+
 test('Brevo delivers a usable one-time code with a single verified sender', async (t) => {
   const mail = []
   const deliver = makeDelivery(

@@ -21,13 +21,21 @@ for (const origin of origins) {
     throw new Error('Invalid game origin')
 }
 process.umask(0o077)
+let deliver = makeDelivery(env)
+try {
+  // Check SMTP connectivity and credentials once, without sending a message.
+  await deliver?.verify?.()
+} catch (error) {
+  console.warn(error.code === 'EAUTH' ? 'SMTP authentication failed' : 'SMTP connection failed')
+  deliver = null
+}
 const server = createAccounts({
   database: join(data, 'players.sqlite'),
   secret: env.ACCOUNT_SECRET,
   railway,
   origins,
   serveGame,
-  deliver: makeDelivery(env),
+  deliver,
   google: googleLogin(env.GOOGLE_CLIENT_ID),
 })
 server.listen(Number(env.PORT || 3010), railway ? '0.0.0.0' : '127.0.0.1')

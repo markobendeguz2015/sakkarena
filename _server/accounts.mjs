@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { profile } from '../src/profile.js'
+import { validAddress } from './mail.mjs'
 
 const minute = 60_000
 const lifetime = 7 * 24 * 60 * minute
@@ -78,8 +79,7 @@ export function createAccounts({
   async function send(email, ip) {
     if (!deliver) throw new RequestError(503)
     const address = typeof email === 'string' ? email.trim().toLowerCase() : ''
-    if (address.length > 254 || !/^[a-z0-9_+.%'-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(address))
-      throw new RequestError(400)
+    if (!validAddress(address)) throw new RequestError(400)
     prune()
     const user = digest('email:' + address)
     if (db.prepare('SELECT count(*) AS total FROM quotas').get().total > 5000) throw new RequestError(429)
