@@ -1,5 +1,6 @@
 import { colorName, pieceName } from './game.js'
 import { boardSurface, themes } from './themes.js'
+import { atlas } from './piece-sets.js'
 
 export function input(board, actions) {
   const canvas = document.querySelector('#board')
@@ -117,7 +118,9 @@ export function flatBoard(onClick) {
     return cell
   })
   return {
-    render({ pieces, flip, selected, legal, check, hint, last, labels, theme }) {
+    render({ pieces, sets, flip, selected, legal, check, hint, last, labels, theme }) {
+      board.style.setProperty('--white-pieces', atlas(sets.w))
+      board.style.setProperty('--black-pieces', atlas(sets.b))
       if (surface.setTheme(theme)) board.style.borderColor = themes[theme].rim
       cells.forEach((cell, i) => {
         const n = flip ? 63 - i : i,

@@ -227,6 +227,19 @@ test('two devices share one profile, concurrent changes and other accounts stay 
   assert.equal((await post('me', {}, b)).status, 401)
 })
 
+test('piece choices sync to a second device and a locked choice is discarded', async (t) => {
+  const { post, login, tick } = await setup(t)
+  const first = await login(address, { wins: 145, pieceSet: 'grandmaster' })
+  tick(61000)
+  const second = await login(address)
+  const { profile, version } = await post('me', {}, second)
+  assert.equal(profile.pieceSet, undefined)
+  assert.equal(profile.wins, 145)
+  const change = { version, profile: { ...profile, pieceSet: 'quartz' } }
+  assert.equal((await post('profile', change, first)).version, 1)
+  assert.equal((await post('me', {}, second)).profile.pieceSet, 'quartz')
+})
+
 test('missing email credentials leave the game playable and fail closed', async (t) => {
   const { post, url } = await setup(t, { deliver: null })
   assert.equal((await post('status')).emailEnabled, false)

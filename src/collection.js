@@ -1,0 +1,100 @@
+import { activeSet, atlas, highestSet, pieceSets } from './piece-sets.js'
+
+const $ = (id) => document.getElementById(id)
+const nextSet = (wins) => pieceSets.find((set) => set.wins > wins)
+
+function preview(set) {
+  const i = pieceSets.indexOf(set)
+  return `<span aria-hidden="true" class="pairPreview" style="background-position:${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%"></span>`
+}
+
+function progress(wins) {
+  const next = nextSet(wins)
+  return next ? `${next.name} · még ${next.wins - wins} győzelem` : 'Minden készletet megszereztél!'
+}
+
+export function unlockNotice(player) {
+  if (!player) return ''
+  const set = highestSet(player.wins)
+  if (set.wins !== player.wins || !set.wins) return ''
+  return `<div class="unlockedSet" role="status" style="--shine:${set.accent}">
+    ${preview(set)}<span><strong>Új készlet · ${set.name}</strong><small>${set.wins} győzelem · ${player.pieceSet ? 'A profilban választható' : 'Automatikusan bekapcsolva'}</small></span></div>`
+}
+
+// The picker can be opened from settings or from either profile. Keep the
+// existing form (including unsaved text, file selection and focus) on return.
+export function collectionButton(button, player, icon, save) {
+  function summary() {
+    const set = activeSet(player)
+    button.style.setProperty('--shine', set.accent)
+    button.innerHTML = `${preview(set)}<span><strong>Bábukészlet · ${set.name}</strong>
+      <small>${progress(player.wins)}</small></span>${icon('chevron-right')}`
+    $('profileEditor')?.style.setProperty('--pieces', atlas(set))
+  }
+  summary()
+  button.onclick = () => {
+    const dialog = $('modal')
+    const content = $('modalContent')
+    const previous = [...content.childNodes]
+    const scroll = dialog.scrollTop
+    const heading = $('modalHeading')
+    const title = heading.textContent
+    heading.textContent = 'Bábukészletek'
+    const wins = player.wins
+    const next = nextSet(wins)
+    const unlocked = pieceSets.indexOf(highestSet(wins)) + 1
+    let selected = activeSet(player)
+    content.innerHTML = `<section id="collection">
+      <div class="setProgress">
+        <div><strong>${wins} győzelem</strong><span>${unlocked} / ${pieceSets.length} készlet</span></div>
+        <progress value="${wins}" max="${next?.wins || wins}" aria-label="Haladás a következő készletig"></progress>
+        <small>${progress(wins)}</small>
+      </div>
+      <label class="switch">Mindig a legújabb készlet<input type="checkbox" id="autoSet" ${player.pieceSet ? '' : 'checked'}></label>
+      <div class="setGrid" role="group" aria-label="Választható készletek">
+        ${pieceSets
+          .map((set) => {
+            const locked = wins < set.wins
+            return `<button type="button" class="setCard" data-set="${set.id}" style="--shine:${set.accent}" ${locked ? 'disabled' : ''}>
+            ${icon(locked ? 'lock' : 'check')}${preview(set)}
+            <strong>${set.name}</strong><small>${set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet'}</small>
+          </button>`
+          })
+          .join('')}
+      </div>
+      <div class="setActions"><button class="secondary" id="backSets">Vissza</button>
+        <button class="primary" id="applySet">Mentés</button></div>
+    </section>`
+    const automatic = $('autoSet')
+    const cards = content.querySelectorAll('.setCard')
+    function mark() {
+      cards.forEach((card) => card.setAttribute('aria-pressed', card.dataset.set === selected.id))
+    }
+    automatic.onchange = () => {
+      if (automatic.checked) selected = highestSet(wins)
+      mark()
+    }
+    cards.forEach((card, i) => {
+      card.onclick = () => {
+        selected = pieceSets[i]
+        automatic.checked = false
+        mark()
+      }
+    })
+    function back() {
+      heading.textContent = title
+      content.replaceChildren(...previous)
+      summary()
+      button.focus({ preventScroll: true })
+      dialog.scrollTop = scroll
+    }
+    $('backSets').onclick = back
+    $('applySet').onclick = () => {
+      save(automatic.checked ? null : selected)
+      back()
+    }
+    mark()
+    dialog.scrollTop = 0
+    automatic.focus({ preventScroll: true })
+  }
+}

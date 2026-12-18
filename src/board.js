@@ -21,7 +21,7 @@ export function createBoard(canvas) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(26, 1, 1, 60)
   const { coordinates, setTheme } = table(scene, requestPaint),
-    library = pieceLibrary(),
+    { models, applySets } = pieceLibrary(),
     shadow = shadowMap()
   const pieces = new T.Group(),
     markers = new T.Group()
@@ -71,7 +71,7 @@ export function createBoard(canvas) {
       cast.position.z = 0.115
       cast.rotation.z = -0.48
       contact.material.map = cast.material.map = shadow
-      obj.add(library[id].clone(), contact, cast)
+      obj.add(models[id].clone(), contact, cast)
       cache.push(obj)
     }
     obj.userData.square = piece.square
@@ -180,6 +180,7 @@ export function createBoard(canvas) {
   }
   return {
     render(model, move) {
+      if (view?.sets.w !== model.sets.w || view?.sets.b !== model.sets.b) applySets(model.sets)
       view = model
       if (move && view.animate) {
         const targets = { [move.to]: move.from }

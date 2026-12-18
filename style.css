@@ -917,8 +917,14 @@ dialog .primary {
   border-radius: 0;
   touch-action: manipulation;
 }
+#flatBoard .w {
+  --pieces: var(--white-pieces);
+}
+#flatBoard .b {
+  --pieces: var(--black-pieces);
+}
 .sprite {
-  background-image: url(assets/pieces.webp);
+  background-image: var(--pieces, url(assets/pieces.webp));
   background-size: 600% 200%;
   display: block;
   position: absolute;
@@ -2483,5 +2489,254 @@ dialog:has(#onlineLobby) {
   .challenge {
     font-size: 13px;
     padding: 0 11px;
+  }
+}
+
+/* Piece collection */
+.pairPreview {
+  display: block;
+  flex: none;
+  width: 76px;
+  aspect-ratio: 200 / 124;
+  background: url(assets/sets/collection.webp) no-repeat;
+  background-size: 400% 300%;
+  filter: drop-shadow(0 3px 4px #0e051c66);
+}
+.openSets,
+.unlockedSet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      ellipse 42% 140% at 12% 90%,
+      color-mix(in srgb, var(--shine) 26%, transparent),
+      transparent
+    ),
+    #ffffff06;
+  border: 1px solid color-mix(in srgb, var(--shine) 37%, transparent);
+  text-align: left;
+  justify-content: flex-start;
+}
+.openSets .icon {
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  flex: none;
+  color: var(--gold);
+}
+.openSets strong,
+.unlockedSet strong {
+  font-size: 14px;
+  color: #fff9f4;
+}
+.openSets small,
+.unlockedSet small,
+.setProgress small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+  font-weight: 550;
+}
+.unlockedSet,
+.openSets {
+  margin-bottom: 16px;
+}
+#profileEditor .openSets {
+  margin: 10px 0 0;
+}
+.unlockedSet strong {
+  color: var(--gold);
+}
+dialog:has(#collection) {
+  width: min(630px, 95vw);
+  padding: 24px;
+  scrollbar-width: thin;
+}
+dialog:has(#collection) h2 {
+  margin-bottom: 12px;
+}
+.setProgress {
+  border: 1px solid var(--line);
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: linear-gradient(100deg, #ffcf8814, #b590ff0b);
+}
+.setProgress div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 5px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+.setProgress strong {
+  font-size: 16px;
+  color: var(--gold);
+}
+.setProgress progress {
+  display: block;
+  appearance: none;
+  height: 6px;
+  background: #100b206e;
+  border: none;
+  border-radius: 10px;
+  width: 100%;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.setProgress progress::-webkit-progress-bar {
+  background: transparent;
+}
+.setProgress progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #d5885a, #ffe4a3);
+  border-radius: 10px;
+}
+.setProgress progress::-moz-progress-bar {
+  background: var(--gold);
+}
+#collection .switch {
+  font-size: 14px;
+  margin: 12px 0;
+  border: none;
+  padding: 0;
+}
+.setGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.setCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--shine) 29%, transparent);
+  background:
+    radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--shine) 35%, transparent), transparent 74%),
+    #17102494;
+  border-radius: 14px;
+  padding: 9px 2px 10px;
+  isolation: isolate;
+}
+.setCard:disabled {
+  opacity: 1;
+  color: #e8e1ed;
+}
+.setCard[aria-pressed='true'] {
+  border-color: var(--gold);
+  box-shadow:
+    inset 0 0 0 1px var(--gold),
+    0 0 15px #fbc47216;
+}
+.setCard .icon {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 50%;
+  z-index: 1;
+  background: #170d2588;
+  color: #efe8ff;
+}
+.setCard:enabled .icon {
+  visibility: hidden;
+}
+.setCard[aria-pressed='true'] .icon {
+  visibility: visible;
+  background: var(--gold);
+  color: #261935;
+  stroke-width: 3;
+}
+.setCard .pairPreview {
+  width: min(85%, 100px);
+}
+.setCard strong {
+  font-size: 14px;
+  margin-top: 3px;
+}
+.setCard small {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.setActions {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+.setActions .primary,
+.setActions .secondary {
+  margin: 0;
+  height: 46px;
+}
+.setActions .secondary {
+  width: 64%;
+}
+@media (max-width: 560px) {
+  dialog:has(#collection) {
+    padding: 18px 14px;
+  }
+  dialog:has(#collection) h2 {
+    font-size: 23px;
+  }
+  dialog:has(#collection) #close {
+    top: 14px;
+    right: 10px;
+  }
+  .setGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .setCard {
+    padding: 7px 0;
+    border-radius: 11px;
+  }
+  .setCard .pairPreview {
+    width: min(78%, 84px);
+  }
+  .setCard .icon {
+    top: 4px;
+    right: 4px;
+    width: 16px;
+    height: 16px;
+  }
+  .setCard strong {
+    font-size: clamp(11px, 3.4vw, 14px);
+  }
+  .setCard small {
+    font-size: clamp(10px, 2.9vw, 12px);
+  }
+  .setActions {
+    margin-top: 12px;
+  }
+  .setProgress {
+    padding: 9px 12px;
+  }
+}
+@media (max-width: 400px) {
+  .openSets,
+  .unlockedSet {
+    padding: 8px 6px;
+    gap: 6px;
+  }
+  .openSets .pairPreview,
+  .unlockedSet .pairPreview {
+    width: 58px;
+  }
+  .openSets strong,
+  .unlockedSet strong {
+    font-size: 13px;
+  }
+  .openSets small,
+  .unlockedSet small {
+    font-size: 11px;
   }
 }

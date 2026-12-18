@@ -19,6 +19,23 @@ A felső sávban válaszd a **Tanulás** gombot. Telefonon a nyitott könyv ikon
 - A matt és az időre megnyert parti beleszámít a mérlegbe. A döntetlen és a félbehagyott játszma nem változtatja meg. Ha visszavonod a mattot, a játék az eredményt is visszavonja.
 - Vendégként a profilod és a számlálók az adott webhelyhez és böngészőhöz tartoznak. Az oldal adatainak törlésével a vendégprofil is elvész.
 
+## Bábukészletek
+
+Koppints a profilképedre, majd válaszd a **Bábukészlet** sort. A saját gyűjteményedet a **Beállítások** tetejéről is megnyithatod. A készletek az összes eddigi győzelmed alapján nyílnak meg. A vereségek és a döntetlenek nem csökkentik a győzelmeid számát. Ha visszavonsz egy mattot, az érte járó győzelem és az ahhoz kötött feloldás is visszavonódik.
+
+| Győzelem | Készlet | Győzelem | Készlet |
+| ---: | --- | ---: | --- |
+| 0 | Fa | 145 | Ametiszt |
+| 10 | Bronz | 200 | Smaragd |
+| 20 | Ezüst | 300 | Gyémánt |
+| 40 | Borostyán | 500 | Profi |
+| 70 | Arany | 750 | Mester |
+| 100 | Quartz | 1000 | Nagymester |
+
+Alapból mindig a legújabb megszerzett készletet használod. Ha egy korábbit szeretnél megtartani, válaszd ki, majd nyomd meg a **Mentés** gombot. A **Mindig a legújabb készlet** kapcsolóval visszaállíthatod az automatikus váltást. A választás a profilodhoz tartozik, bejelentkezve másik eszközön is elérhető.
+
+Gép ellen mindkét szín a saját készletedet használja. Két játékos esetén mindenki a saját bábuival játszik, online és közös eszközön is. Visszavágókor a készlet a játékost követi. A készlet a figurák megjelenését változtatja meg, a játékszabályok és az Élő-pontszámítás változatlanok.
+
 ## Bejelentkezés
 
 Kattints a **Bejelentkezés** gombra. Telefonon a jobb felső sarokban lévő ember ikonra koppints. Online parti közben előbb lépj ki a szobából. Vendégként fiók nélkül is játszhatsz.

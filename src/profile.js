@@ -1,3 +1,5 @@
+import { chosenSet } from './piece-sets.js'
+
 export const avatars = ['n', 'q', 'r', 'b', 'k', 'p']
 
 export const initialRating = 350
@@ -30,6 +32,8 @@ function counter(n) {
 // created by the editor or a local chess piece can be used as an avatar.
 export function profile(data, fallback = 'n') {
   const avatar = data?.avatar
+  const wins = counter(data?.wins)
+  const pinned = chosenSet(data?.pieceSet, wins)
   const photo =
     typeof avatar === 'string' &&
     avatar.length <= 20000 &&
@@ -37,7 +41,8 @@ export function profile(data, fallback = 'n') {
   return {
     name: playerName(data?.name),
     avatar: avatars.includes(avatar) || photo ? avatar : fallback,
-    wins: counter(data?.wins),
+    wins,
+    ...(pinned && { pieceSet: pinned.id }),
     losses: counter(data?.losses),
     rating: rating(data?.rating),
   }
@@ -62,9 +67,13 @@ export function score(players, match) {
     const won = color === side
     const ours = won ? 'wins' : 'losses'
     players.player[ours] = Math.max(0, players.player[ours] + amount)
-    if (mode === 'online') return
-    const theirs = won ? 'losses' : 'wins'
-    players[mode][theirs] = Math.max(0, players[mode][theirs] + amount)
+    if (mode !== 'online') {
+      const theirs = won ? 'losses' : 'wins'
+      players[mode][theirs] = Math.max(0, players[mode][theirs] + amount)
+    }
+    // Undoing a win also undoes any unlock that depended on it.
+    const winner = won ? players.player : players[mode]
+    if (amount < 0 && winner?.pieceSet && !chosenSet(winner.pieceSet, winner.wins)) delete winner.pieceSet
   }
   adjust(match.counted, -1)
   adjust(outcome, 1)

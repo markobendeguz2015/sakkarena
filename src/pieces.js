@@ -59,13 +59,16 @@ const vertexShader = `
 
 // A large window, a cool softbox and a warm strip light give the stones
 // their curved reflections. Work in display colours for this stylized shader.
-function glaze(stone, gold, cut = false) {
+function glaze(finish, stone, gold, cut = false) {
   return new T.ShaderMaterial({
     vertexShader,
+    uniforms: finish,
     defines: { STONE: +stone, GOLD: +gold, MITRE: +cut },
     fragmentShader: `
     varying vec3 vNormal, vPosition;
     varying float height; varying vec3 localPos;
+    uniform vec3 tint, trim;
+    uniform float finish, rank;
     float lobe(vec3 r, vec3 light, float size) {
       return pow(max(0.,dot(r,normalize(light))),size);
     }
@@ -100,6 +103,56 @@ function glaze(stone, gold, cut = false) {
         cl += vec3(.39,.34,.55)*line + vec3(.23,.21,.3)*strip;
         cl += vec3(.39,.31,.33)*edge;
       #endif
+      // The original finish is left intact for the starter set. Each side
+      // shares a palette across the meshes, including promoted pieces.
+      if (finish > .5) {
+        vec3 highlight = mix(trim, vec3(1.), .62);
+        if (finish > 1.5 && finish < 2.5) {
+          // Split the reflections into facets, keeping the outline smooth.
+          vec3 facet = normalize(floor(n * 4. + .5));
+          vec3 ray = reflect(-eye,facet);
+          float plane = dot(facet,normalize(vec3(-.72,1.,.34)));
+          float flash = fract(dot(floor(n*4.+.5), vec3(.271,.453,.627)));
+          float shine = smoothstep(.73,1.,flash)*.48 + .72*lobe(ray,vec3(-.74,.81,.45),22.);
+          #if STONE
+            cl = tint * (.36 + .57*smoothstep(-.8,1.,plane) + flash*.20);
+            cl += highlight * (.07 + shine + edge*.25);
+          #else
+            cl = tint * (.22 + .65*smoothstep(-.5,1.,plane) + flash*.24);
+            cl += trim * (shine*.68 + edge*.45) + .09*sky;
+          #endif
+          cl += highlight * (.27*line + .27*rim);
+        } else {
+          float gloss = smoothstep(-.12,.12,r.y);
+          float gleam = .44*window + .34*line + .36*rim + .21*strip + .22*edge;
+          #if STONE
+            cl = tint * (.27 + .32*gloss + .49*smoothstep(-.8,1.,key));
+            cl += highlight * (.07 + gleam + .32*smoothstep(.57,.99,-r.y));
+          #else
+            cl = tint * (.22 + .51*gloss + .29*max(0.,key));
+            cl += mix(trim,highlight,.32) * (gleam + .13*smoothstep(.62,.95,-r.y));
+          #endif
+        }
+        bool accent = false;
+        #if GOLD
+          accent = true;
+        #else
+          if (finish > 2.5 && length(localPos.xz) > .23) {
+            // Inlaid collars and a diamond pattern on the grandmaster base.
+            float y = localPos.y;
+            accent = abs(y-.289)<.014 || abs(y-.732)<.011 || abs(y-.939)<.012;
+            if (rank > 1.5) accent = accent || abs(y-.14)<.015 || abs(y-.048)<.009;
+            if (rank > 2.5 && abs(y-.195)<.044) {
+              float wave = abs(cos(12.*atan(localPos.z,localPos.x)));
+              accent = abs(y-.195)*24. + wave < .85;
+            }
+          }
+        #endif
+        if (accent) {
+          vec3 metal = finish > 2.5 && rank > 1.5 ? vec3(1.,.69,.2) : trim;
+          cl = metal*(.32+.76*sky+.28*max(0.,key)) + highlight*(window+.64*line+rim+.4*strip);
+        }
+      }
       cl += vec3(.52,.49,.46) * lobe(r,vec3(-.64,.81,.39),110.);
       cl += vec3(.66,.49,.35) * lobe(r,vec3(-.32,.32,-1.),22.);
       cl *= .57 + .43*smoothstep(.0,.13,height);
@@ -349,12 +402,31 @@ function build(type, body, metal, mitre) {
 }
 
 export function pieceLibrary() {
-  const library = {},
-    metal = glaze(false, true)
+  const library = {}
+  const palettes = {}
   for (const color of ['w', 'b']) {
-    const body = glaze(color === 'w', false)
-    const mitre = glaze(color === 'w', false, true)
+    const palette = (palettes[color] = {
+      finish: { value: 0 },
+      rank: { value: 0 },
+      tint: { value: new T.Color() },
+      trim: { value: new T.Color() },
+    })
+    const metal = glaze(palette, false, true)
+    const body = glaze(palette, color === 'w', false)
+    const mitre = glaze(palette, color === 'w', false, true)
     for (const type of 'pnbrqk') library[color + type] = build(type, body, metal, mitre)
   }
-  return library
+  function applySets(sets) {
+    for (const color of ['w', 'b']) {
+      const palette = palettes[color]
+      const set = sets[color]
+      palette.finish.value = { metal: 1, gem: 2, royal: 3 }[set.finish] || 0
+      palette.rank.value = { pro: 1, master: 2, grandmaster: 3 }[set.id] || 0
+      if (set.finish) {
+        palette.tint.value.set(color === 'w' ? set.light : set.dark).convertLinearToSRGB()
+        palette.trim.value.set(set.accent).convertLinearToSRGB()
+      }
+    }
+  }
+  return { models: library, applySets }
 }

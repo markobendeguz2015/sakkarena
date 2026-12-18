@@ -2,6 +2,8 @@ import { profiles, score, engineRatings } from './profile.js'
 import { restoreAccount, scoped, signedInPlayer, syncPlayer, setupAccount } from './account.js'
 import { cancelAnalysis, learningMenu, requestAnalysis } from './learning.js'
 import { editProfile, portrait } from './profile-editor.js'
+import { activeSet, atlas, boardSets } from './piece-sets.js'
+import { collectionButton, unlockNotice } from './collection.js'
 import { createBoard } from './board.js'
 import { Engine, levels } from './engine.js'
 import { Match, defaults, colorName, pieceName, other, timeControls } from './game.js'
@@ -45,13 +47,17 @@ function saveProfiles(sync = true) {
   online?.setProfile(players.player)
 }
 function updateScores() {
-  if (score(players, match)) saveProfiles()
+  const changed = score(players, match)
+  if (changed) saveProfiles()
   if (match.over) {
     // Only store the game. Evaluation starts exclusively on the player's request.
     try {
       localStorage.setItem(finishedKey, match.serialize())
     } catch {}
   }
+  if (!changed || !match.winner) return
+  if (match.winner === match.options.side) return players.player
+  if (match.options.mode === 'local') return players.local
 }
 
 function lastFinished() {
@@ -110,6 +116,7 @@ function notify(text) {
   $('toast').hidden = false
   toastTimer = setTimeout(() => ($('toast').hidden = true), 2900)
 }
+const currentSets = () => boardSets(players, match.options, online?.remoteProfile)
 function draw(move) {
   const position = match.position
   const pieces = position.board().flat().filter(Boolean)
@@ -119,6 +126,7 @@ function draw(move) {
   board.render(
     {
       ...match.options,
+      sets: currentSets(),
       pieces,
       last: match.history[index() - 1],
       check,
@@ -173,18 +181,18 @@ function play(move) {
 function timeExpired() {
   engine.cancel()
   clearSelection()
-  updateScores()
+  const winner = updateScores()
   online?.sync()
   save()
   render()
-  result()
+  result(winner)
 }
 function afterMove(played) {
-  if (match.over) updateScores()
+  const winner = match.over ? updateScores() : null
   if (match.options.sound) playSound(played)
   save()
   render(played)
-  if (match.over) result()
+  if (match.over) result(winner)
   else computerMove()
 }
 function computerMove() {
@@ -229,6 +237,17 @@ function status() {
   $('hint').hidden = $('undo').hidden = !!online
   $('undo').disabled = !match.canUndo || match.review !== null
 }
+function setupCollection(second = false) {
+  const who = second ? players.local : players.player
+  collectionButton($('openSets'), who, icon, (set) => {
+    if (set) who.pieceSet = set.id
+    else delete who.pieceSet
+    saveProfiles(!second)
+    online?.sync()
+    renderPlayers()
+    draw()
+  })
+}
 function showProfile(second = false) {
   const who = second ? players.local : players.player
   editProfile(
@@ -244,6 +263,7 @@ function showProfile(second = false) {
     },
     !!signedInPlayer(),
   )
+  setupCollection(second)
 }
 $('player').querySelector('.avatar').onclick = () => showProfile()
 $('opponent').querySelector('.avatar').onclick = () => {
@@ -263,7 +283,9 @@ function player(id, color, data, fallback) {
     : id === 'player'
       ? 'Saját profil szerkesztése'
       : 'Második játékos profiljának szerkesztése'
-  portrait(root.querySelector('.portrait'), data?.avatar || 'q')
+  const picture = root.querySelector('.portrait')
+  portrait(picture, data?.avatar || 'q')
+  picture.style.setProperty('--pieces', atlas(activeSet(data)))
   root.querySelector('.record').hidden = !data
   root.querySelector('.wins').textContent = data?.wins ?? 0
   root.querySelector('.losses').textContent = data?.losses ?? 0
@@ -600,6 +622,7 @@ function promote(choices) {
         .join('') +
       '</div>',
   )
+  document.querySelector('.promotion').style.setProperty('--pieces', atlas(currentSets()[choices[0].color]))
   document.querySelectorAll('.promotion button').forEach((el, i) => {
     el.onclick = () => {
       $('modal').close()
@@ -689,13 +712,14 @@ function standings() {
   $('standings').replaceChildren(...rows)
 }
 
-function result() {
+function result(winner) {
   const title = match.timeout ? 'Lejárt az idő!' : match.game.isCheckmate() ? 'Sakk-matt!' : 'Döntetlen'
   modal(
     title,
     `
     <p>${match.result().replace('Matt! ', '')}</p>
     <div id="standings"></div>
+    ${unlockNotice(winner)}
     <button id="analyze" class="secondary">${icon('book')}Elemzés kérése</button>
     <p class="note" role="status" id="offerStatus"></p>
     <button class="primary" id="rematch">Visszavágó</button>
@@ -821,7 +845,10 @@ function connectRoom(game, seat) {
   match = game
   const room = new OnlineGame(match, seat, (move, event) => {
     if (room !== online) return
-    if (event === 'profile') return renderPlayers()
+    if (event === 'profile') {
+      renderPlayers()
+      return draw()
+    }
     if (event === 'rematch') return startRematch(room.match)
     if (event === 'offer') {
       save()
@@ -1037,7 +1064,8 @@ $('settings').onclick = () => {
     .join('')
   modal(
     'Beállítások',
-    '<fieldset id="backgrounds"><legend>Háttér</legend></fieldset>' +
+    '<button type="button" class="openSets" id="openSets"></button>' +
+      '<fieldset id="backgrounds"><legend>Háttér</legend></fieldset>' +
       '<fieldset id="boardThemes"><legend>Tábla színe</legend>' +
       swatches +
       '</fieldset>' +
@@ -1063,6 +1091,7 @@ $('settings').onclick = () => {
       'Játszma mentése (PGN)</button>',
   )
   backgroundPicker($('backgrounds'), icon('check'), notify)
+  setupCollection()
   $('myProfile').onclick = () => showProfile()
   $('boardThemes').onchange = (event) => {
     match.options.theme = event.target.value
@@ -1106,7 +1135,7 @@ $('help').onclick = () =>
   modal(
     'Hogyan játssz?',
     '<p>A <b>Tanulás</b> menüben naponta új mattfeladvány vár. Az <b>Elemzés kérése</b> gombbal nézheted át az utolsó befejezett partit. A <b>Javaslat</b> megmutatja a Stockfish lépését. Az Élő-pontszám játékbeli becslés.</p>' +
-      '<p>A <b>profilképedre</b> koppintva nevet és képet választhatsz. A győzelmeket és vereségeket a böngésző menti. Egy eszközön a második játékosnak is külön profilja van.</p>' +
+      '<p>A <b>profilképedre</b> koppintva nevet, képet és bábukészletet választhatsz. Fa bábukkal indulsz, 10 győzelem után bronzot kapsz. A bábukészleteknél a többi jutalmat is láthatod. Egy eszközön a második játékosnak is külön profilja van.</p>' +
       '<p>A <b>Visszavágó</b> új partit indít fordított színekkel és ugyanannyi kezdőidővel. Online a másik játékosnak is el kell fogadnia a kérést.</p>' +
       '<p>Az <b>Online játékosok</b> listáján válassz időt, majd hívd ki a másik játékost. A lista megnyitásáig vendégnéven látszol. A kihívásokat a listában kapcsolhatod ki.</p>' +
       '<p>Az <b>Online privát játék</b> gombbal hozz létre egy szobát. A másik játékos a saját eszközén ugyanitt írhatja be a szobakódot. Online játszmában nincs tipp vagy visszavonás.</p>' +

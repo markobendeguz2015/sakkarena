@@ -1,0 +1,125 @@
+// Display-space colours for the two sides. The same models also produce the flat board atlases.
+export const pieceSets = [
+  { id: 'wood', name: 'Fa', wins: 0, accent: '#eeb87d' },
+  {
+    id: 'bronze',
+    name: 'Bronz',
+    wins: 10,
+    finish: 'metal',
+    light: '#ffb578',
+    dark: '#7c3921',
+    accent: '#ffac72',
+  },
+  {
+    id: 'silver',
+    name: 'Ezüst',
+    wins: 20,
+    finish: 'metal',
+    light: '#e8f3ff',
+    dark: '#455571',
+    accent: '#c6e2ff',
+  },
+  {
+    id: 'amber',
+    name: 'Borostyán',
+    wins: 40,
+    finish: 'gem',
+    light: '#ffac32',
+    dark: '#952c06',
+    accent: '#ffc04e',
+  },
+  {
+    id: 'gold',
+    name: 'Arany',
+    wins: 70,
+    finish: 'metal',
+    light: '#ffdc56',
+    dark: '#886012',
+    accent: '#ffdb60',
+  },
+  {
+    id: 'quartz',
+    name: 'Quartz',
+    wins: 100,
+    finish: 'gem',
+    light: '#ffc6d9',
+    dark: '#a53662',
+    accent: '#ffa6c8',
+  },
+  {
+    id: 'amethyst',
+    name: 'Ametiszt',
+    wins: 145,
+    finish: 'gem',
+    light: '#d3a2ff',
+    dark: '#6419ac',
+    accent: '#c78aff',
+  },
+  {
+    id: 'emerald',
+    name: 'Smaragd',
+    wins: 200,
+    finish: 'gem',
+    light: '#6cfcca',
+    dark: '#006746',
+    accent: '#62f0b2',
+  },
+  {
+    id: 'diamond',
+    name: 'Gyémánt',
+    wins: 300,
+    finish: 'gem',
+    light: '#acfcff',
+    dark: '#125997',
+    accent: '#93efff',
+  },
+  {
+    id: 'pro',
+    name: 'Profi',
+    wins: 500,
+    finish: 'royal',
+    light: '#aecaff',
+    dark: '#192f83',
+    accent: '#65baff',
+  },
+  {
+    id: 'master',
+    name: 'Mester',
+    wins: 750,
+    finish: 'royal',
+    light: '#ffb397',
+    dark: '#960d2e',
+    accent: '#ff7975',
+  },
+  {
+    id: 'grandmaster',
+    name: 'Nagymester',
+    wins: 1000,
+    finish: 'royal',
+    light: '#fff3d4',
+    dark: '#211632',
+    accent: '#ffcd56',
+  },
+]
+
+export function highestSet(wins) {
+  return pieceSets.findLast((set) => set.wins <= wins) || pieceSets[0]
+}
+
+export function chosenSet(id, wins) {
+  return pieceSets.find((set) => set.id === id && set.wins <= wins)
+}
+
+export function activeSet(player) {
+  return chosenSet(player?.pieceSet, player?.wins) || highestSet(player?.wins)
+}
+
+export function boardSets(players, { mode, side }, remote) {
+  const own = activeSet(players.player)
+  const rival = mode === 'computer' ? own : activeSet(mode === 'local' ? players.local : remote)
+  return side === 'w' ? { w: own, b: rival } : { w: rival, b: own }
+}
+
+export function atlas(set) {
+  return set.id === 'wood' ? 'url(./assets/pieces.webp)' : 'url(./assets/sets/' + set.id + '.webp)'
+}
