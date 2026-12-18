@@ -1676,6 +1676,7 @@ html.board-view {
   display: block;
   font-size: 24px;
 }
+#accountPanel input:not([type='checkbox']),
 #profileEditor input[name='nickname'] {
   margin-top: 7px;
   border-radius: 12px;
@@ -1739,6 +1740,74 @@ html.board-view {
 }
 #myProfile {
   margin-bottom: 10px;
+}
+
+/* Passwordless sign-in */
+#account {
+  width: auto;
+  padding-inline: 16px;
+  font-size: 14px;
+  color: var(--gold);
+}
+#account.signedIn {
+  color: #91e6c6;
+  border-color: #91e6c688;
+}
+#accountPanel .secondary {
+  margin-top: 12px;
+}
+#accountPanel [role='alert'] {
+  color: #ffaba5;
+  font-size: 14px;
+}
+#accountPanel [role='alert']:empty {
+  display: none;
+}
+#sentTo {
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+#accountPanel input[name='code'] {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#accountPanel .copyGuest {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.copyGuest input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0;
+}
+@media (max-width: 1030px) {
+  #account {
+    width: 44px;
+    padding: 0;
+  }
+  #account span {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  #account {
+    width: 38px;
+  }
+}
+@media (max-width: 445px) {
+  #account {
+    width: 34px;
+  }
+}
+@media (max-width: 370px) {
+  #account {
+    width: 30px;
+  }
 }
 
 /* Rematch */
@@ -2082,7 +2151,7 @@ dialog:has(.study) {
     font-size: 21px;
   }
 }
-@media (max-width: 350px) {
+@media (max-width: 370px) {
   nav {
     gap: 2px;
   }

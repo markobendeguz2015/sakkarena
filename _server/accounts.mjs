@@ -1,0 +1,194 @@
+import { createServer } from 'node:http'
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
+import { DatabaseSync } from 'node:sqlite'
+import { profile } from '../src/profile.js'
+
+const minute = 60_000
+const lifetime = 7 * 24 * 60 * minute
+const randomId = () => randomBytes(32).toString('base64url')
+const validId = (value) => typeof value === 'string' && /^[\w-]{43}$/.test(value)
+
+class RequestError extends Error {
+  constructor(status) {
+    super()
+    this.status = status
+  }
+}
+
+async function readJson(req) {
+  if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw new RequestError(415)
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > 24_000) throw new RequestError(413)
+    chunks.push(chunk)
+  }
+  let body
+  try {
+    body = JSON.parse(Buffer.concat(chunks).toString())
+  } catch {
+    throw new RequestError(400)
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new RequestError(400)
+  return body
+}
+
+export function createAccounts({
+  database,
+  secret,
+  origins,
+  deliver,
+  now = Date.now,
+  railway = false,
+  serveGame,
+}) {
+  if (typeof secret !== 'string' || secret.length < 32 || !origins.length || !database)
+    throw new Error('Missing account configuration')
+  const db = new DatabaseSync(database)
+  db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000')
+  db.exec(
+    [
+      'CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, address TEXT UNIQUE NOT NULL, data TEXT NOT NULL, version INTEGER NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, player TEXT NOT NULL REFERENCES players(id), expires INTEGER NOT NULL)',
+      'CREATE INDEX IF NOT EXISTS expiration ON sessions(expires)',
+      'CREATE TABLE IF NOT EXISTS codes (challenge TEXT PRIMARY KEY, user TEXT UNIQUE NOT NULL, proof TEXT NOT NULL, tries INTEGER NOT NULL, expires INTEGER NOT NULL)',
+      'CREATE TABLE IF NOT EXISTS quotas (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL)',
+    ].join(';'),
+  )
+  const digest = (value) => createHmac('sha256', secret).update(value).digest('hex')
+  // Keep the remaining attempts and delivery limits across restarts and sleep.
+  function prune() {
+    db.prepare('DELETE FROM codes WHERE expires <= ?').run(now())
+    db.prepare('DELETE FROM quotas WHERE expires <= ?').run(now())
+    db.prepare('DELETE FROM sessions WHERE expires <= ?').run(now())
+  }
+  function limit(key, count, duration) {
+    const result = db
+      .prepare(
+        'INSERT INTO quotas VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET count=count+1 WHERE count < ?',
+      )
+      .run(key, now() + duration, count)
+    if (!result.changes) throw new RequestError(429)
+  }
+
+  async function send(email, ip) {
+    if (!deliver) throw new RequestError(503)
+    const address = typeof email === 'string' ? email.trim().toLowerCase() : ''
+    if (address.length > 254 || !/^[a-z0-9_+.%'-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(address))
+      throw new RequestError(400)
+    prune()
+    const user = digest('email:' + address)
+    if (db.prepare('SELECT count(*) AS total FROM quotas').get().total > 5000) throw new RequestError(429)
+    limit(digest('ip:' + ip), 15, 15 * minute)
+    limit('short:' + user, 1, minute)
+    limit('hour:' + user, 5, 60 * minute)
+    limit('daily', 90, 24 * 60 * minute)
+    const challenge = randomId()
+    const code = String(randomInt(1_000_000)).padStart(6, '0')
+    try {
+      await deliver(address, code)
+    } catch {
+      throw new RequestError(502)
+    }
+    db.prepare('INSERT OR REPLACE INTO codes VALUES (?, ?, ?, 5, ?)').run(
+      challenge,
+      user,
+      digest(challenge + code),
+      now() + 10 * minute,
+    )
+    return { challenge }
+  }
+
+  function verify({ challenge, code, initial }) {
+    if (!validId(challenge)) throw new RequestError(401)
+    const item = db
+      .prepare(
+        'UPDATE codes SET tries=tries-1 WHERE challenge=? AND tries>0 AND expires>? RETURNING user, proof',
+      )
+      .get(challenge, now())
+    if (!item) throw new RequestError(401)
+    if (
+      typeof code !== 'string' ||
+      !/^\d{6}$/.test(code) ||
+      !timingSafeEqual(Buffer.from(item.proof), Buffer.from(digest(challenge + code)))
+    )
+      throw new RequestError(401)
+    db.prepare('DELETE FROM codes WHERE challenge=?').run(challenge)
+    // An optional guest profile can only initialize a brand new account.
+    db.prepare('INSERT OR IGNORE INTO players VALUES (?, ?, ?, 0)').run(
+      randomId(),
+      item.user,
+      JSON.stringify(profile(initial)),
+    )
+    const { id } = db.prepare('SELECT id FROM players WHERE address=?').get(item.user)
+    const token = randomId()
+    db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(
+      digest('session:' + token),
+      id,
+      now() + lifetime,
+    )
+    return { token }
+  }
+
+  function authenticated(req, body) {
+    const token = /^Bearer ([\w-]{43})$/.exec(req.headers.authorization || '')?.[1]
+    if (!validId(token)) throw new RequestError(401)
+    const key = digest('session:' + token)
+    if (req.url === '/logout') {
+      db.prepare('DELETE FROM sessions WHERE digest=?').run(key)
+      return {}
+    }
+    const row = db
+      .prepare(
+        'SELECT id, data, version FROM players JOIN sessions ON player=id WHERE digest=? AND expires>?',
+      )
+      .get(key, now())
+    if (!row) throw new RequestError(401)
+    if (req.url === '/me') return { id: row.id, profile: JSON.parse(row.data), version: row.version }
+    if (req.url === '/profile') {
+      if (!body.profile || typeof body.profile !== 'object' || !Number.isSafeInteger(body.version))
+        throw new RequestError(400)
+      if (row.version !== body.version) throw new RequestError(409)
+      db.prepare('UPDATE players SET data=?, version=version+1 WHERE id=?').run(
+        JSON.stringify(profile(body.profile)),
+        row.id,
+      )
+      return { version: row.version + 1 }
+    }
+    throw new RequestError(404)
+  }
+
+  const server = createServer(async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store')
+    res.setHeader('Content-Type', 'application/json')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Vary', 'Origin')
+    function reply(status, data = {}) {
+      res.writeHead(status)
+      res.end(JSON.stringify(data))
+    }
+    if (req.url === '/health' && req.method === 'GET')
+      return reply(200, { ok: true, emailEnabled: !!deliver })
+    if (serveGame && ['GET', 'HEAD'].includes(req.method)) return serveGame(req, res)
+    if (!origins.includes(req.headers.origin)) return reply(403)
+    res.setHeader('Access-Control-Allow-Origin', req.headers.origin)
+    res.setHeader('Access-Control-Allow-Methods', 'POST')
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+    if (req.method === 'OPTIONS') return reply(204)
+    if (req.method !== 'POST') return reply(405)
+    try {
+      const body = await readJson(req)
+      if (req.url === '/status') return reply(200, { emailEnabled: !!deliver })
+      const ip = (railway && req.headers['x-real-ip']) || req.socket.remoteAddress
+      if (req.url === '/code') return reply(200, await send(body.email, ip))
+      if (req.url === '/verify') return reply(200, verify(body))
+      return reply(200, authenticated(req, body))
+    } catch (error) {
+      // Request bodies, credentials and provider errors must never reach logs.
+      reply(error instanceof RequestError ? error.status : 500)
+    }
+  })
+  server.on('close', () => db.close())
+  return server
+}

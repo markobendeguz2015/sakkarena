@@ -17,7 +17,15 @@ A felső sávban válaszd a **Tanulás** gombot. Telefonon a nyitott könyv ikon
 - A böngésző a legfeljebb 10 MB-os JPG-, PNG- vagy WebP-képből 128 × 128 képpontos, négyzetes bélyegképet készít. Online játékban a párosított ellenfeled a titkosított kapcsolaton át megkapja a nevedet, a bélyegképet vagy a kiválasztott figurát, a győzelmeid és vereségeid számát, valamint az Élő-pontszámodat.
 - A profilképed mellett látható mérleg az összes játékmód eredményeit összesíti. A második helyi játékosnak külön szerkeszthető profilja van. A számítógép mellett a gép saját eredményei láthatók az ezen a böngészőn játszott meccseken.
 - A matt és az időre megnyert parti beleszámít a mérlegbe. A döntetlen és a félbehagyott játszma nem változtatja meg. Ha visszavonod a mattot, a játék az eredményt is visszavonja.
-- A profil és a számlálók az adott böngésző helyi tárhelyén maradnak. Másik eszközre nem kerülnek át automatikusan. A böngészőben az oldal adatainak törlésével a profil és a mérleg is elvész.
+- Vendégként a profilod és a számlálók az adott webhelyhez és böngészőhöz tartoznak. Az oldal adatainak törlésével a vendégprofil is elvész.
+
+## E-mailes bejelentkezés
+
+Ha a kiszolgálón beállították a levélküldést, a **Bejelentkezés** gombbal kérhetsz hatjegyű kódot. Telefonon a jobb felső sarokban lévő ember ikonra koppints. A kód egyszer használható, 10 percig érvényes. Új kódot egy perc után kérhetsz. Online parti közben előbb lépj ki a szobából.
+
+Az első sikeres belépéskor létrejön a fiókod. Külön bejelölheted, hogy a játék átmásolja a vendégprofilodat az új fiókba. A nevedet, profilképedet, győzelmeidet, vereségeidet és Élő-pontszámodat másik eszközön is eléred, ha ugyanazzal a címmel lépsz be. A megkezdett parti és a beállítások az eszközön maradnak. A **Fiókom → Kijelentkezés** után visszakapod a vendégprofilodat. A belépés a böngészőlapon legfeljebb 7 napig érvényes.
+
+A kódot a Resend kézbesíti. A játék adatbázisa az e-mail-címről kulccsal képzett lenyomatot tárol. Az ellenfeled nem kapja meg az e-mail-címedet.
 
 ## Visszavágó
 
@@ -48,6 +56,21 @@ python3 -m http.server 3000 --bind 127.0.0.1
 
 Nyisd meg a [helyi játékot](http://127.0.0.1:3000/). Nincs szükség telepítésre vagy fordításra. Az oldal ES-modulokat és Web Workert használ, ezért HTTP vagy HTTPS szükséges. A kiszolgáló a WASM-fájlt `application/wasm` típussal szolgálja ki.
 
+### Fiókszerver Railwayen
+
+A gyökérben lévő Dockerfile a játékot és a fiókszervert együtt indítja Node.js 24-gyel. Egyetlen példányhoz csatlakoztass tartós kötetet a `/data` útvonalon. A szerver a Railway által megadott `RAILWAY_VOLUME_MOUNT_PATH` alatt tárolja az SQLite-adatbázist. Az állapotellenőrzés útvonala `/health`.
+
+| Railway-változó | Érték |
+| --- | --- |
+| `ACCOUNT_SECRET` | Legalább 32 véletlen bájtból képzett titok, például az `openssl rand -hex 32` kimenete. Őrizd meg, mert megváltoztatása után a meglévő fiókok nem érhetők el a címükkel. |
+| `GAME_ORIGINS` | Az engedélyezett webhelyek pontos címei, útvonal és záró perjel nélkül, vesszővel elválasztva. |
+| `RESEND_API_KEY` | A Resend levélküldési jogosultságú titkos kulcsa. |
+| `MAIL_FROM` | Feladói cím a [Resendben igazolt saját domainen](https://resend.com/docs/dashboard/domains/introduction). |
+
+A [Railway Hobby csomagon](https://docs.railway.com/networking/outbound-networking#email-delivery) a szerver HTTPS-en küld levelet. A két levélküldési változó nélkül a vendégjáték működik, a belépés szünetel. A titkokat csak a szerveren állítsd be. A változások alkalmazásához indíts új telepítést.
+
+Helyi fejlesztéshez a `DATA_DIR` változóban adj meg egy létező könyvtárat a repón kívül, a `GAME_ORIGINS` értéke legyen `http://127.0.0.1:3010`. Állíts be külön fejlesztői `ACCOUNT_SECRET` értéket, majd futtasd a `node _server/start.mjs` parancsot. A bejelentkezési tesztek szimulált levélküldést használnak.
+
 ## Játék
 
 - Kattints vagy koppints a figurára, majd a célmezőre. A 3D táblán húzással, illetve a nyílbillentyűkkel és az Enterrel is léphetsz.
@@ -75,7 +98,7 @@ Ezek játékbeli fokozatok, hitelesített Élő-pontszám nélkül. A sakkszabá
 
 A játékállapot a `src/game.js`, a gép vezérlése a `src/engine.js` fájlban található. A `src/board.js` kezeli a kamerát, a kijelölést és az animációt, a `src/pieces.js` és a `src/table.js` építi fel a jelenetet. A felületet a `src/main.js` kapcsolja össze a játékkal.
 
-A tesztek Node.js 22.7 vagy újabb verzióval futtathatók.
+A tesztek Node.js 24 vagy újabb verzióval futtathatók.
 
 ```sh
 node --test tests/*.mjs

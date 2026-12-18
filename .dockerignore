@@ -1,0 +1,9 @@
+*
+!src/
+!assets/
+!vendor/
+!index.html
+!style.css
+!_server/
+_server/*
+!_server/*.mjs

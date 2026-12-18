@@ -1,0 +1,32 @@
+import { createAccounts } from './accounts.mjs'
+import { makeDelivery } from './mail.mjs'
+import { serveGame } from './static.mjs'
+import { join } from 'node:path'
+
+const env = process.env
+const railway = !!env.RAILWAY_ENVIRONMENT_ID
+const data = railway ? env.RAILWAY_VOLUME_MOUNT_PATH : env.DATA_DIR
+if (!data) throw new Error('Mount a persistent volume or set DATA_DIR outside the web root')
+const origins = (env.GAME_ORIGINS || '')
+  .split(',')
+  .map((value) => value.trim())
+  .filter(Boolean)
+for (const origin of origins) {
+  const url = new URL(origin)
+  if (
+    origin !== url.origin ||
+    (url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname))
+  )
+    throw new Error('Invalid game origin')
+}
+process.umask(0o077)
+const server = createAccounts({
+  database: join(data, 'players.sqlite'),
+  secret: env.ACCOUNT_SECRET,
+  railway,
+  origins,
+  serveGame,
+  deliver: env.MAIL_FROM && env.RESEND_API_KEY ? makeDelivery(env) : null,
+})
+server.listen(Number(env.PORT || 3010), railway ? '0.0.0.0' : '127.0.0.1')
+process.on('SIGTERM', () => server.close())

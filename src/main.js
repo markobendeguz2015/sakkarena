@@ -1,4 +1,5 @@
 import { profiles, score, engineRatings } from './profile.js'
+import { restoreAccount, scoped, signedInPlayer, syncPlayer, setupAccount } from './account.js'
 import { cancelAnalysis, learningMenu, requestAnalysis } from './learning.js'
 import { editProfile, portrait } from './profile-editor.js'
 import { createBoard } from './board.js'
@@ -19,10 +20,11 @@ for (const el of document.querySelectorAll('[data-icon]')) {
   el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon))
   if (el.ariaLabel) el.title = el.ariaLabel
 }
-const key = 'sakkarena.v1'
-const roomKey = 'sakkarena.online.v1'
-const profileKey = 'sakkarena.profiles.v1'
-const finishedKey = 'sakkarena.finished.v1'
+await restoreAccount()
+const key = scoped('sakkarena.v1')
+const roomKey = scoped('sakkarena.online.v1')
+const profileKey = scoped('sakkarena.profiles.v1')
+const finishedKey = scoped('sakkarena.finished.v1')
 let online = null
 let players
 try {
@@ -30,12 +32,14 @@ try {
 } catch {
   players = profiles()
 }
-function saveProfiles() {
+if (signedInPlayer()) players.player = signedInPlayer()
+function saveProfiles(sync = true) {
   try {
     localStorage.setItem(profileKey, JSON.stringify(players))
   } catch {
     notify('A profil mentését a böngésző nem engedélyezi.')
   }
+  if (sync) syncPlayer(players.player, notify)
   online?.setProfile(players.player)
 }
 function updateScores() {
@@ -225,13 +229,19 @@ function status() {
 }
 function showProfile(second = false) {
   const who = second ? players.local : players.player
-  editProfile(who, second, modal, (changes) => {
-    Object.assign(who, changes)
-    saveProfiles()
-    online?.sync()
-    $('modal').close()
-    renderPlayers()
-  })
+  editProfile(
+    who,
+    second,
+    modal,
+    (changes) => {
+      Object.assign(who, changes)
+      saveProfiles(!second)
+      online?.sync()
+      $('modal').close()
+      renderPlayers()
+    },
+    !!signedInPlayer(),
+  )
 }
 $('player').querySelector('.avatar').onclick = () => showProfile()
 $('opponent').querySelector('.avatar').onclick = () => {
@@ -543,6 +553,13 @@ $('modal').addEventListener('close', () => {
   if (!$('modal').open) cancelAnalysis()
 })
 $('close').onclick = () => $('modal').close()
+setupAccount({
+  modal,
+  notify,
+  player: () => players.player,
+  inRoom: () => !!online,
+  edit: () => showProfile(),
+})
 $('learn').onclick = () =>
   learningMenu(
     modal,

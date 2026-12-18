@@ -1,0 +1,235 @@
+import { profile } from './profile.js'
+
+// Both the GitHub Pages game and the Railway copy use the same accounts.
+// Never accept an API address from a link, saved game or another player.
+const api = location.hostname.endsWith('.github.io') ? 'https://sakkarena.up.railway.app' : location.origin
+const sessionKey = 'sakkarena.session.v1'
+const $ = (id) => document.getElementById(id)
+let token, account, pending, saving
+let startupNotice = ''
+const issues = {
+  400: 'Ellenőrizd az e-mail-címet.',
+  401: 'A kód hibás vagy lejárt. Ellenőrizd a legutóbbi levelet, vagy kérj új kódot.',
+  429: 'Túl sok kódkérés. Kérlek, próbáld meg később.',
+  502: 'A levélküldés nem sikerült. Próbáld újra később.',
+  503: 'Az e-mailes belépés még nincs bekapcsolva.',
+}
+const unavailable = 'A fiókszolgáltatás most nem érhető el. Vendégként tovább játszhatsz.'
+
+async function call(path, body = {}, auth = false) {
+  const headers = { 'Content-Type': 'application/json' }
+  if (auth) headers.Authorization = 'Bearer ' + token
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), path === 'code' ? 30000 : 12000)
+  try {
+    const response = await fetch(api + '/' + path, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      signal: controller.signal,
+      keepalive: path === 'profile',
+    })
+    if (!response.ok) throw Object.assign(new Error('Account request failed'), { status: response.status })
+    return await response.json()
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export async function restoreAccount() {
+  try {
+    token = sessionStorage.getItem(sessionKey)
+    if (!token) return
+    const saved = await call('me', {}, true)
+    account = { id: saved.id, version: saved.version, player: profile(saved.profile) }
+  } catch (error) {
+    if (!token) return
+    if (error.status === 401) {
+      sessionStorage.removeItem(sessionKey)
+      startupNotice = 'A belépés lejárt. Új kóddal ismét bejelentkezhetsz.'
+    } else startupNotice = unavailable
+    token = null
+  }
+}
+
+export const scoped = (name) => (account ? name + '.' + account.id : name)
+export const signedInPlayer = () => account?.player
+
+// Serialize writes and reject stale edits from another device.
+export function syncPlayer(player, notify) {
+  if (!account) return
+  pending = profile(player)
+  if (saving) return saving
+  saving = (async () => {
+    try {
+      while (pending) {
+        const next = pending
+        const res = await call('profile', { version: account.version, profile: next }, true)
+        account.version = res.version
+        if (pending === next) pending = null
+      }
+    } catch (e) {
+      notify(
+        e.status === 409
+          ? 'Másik eszközön változott a profil. Frissítsd az oldalt.'
+          : e.status === 401
+            ? 'Lejárt a bejelentkezés. Lépj be újra.'
+            : 'A profil mentése csak ezen az eszközön sikerült.',
+      )
+    } finally {
+      saving = null
+    }
+  })()
+  return saving
+}
+
+export function setupAccount({ modal, notify, player, inRoom, edit }) {
+  const button = $('account')
+  if (account) {
+    button.classList.add('signedIn')
+    button.setAttribute('aria-label', 'Fiókom')
+    button.title = button.querySelector('span').textContent = 'Fiókom'
+  }
+  if (startupNotice) notify(startupNotice)
+
+  function view(title, content) {
+    modal(title, '<div id="accountPanel">' + content + '</div>')
+    const panel = $('accountPanel')
+    const active = () => panel.isConnected && $('modal').open
+    const error = (message) => {
+      if (active()) panel.querySelector('[role=alert]').textContent = message
+    }
+    return { panel, active, error }
+  }
+  const guest = '<button class="secondary" id="guest">Játék vendégként</button>'
+  const warning = '<p role="alert"></p>'
+  function show() {
+    if (inRoom()) {
+      view(
+        'Online játszma',
+        '<p>Fiókváltás előtt lépj ki a szobából. Így a parti a megfelelő profilhoz tartozik.</p>',
+      )
+      return
+    }
+    if (account) {
+      const { active, error } = view(
+        'Fiókom',
+        '<p>A profilod, az eredményeid és az Élő-pontszámod másik eszközön is elérhető ugyanazzal az e-mail-címmel.</p>' +
+          '<p class="note">A bejelentkezés ezen a lapon legfeljebb 7 napig érvényes.</p>' +
+          '<button class="primary" id="editAccount">Saját profil</button>' +
+          warning +
+          '<button class="secondary" id="logout">Kijelentkezés</button>',
+      )
+      $('editAccount').onclick = edit
+      $('logout').onclick = async (e) => {
+        e.target.disabled = true
+        await saving
+        if (!active()) return
+        try {
+          await call('logout', {}, true)
+        } catch {
+          error('A szerver nem elérhető. A kijelentkezés csak ezen a lapon történt meg.')
+        }
+        sessionStorage.removeItem(sessionKey)
+        location.reload()
+      }
+      return
+    }
+    const { active, panel } = view('Bejelentkezés', '<p role="status">Kapcsolódás…</p>' + guest)
+    $('guest').onclick = () => $('modal').close()
+    call('status')
+      .then((result) => {
+        if (!active()) return
+        if (result.emailEnabled) return emailForm()
+        panel.querySelector('p').textContent =
+          issues[503] + ' A játék addig is elmenti a profilodat ebben a böngészőben.'
+      })
+      .catch(() => {
+        if (active()) panel.querySelector('p').textContent = unavailable
+      })
+  }
+
+  function emailForm(previous = '') {
+    const { active, error } = view(
+      'Bejelentkezés',
+      '<p>Küldünk egy hatjegyű belépési kódot. Első belépéskor automatikusan létrejön a fiókod.</p>' +
+        '<form id="requestCode"><label>E-mail-cím<input type="email" name="email" autocomplete="email" placeholder="nev@pelda.hu" maxlength="254" autocapitalize="off" spellcheck="false" required></label>' +
+        '<p class="note">Az ellenfeled nem látja az e-mail-címedet.</p>' +
+        warning +
+        '<button class="primary">Kód küldése</button></form>' +
+        guest,
+    )
+    const form = $('requestCode')
+    const field = form.elements.email
+    field.value = previous
+    field.focus()
+    $('guest').onclick = () => $('modal').close()
+    form.onsubmit = async (e) => {
+      e.preventDefault()
+      const submit = form.querySelector('button')
+      if (submit.disabled) return
+      const email = field.value.trim()
+      field.readOnly = submit.disabled = true
+      submit.textContent = 'Küldés…'
+      error('')
+      try {
+        sessionStorage.setItem('sakkarena.check', '1')
+        sessionStorage.removeItem('sakkarena.check')
+        const { challenge } = await call('code', { email })
+        if (active()) codeForm(email, challenge)
+      } catch (err) {
+        error(
+          err.name === 'SecurityError'
+            ? 'A belépéshez engedélyezd a böngésző tárhelyét.'
+            : issues[err.status] || unavailable,
+        )
+        field.readOnly = submit.disabled = false
+        submit.textContent = 'Kód küldése'
+      }
+    }
+  }
+
+  function codeForm(email, challenge) {
+    const { active, error } = view(
+      'Belépési kód',
+      '<p>A kódot ide küldtük<br><strong id="sentTo"></strong></p>' +
+        '<form id="verifyCode"><label>Hatjegyű kód<input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></label>' +
+        '<p class="note">A kód 10 percig érvényes. Ha nem találod a levelet, nézd meg a spam mappát is.</p>' +
+        '<label class="copyGuest"><input type="checkbox" name="copy">Új fióknál átmásolom a vendégprofilomat a képpel és az eredményekkel együtt.</label>' +
+        warning +
+        '<button class="primary">Belépés</button></form>' +
+        '<button class="secondary" id="anotherCode">Másik cím vagy új kód</button>',
+    )
+    $('sentTo').textContent = email
+    const form = $('verifyCode')
+    const field = form.elements.code
+    field.focus()
+    $('anotherCode').onclick = () => emailForm(email)
+    form.onsubmit = async (e) => {
+      e.preventDefault()
+      const submit = form.querySelector('button')
+      if (submit.disabled) return
+      submit.disabled = $('anotherCode').disabled = true
+      submit.textContent = 'Ellenőrzés…'
+      error('')
+      try {
+        const initial = form.elements.copy.checked ? profile(player()) : undefined
+        const result = await call('verify', { challenge, code: field.value, initial })
+        if (!active()) return
+        sessionStorage.setItem(sessionKey, result.token)
+        location.reload()
+      } catch (err) {
+        if (!active()) return
+        error(issues[err.status] || unavailable)
+        submit.disabled = $('anotherCode').disabled = false
+        submit.textContent = 'Belépés'
+        field.select()
+      }
+    }
+  }
+  button.onclick = show
+}
