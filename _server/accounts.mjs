@@ -195,13 +195,22 @@ export function createAccounts({
       .get(key, now())
     if (!row) throw new RequestError(401)
     const arena = row.address === arenaOwner
-    if (['/club', '/spin', '/frame', '/reviews', '/dismiss', '/players', '/gift'].includes(req.url))
+    if (
+      ['/club', '/style', '/spin', '/frame', '/reviews', '/dismiss', '/players', '/gift'].includes(req.url)
+    )
       return extras.request(req.url, body, row.id, arena)
-    const { owned, frame } = extras.read(row.id)
+    const extrasData = extras.read(row.id)
+    const { owned, frame } = extrasData
     if (req.url === '/me') {
       const data = JSON.parse(row.data)
       if (arena && !data.arena) data.pieceSet = 'arena'
-      return { id: row.id, profile: profile(data, 'n', arena, owned), frame, version: row.version }
+      return {
+        id: row.id,
+        profile: profile(data, 'n', arena, owned),
+        frame,
+        rewards: extrasData,
+        version: row.version,
+      }
     }
     if (req.url === '/profile') {
       if (!body.profile || typeof body.profile !== 'object' || !Number.isSafeInteger(body.version))

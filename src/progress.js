@@ -57,7 +57,14 @@ export function trophies(player) {
     ['Csillaggyűjtő', 'Gyűjts 24 csillagot', p.stars, 24, 'star'],
     ['Százados', 'Szerezz 100 győzelmet', player.wins, 100, 'trophy'],
     ['Legenda', 'Szerezz 1000 győzelmet', player.wins, 1000, 'crown'],
-  ].map(([name, text, value, goal, icon]) => ({ name, text, value, goal, icon, earned: value >= goal }))
+  ].map(([name, text, value, goal, icon], i) => ({
+    name,
+    text,
+    value,
+    goal,
+    icon,
+    earned: value >= goal || !!player.owned?.includes('cup' + i),
+  }))
 }
 
 // Only the last result of an undoable match needs a receipt. A puzzle solved

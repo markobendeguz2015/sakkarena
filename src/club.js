@@ -1,8 +1,11 @@
+import { glow, seasonPanel } from './showcase.js'
+import { titles, auras, cups, seasonItems } from './seasons.js'
 import { clubCall, currentAccount } from './account.js'
 import { frames, giftableSets } from './piece-sets.js'
 
 const colors = ['#ffc659', '#41e1d9', '#c398ff', '#ff846e', '#78efaa', '#b5ccff']
 export function decorate(picture) {
+  glow(picture)
   const color = colors[currentAccount()?.frame]
   picture.style.boxShadow = color ? '0 0 0 3px ' + color + ',0 0 15px ' + color + '99' : ''
 }
@@ -30,6 +33,7 @@ export function clubPanels(modal, back) {
     const bar = document.createElement('div')
     bar.className = 'clubBar'
     document.getElementById('rewardHub').prepend(bar)
+    seasonPanel(bar)
     bar.innerHTML = '<button class="primary">Napi szerencsekerék</button>'
     bar.firstChild.onclick = () => (account ? wheel() : document.getElementById('account').click())
     if (!account) bar.firstChild.textContent += ' · Belépés'
@@ -132,7 +136,7 @@ export function clubPanels(modal, back) {
       `<label>Játékos neve vagy ajándékazonosítója<input maxlength="43" type="search"></label>
  <button class="secondary" id="lookup">Keresés</button>
  <select aria-label="Címzett" disabled></select>
- <label>Bábukészlet vagy profilkeret<select id="gift"><optgroup label="Bábukészletek"></optgroup><optgroup label="Profilkeretek"></optgroup></select></label>
+ <label>Ajándék<select id="gift"><optgroup label="Bábukészletek"></optgroup><optgroup label="Profilkeretek"></optgroup></select></label>
  <button class="primary" id="give" disabled>Ajándék küldése</button>
  <button class="secondary" id="flags">Gyanús partik</button>`,
     )
@@ -143,6 +147,18 @@ export function clubPanels(modal, back) {
       input = find('input')
     giftableSets.forEach((s) => gift.children[0].append(new Option(s.name, s.id)))
     frames.forEach((name, i) => gift.children[1].append(new Option(name + ' · keret', i)))
+    const month = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' }).format().slice(0, 7)
+    for (const [label, items] of [
+      ['Címek', titles],
+      ['Animált keretek', auras],
+      ['Szezon · ' + month, seasonItems(month)],
+      ['Trófeák', cups],
+    ]) {
+      const group = document.createElement('optgroup')
+      group.label = label
+      items.forEach((item) => group.append(new Option(item.name, item.id)))
+      gift.append(group)
+    }
     input.oninput = () => {
       give.disabled = target.disabled = true
       target.replaceChildren()
@@ -167,7 +183,7 @@ export function clubPanels(modal, back) {
     })
     action(give, status, async () => {
       const id = target.value,
-        item = gift.selectedIndex < giftableSets.length ? gift.value : Number(gift.value)
+        item = gift.selectedOptions[0].parentNode === gift.children[1] ? Number(gift.value) : gift.value
       if (
         !id ||
         !confirm(

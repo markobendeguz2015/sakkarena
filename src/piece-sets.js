@@ -104,6 +104,24 @@ export const pieceSets = [
 
 export const gifts = [
   {
+    id: 'eclipse',
+    name: 'Napfogyatkozás',
+    wins: 0,
+    finish: 'royal',
+    light: '#fff6c4',
+    dark: '#200b31',
+    accent: '#ff8733',
+  },
+  {
+    id: 'nebula',
+    name: 'Csillagköd',
+    wins: 0,
+    finish: 'gem',
+    light: '#ffd4fa',
+    dark: '#281666',
+    accent: '#ef77ff',
+  },
+  {
     id: 'nova',
     name: 'Szupernóva',
     wins: 0,

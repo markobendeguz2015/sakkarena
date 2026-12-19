@@ -1,3 +1,4 @@
+import { showcase, titleName, refreshRewards } from './showcase.js'
 import { decorate, clubPanels } from './club.js'
 import { CompetitionGame, competitionSummary } from './competition.js'
 import { profiles, score, engineRatings } from './profile.js'
@@ -277,6 +278,7 @@ function showProfile(second = false) {
     !!signedInPlayer(),
   )
   setupCollection(second)
+  showcase(who, icon, second)
   $('profileRewards').onclick = () => {
     // Restore the same form so even unsaved names and photos survive a visit.
     const form = $('profileEditor')
@@ -302,6 +304,7 @@ function player(id, color, data, fallback) {
   $('clock-' + color).classList.toggle('active', active)
   const heading = root.querySelector('h2')
   heading.textContent = heading.title = data?.name || fallback
+  if (id === 'player' && titleName()) heading.textContent += ' · ' + titleName()
   const edit = root.querySelector('.avatar')
   edit.disabled = id === 'opponent' && match.options.mode !== 'local'
   edit.title = edit.ariaLabel = edit.disabled
@@ -1060,6 +1063,8 @@ function connectRoom(game, seat) {
   const room = new Room(match, seat, (move, event) => {
     if (room !== online) return
     if (event === 'complete') {
+      if (seat.managed && signedInPlayer())
+        refreshRewards().catch(() => notify('A jutalmakat a Jutalmak menüben frissítheted.'))
       engine.cancel()
       resetBoardInput()
       if (move) moveSound(move)

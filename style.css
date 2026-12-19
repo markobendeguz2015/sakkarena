@@ -3636,3 +3636,86 @@ dialog:has(#rewardHub) {
     font-size: 20px;
   }
 }
+.displayCase {
+  margin: 12px 0;
+  padding: 13px;
+  border-radius: 15px;
+  border: 1px solid #ffda9138;
+  background: linear-gradient(125deg, #47304d, #23223d);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.displayCase summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--gold);
+}
+.displayCase label,
+.displayCase small {
+  display: block;
+  margin-top: 8px;
+}
+.displayCase select {
+  width: 100%;
+  margin-top: 5px;
+}
+.displayCase small {
+  color: #d8cee9;
+}
+.prizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 7px;
+  margin-top: 12px;
+}
+.prizes span {
+  text-align: center;
+  padding: 10px 3px;
+  border-radius: 10px;
+  background: linear-gradient(#ffda911a, #140f2666);
+  font-size: 12px;
+  box-shadow: 0 3px #be8f56;
+}
+.prizes .icon {
+  display: block;
+  margin: 0 auto 6px;
+  width: 28px;
+  height: 28px;
+  color: var(--gold);
+  filter: drop-shadow(0 2px 6px #ffc55a60);
+}
+.taskLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px solid #ffffff20;
+}
+.taskLine small {
+  margin-top: 1px;
+}
+.taskLine b {
+  color: #89efd3;
+  white-space: nowrap;
+}
+.portrait.glowing {
+  outline: 3px solid var(--aura);
+  outline-offset: 2px;
+  animation: halo 2.8s ease-in-out infinite alternate;
+}
+@keyframes halo {
+  from {
+    outline-offset: 1px;
+    filter: drop-shadow(0 0 2px var(--aura));
+  }
+  to {
+    outline-offset: 4px;
+    filter: drop-shadow(0 0 7px var(--aura));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait.glowing {
+    animation: none;
+  }
+}

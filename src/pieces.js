@@ -433,7 +433,7 @@ export function pieceLibrary() {
       const palette = palettes[color]
       const set = sets[color]
       palette.finish.value = { metal: 1, gem: 2, royal: 3 }[set.finish] || 0
-      palette.rank.value = { pro: 1, master: 2, grandmaster: 3, arena: 4,nova: 2 }[set.id] || 0
+      palette.rank.value = { pro: 1, master: 2, grandmaster: 3, arena: 4,eclipse: 3, nova: 2 }[set.id] || 0
       if (set.finish) {
         palette.tint.value.set(color === 'w' ? set.light : set.dark).convertLinearToSRGB()
         palette.trim.value.set(set.accent).convertLinearToSRGB()

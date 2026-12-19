@@ -48,6 +48,7 @@ export async function restoreAccount() {
     const saved = await call('me', {}, true)
     account = {
       frame: saved.frame,
+      rewards: saved.rewards,
       id: saved.id,
       version: saved.version,
       player: profile(saved.profile, 'n', saved.profile.arena === true, saved.profile.owned),

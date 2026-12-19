@@ -66,7 +66,7 @@ export function collectionButton(button, player, icon, save) {
             const locked = lockedFor(player, set)
             return `<button type="button" class="setCard" data-set="${set.id}" style="--shine:${set.accent}" ${locked ? 'disabled' : ''}>
             ${icon(locked ? 'lock' : 'check')}${preview(set)}
-            <strong>${set.name}</strong><small>${player.owned?.includes(set.id) ? 'Ajándék' : set === arenaSet ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet'}</small>
+            <strong>${set.name}</strong><small>${['eclipse', 'nebula'].includes(set.id) ? 'Titkos' : player.owned?.includes(set.id) ? 'Ajándék' : set === arenaSet ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet'}</small>
           </button>`
           })
           .join('')}

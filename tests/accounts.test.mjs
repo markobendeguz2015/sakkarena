@@ -713,3 +713,53 @@ test('a gifted Grandmaster set stays selectable at zero wins without unlocking o
     assert.equal(profile.pieceSet, version === 0 ? undefined : 'grandmaster')
   }
 })
+
+test('styles and secret sets require actual grants, including for the owner', async (t) => {
+  const { login, post } = await setup(t, { arenaEmail: address })
+  const admin = await login(address),
+    player = await login('friend@example.org')
+  const { id, rewards } = await post('me', {}, player)
+  const style = { aura: 'polar', title: 'mate' }
+  for (const user of [admin, player]) assert.equal((await post('style', style, user)).status, 403)
+  await post(
+    'profile',
+    { version: 0, profile: { owned: ['mate', 'nebula'], pieceSet: 'nebula', wins: 999 } },
+    player,
+  )
+  assert.equal((await post('me', {}, player)).profile.pieceSet, undefined)
+  for (const item of ['mate', 'polar', 'nebula', 'cup1', 'medal' + rewards.month]) {
+    assert.equal((await post('gift', { id, item }, player)).status, 403)
+    assert.equal((await post('gift', { id, item }, admin)).status, 200)
+  }
+  assert.equal((await post('style', style, player)).status, 200)
+  const saved = await post('me', {}, player)
+  assert.equal(saved.rewards.title, 'mate')
+  assert.equal(saved.rewards.aura, 'polar')
+  assert.equal(saved.rewards.monthly, 0)
+  assert.equal(saved.profile.wins, 999)
+})
+test('Budapest season rolls over, retaining earned prizes and excluding guests', async () => {
+  const { club } = await import('../_server/club.mjs')
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(':memory:')
+  db.exec("CREATE TABLE players(id TEXT PRIMARY KEY);INSERT INTO players VALUES('a'),('b')")
+  let now = Date.parse('2026-03-31T21:59Z')
+  const c = club(db, () => now, Error)
+  const seats = ['a', 'b'].map((id) => ({ player: { identity: { id, registered: true } } }))
+  const game = {
+    seats,
+    winner: seats[0],
+    match: { options: { minutes: 3 }, game: { isCheckmate: () => true } },
+    durations: [[], []],
+  }
+  for (let i = 0; i < 25; i++) c.review(game)
+  now += 120000
+  assert.equal(c.read('a').monthly, 0)
+  for (const item of ['bolt', 'mate', 'polar', 'nebula', 'eclipse', 'title2026-03', 'medal2026-03'])
+    assert.ok(c.read('a').owned.includes(item))
+  assert.deepEqual(c.read('b').owned, [])
+  seats[1].player.identity.registered = false
+  c.review(game)
+  assert.equal(c.read('a').wins, 25)
+  db.close()
+})

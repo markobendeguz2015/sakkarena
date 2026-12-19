@@ -1,3 +1,4 @@
+import { titles, auras, secrets, cups, seasonItems, archive } from '../src/seasons.js'
 import { randomInt } from 'node:crypto'
 import { frames, giftableSets } from '../src/piece-sets.js'
 
@@ -21,7 +22,29 @@ export function club(db, now, ErrorType) {
     )
   const write = (id, data) =>
     db.prepare('INSERT OR REPLACE INTO cosmetics VALUES(?,?)').run(id, JSON.stringify(data))
+  function snapshot(id) {
+    const data = read(id)
+    const month = date.format(now()).slice(0, 7)
+    if (data.month !== month) {
+      data.month = month
+      data.monthly = 0
+    }
+    return data
+  }
   function review(g) {
+    const ids = g.seats.map((s) => s.player.identity?.registered && s.player.identity.id)
+    if (g.winner && ids.every(Boolean) && ids[0] !== ids[1]) {
+      const id = g.winner.player.identity.id
+      const data = snapshot(id)
+      data.wins = (data.wins || 0) + 1
+      data.monthly++
+      if ([1, 3].includes(g.match.options.minutes)) data.fast = (data.fast || 0) + 1
+      if (g.match.game.isCheckmate()) data.mates = (data.mates || 0) + 1
+      for (const r of [...titles, ...auras, ...secrets, ...seasonItems(data.month)])
+        if (data[r.key] >= r.goal && !data.owned.includes(r.id)) data.owned.push(r.id)
+      write(id, data)
+    }
+
     for (const [i, s] of g.seats.entries()) {
       const result = pattern(g.durations[i])
       if (!result) continue
@@ -38,7 +61,7 @@ export function club(db, now, ErrorType) {
     }
   }
   function request(path, body, id, admin) {
-    const data = read(id),
+    const data = snapshot(id),
       today = date.format(now())
     if (path === '/club') return { ...data, ready: data.day !== today }
     if (path === '/spin') {
@@ -54,6 +77,19 @@ export function club(db, now, ErrorType) {
     if (path === '/frame') {
       if (body.frame !== -1 && !data.frames.includes(body.frame)) throw new ErrorType(403)
       data.frame = body.frame
+      write(id, data)
+      return {}
+    }
+    if (path === '/style') {
+      for (const [key, list] of [
+        ['title', [...titles, ...archive(data.owned, 'title')]],
+        ['aura', auras],
+      ]) {
+        const value = body[key]
+        if (value !== '' && (!data.owned.includes(value) || !list.some((r) => r.id === value)))
+          throw new ErrorType(403)
+        data[key] = value
+      }
       write(id, data)
       return {}
     }
@@ -87,7 +123,9 @@ export function club(db, now, ErrorType) {
       db.prepare('SELECT id FROM players WHERE id=?').get(body.id)
     ) {
       const target = read(body.id)
-      const key = giftableSets.some((s) => s.id === body.item)
+      const key = [...giftableSets, ...titles, ...auras, ...cups, ...seasonItems(data.month)].some(
+        (s) => s.id === body.item,
+      )
         ? 'owned'
         : Number.isInteger(body.item) && frames[body.item]
           ? 'frames'
@@ -100,5 +138,5 @@ export function club(db, now, ErrorType) {
     }
     throw new ErrorType(400)
   }
-  return { read, request, review }
+  return { read: snapshot, request, review }
 }
