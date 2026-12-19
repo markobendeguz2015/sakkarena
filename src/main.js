@@ -662,6 +662,21 @@ setupAccount({
   inRoom: () => !!online,
   edit: () => showProfile(),
 })
+function openStore(back) {
+  return shop(modal, back, (id) => {
+    if (!Object.hasOwn(themes, id)) {
+      chooseBackground(id, notify)
+      $('modal').close()
+      return
+    }
+    match.options.theme = id
+    draw()
+    save()
+    $('modal').close()
+    notify(themes[id].name + ' tábla kiválasztva.')
+  })
+}
+$('arenaShop').onclick = () => openStore()
 function showRewards(second = false, back) {
   const who = second ? players.local : players.player
   rewardsPanel({
@@ -696,20 +711,8 @@ function showRewards(second = false, back) {
     btn.id = 'openShop'
     btn.textContent = signedInPlayer()
       ? 'Arénabolt · ' + (currentAccount().rewards?.coins || 0) + ' ◈'
-      : 'Arénabolt · Belépés'
-    btn.onclick = () =>
-      shop(modal, returnToRewards, (id) => {
-        if (!Object.hasOwn(themes, id)) {
-          chooseBackground(id, notify)
-          $('modal').close()
-          return
-        }
-        match.options.theme = id
-        draw()
-        save()
-        $('modal').close()
-        notify(themes[id].name + ' tábla kiválasztva.')
-      })
+      : 'Arénabolt'
+    btn.onclick = () => openStore(returnToRewards)
     document.querySelector('.clubBar').append(btn)
   }
   if (back) {
