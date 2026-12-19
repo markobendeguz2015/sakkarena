@@ -3457,12 +3457,18 @@ dialog:has(#rewardHub) {
   backdrop-filter: none;
 }
 @keyframes mate-blue {
-  0% { opacity: 0; }
-  26% { opacity: 1; }
-  100% { opacity: 0; }
+  0% {
+    opacity: 0;
+  }
+  26% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
-#sound[aria-pressed="false"] {
+#sound[aria-pressed='false'] {
   color: #ffb09f;
   border-color: #ff977e90;
   background: #612638;
@@ -3471,4 +3477,30 @@ dialog:has(#rewardHub) {
   font-size: 13px;
   color: var(--gold);
   margin: 8px 0;
+}
+
+.arenaPair {
+  display: flex;
+  flex: none;
+  width: 76px;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 2px 6px #41ffed44);
+}
+.arenaPair i {
+  flex: none;
+  width: 62%;
+  aspect-ratio: 1;
+  background: url(assets/sets/arena.webp) 100% 0 / 600% 200% no-repeat;
+}
+.arenaPair i + i {
+  margin-left: -19%;
+  background-position: 80% 100%;
+}
+.setCard .arenaPair {
+  width: min(90%, 98px);
+}
+.setCard[data-set='arena']:not([aria-pressed='true']) {
+  border-color: #59e4dc88;
+  background: linear-gradient(145deg, #13384b, #201932);
 }

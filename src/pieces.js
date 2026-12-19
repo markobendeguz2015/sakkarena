@@ -133,6 +133,18 @@ function glaze(finish, stone, gold, cut = false) {
             cl += mix(trim,highlight,.32) * (gleam + .13*smoothstep(.62,.95,-r.y));
           #endif
         }
+        if (rank > 3.5) {
+          float h = localPos.y;
+          float angle = atan(localPos.z,localPos.x);
+          float arch = abs(cos(8.*angle));
+          float stripe = abs(h - .197 - .042 * arch);
+          vec3 aqua = vec3(.08,.98,.92);
+          if (length(localPos.xz) > .21 && (stripe < .014 || abs(h-.326)<.012 || abs(h-.704)<.012)) {
+            cl = aqua + .22 * highlight;
+          } else {
+            cl += aqua * (.13 * pow(arch,8.) + .42 * rim);
+          }
+        }
         bool accent = false;
         #if GOLD
           accent = true;
@@ -142,7 +154,7 @@ function glaze(finish, stone, gold, cut = false) {
             float y = localPos.y;
             accent = abs(y-.289)<.014 || abs(y-.732)<.011 || abs(y-.939)<.012;
             if (rank > 1.5) accent = accent || abs(y-.14)<.015 || abs(y-.048)<.009;
-            if (rank > 2.5 && abs(y-.195)<.044) {
+            if (rank > 2.5 && rank < 3.5 && abs(y-.195)<.044) {
               float wave = abs(cos(12.*atan(localPos.z,localPos.x)));
               accent = abs(y-.195)*24. + wave < .85;
             }
@@ -421,7 +433,7 @@ export function pieceLibrary() {
       const palette = palettes[color]
       const set = sets[color]
       palette.finish.value = { metal: 1, gem: 2, royal: 3 }[set.finish] || 0
-      palette.rank.value = { pro: 1, master: 2, grandmaster: 3 }[set.id] || 0
+      palette.rank.value = { pro: 1, master: 2, grandmaster: 3, arena: 4 }[set.id] || 0
       if (set.finish) {
         palette.tint.value.set(color === 'w' ? set.light : set.dark).convertLinearToSRGB()
         palette.trim.value.set(set.accent).convertLinearToSRGB()

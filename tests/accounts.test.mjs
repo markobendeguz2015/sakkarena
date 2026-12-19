@@ -631,3 +631,22 @@ test('Gmail API sends a working OTP, protects secrets, refreshes after restart a
   assert.equal((await restart()).deliver, null)
   assert.equal(provider.messages.length, 4)
 })
+
+test('Aréna is exclusive to the verified address and remembers selection', async (t) => {
+  const { post, login } = await setup(t, { arenaEmail: address })
+  const forged = { name: 'Beni', arena: true, pieceSet: 'arena', wins: 1000 }
+  const a = await login(address, { name: 'Beni' }),
+    b = await login('other@example.org', forged)
+  const own = await post('me', {}, a)
+  assert.equal(own.profile.arena, true)
+  assert.equal(own.profile.pieceSet, 'arena')
+  for (const token of [a, b]) {
+    const save = await post('profile', { version: 0, profile: forged }, token)
+    assert.equal(save.status, 200)
+    const { profile } = await post('me', {}, token)
+    assert.equal(profile.arena === true, token === a)
+    assert.equal(profile.pieceSet === 'arena', token === a)
+  }
+  await post('profile', { version: 1, profile: { name: 'Beni', pieceSet: 'wood' } }, a)
+  assert.equal((await post('me', {}, a)).profile.pieceSet, 'wood')
+})

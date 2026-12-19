@@ -46,7 +46,11 @@ export async function restoreAccount() {
     token = sessionStorage.getItem(sessionKey)
     if (!token) return
     const saved = await call('me', {}, true)
-    account = { id: saved.id, version: saved.version, player: profile(saved.profile) }
+    account = {
+      id: saved.id,
+      version: saved.version,
+      player: profile(saved.profile, 'n', saved.profile.arena === true),
+    }
   } catch (error) {
     if (!token) return
     if (error.status === 401) {
@@ -75,7 +79,7 @@ export const signedInPlayer = () => account?.player
 // Serialize writes and reject stale edits from another device.
 export function syncPlayer(player, notify) {
   if (!account) return
-  pending = profile(player)
+  pending = profile(player, 'n', account.player.arena === true)
   if (saving) return saving
   saving = (async () => {
     try {

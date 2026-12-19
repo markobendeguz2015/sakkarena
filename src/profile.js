@@ -31,10 +31,10 @@ function counter(n) {
 
 // Never fetch a URL supplied by another player. Only the small JPEG thumbnail
 // created by the editor or a local chess piece can be used as an avatar.
-export function profile(data, fallback = 'n') {
+export function profile(data, fallback = 'n', arena = false) {
   const avatar = data?.avatar
   const wins = counter(data?.wins)
-  const pinned = chosenSet(data?.pieceSet, wins)
+  const pinned = chosenSet(data?.pieceSet, wins, arena)
   const photo =
     typeof avatar === 'string' &&
     avatar.length <= 20000 &&
@@ -44,6 +44,7 @@ export function profile(data, fallback = 'n') {
     avatar: avatars.includes(avatar) || photo ? avatar : fallback,
     wins,
     ...(data?.progress && { progress: progress(data.progress) }),
+    ...(arena && { arena: true }),
     ...(pinned && { pieceSet: pinned.id }),
     losses: counter(data?.losses),
     rating: rating(data?.rating),
@@ -75,7 +76,8 @@ export function score(players, match) {
     }
     // Undoing a win also undoes any unlock that depended on it.
     const winner = won ? players.player : players[mode]
-    if (amount < 0 && winner?.pieceSet && !chosenSet(winner.pieceSet, winner.wins)) delete winner.pieceSet
+    if (amount < 0 && winner?.pieceSet && !chosenSet(winner.pieceSet, winner.wins, winner.arena))
+      delete winner.pieceSet
   }
   if (match.counted) {
     undoResult(players.player, match.rewardUndo?.player)

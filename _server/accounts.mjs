@@ -45,6 +45,7 @@ export function createAccounts({
   gmail,
   google,
   now = Date.now,
+  arenaEmail,
   railway = false,
   serveGame,
 }) {
@@ -63,6 +64,7 @@ export function createAccounts({
     ].join(';'),
   )
   const digest = (value) => createHmac('sha256', secret).update(value).digest('hex')
+  const arenaOwner = arenaEmail && digest('email:' + arenaEmail.trim().toLowerCase())
   // Keep the remaining attempts and delivery limits across restarts and sleep.
   function prune() {
     db.prepare('DELETE FROM codes WHERE expires <= ?').run(now())
@@ -186,17 +188,22 @@ export function createAccounts({
     }
     const row = db
       .prepare(
-        'SELECT id, data, version FROM players JOIN sessions ON player=id WHERE digest=? AND expires>?',
+        'SELECT id, address, data, version FROM players JOIN sessions ON player=id WHERE digest=? AND expires>?',
       )
       .get(key, now())
     if (!row) throw new RequestError(401)
-    if (req.url === '/me') return { id: row.id, profile: JSON.parse(row.data), version: row.version }
+    const arena = row.address === arenaOwner
+    if (req.url === '/me') {
+      const data = JSON.parse(row.data)
+      if (arena && !data.arena) data.pieceSet = 'arena'
+      return { id: row.id, profile: profile(data, 'n', arena), version: row.version }
+    }
     if (req.url === '/profile') {
       if (!body.profile || typeof body.profile !== 'object' || !Number.isSafeInteger(body.version))
         throw new RequestError(400)
       if (row.version !== body.version) throw new RequestError(409)
       db.prepare('UPDATE players SET data=?, version=version+1 WHERE id=?').run(
-        JSON.stringify(profile(body.profile)),
+        JSON.stringify(profile(body.profile, 'n', arena)),
         row.id,
       )
       return { version: row.version + 1 }

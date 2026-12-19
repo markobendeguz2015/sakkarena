@@ -102,16 +102,27 @@ export const pieceSets = [
   },
 ]
 
+export const arenaSet = {
+  id: 'arena',
+  name: 'Aréna',
+  wins: 0,
+  finish: 'royal',
+  light: '#d8fff9',
+  dark: '#10153e',
+  accent: '#41ffed',
+}
+
 export function highestSet(wins) {
   return pieceSets.findLast((set) => set.wins <= wins) || pieceSets[0]
 }
 
-export function chosenSet(id, wins) {
+export function chosenSet(id, wins, arena = false) {
+  if (arena && id === arenaSet.id) return arenaSet
   return pieceSets.find((set) => set.id === id && set.wins <= wins)
 }
 
 export function activeSet(player) {
-  return chosenSet(player?.pieceSet, player?.wins) || highestSet(player?.wins)
+  return chosenSet(player?.pieceSet, player?.wins, player?.arena) || highestSet(player?.wins)
 }
 
 export function boardSets(players, { mode, side }, remote) {
