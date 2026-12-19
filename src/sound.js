@@ -16,11 +16,6 @@ export const voices = {
 // resonances give wood a knock, while the crystal overtones ring out.
 const partials = {
   classic: [['triangle', 1, 0.2, 0.18]],
-  wood: [
-    ['sine', 1.45, 0.32, 0.078],
-    ['sine', 2.52, 0.17, 0.047],
-    ['triangle', 4.28, 0.085, 0.025],
-  ],
   crystal: [
     ['sine', 2, 0.16, 0.48],
     ['sine', 4.01, 0.07, 0.29],
@@ -31,10 +26,41 @@ const partials = {
     ['sine', 1.4, 0.15, 0.16],
   ],
 }
-export function playSound(move, voice = 'classic') {
+// A brief contact transient followed by the resonances of the board and base.
+function knock(start, pitch, volume) {
+  const rate = context.sampleRate
+  const buffer = context.createBuffer(1, Math.ceil(rate * 0.19), rate)
+  const samples = buffer.getChannelData(0)
+  const tuning = pitch * (0.97 + Math.random() * 0.06)
+  let grain = 0
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate
+    grain += 0.45 * (Math.random() * 2 - 1 - grain)
+    const phase = 2 * Math.PI * t * tuning
+    const body =
+      0.26 * Math.sin(phase * 196) * Math.exp(-34 * t) +
+      0.32 * Math.sin(phase * 483) * Math.exp(-67 * t) +
+      0.21 * Math.sin(phase * 918) * Math.exp(-96 * t) +
+      0.15 * Math.sin(phase * 1840) * Math.exp(-151 * t)
+    samples[i] = volume * Math.min(1, t * 2800) * (body + grain * 0.65 * Math.exp(-190 * t))
+  }
+  const source = context.createBufferSource()
+  source.buffer = buffer
+  source.connect(context.destination)
+  source.start(start)
+}
+
+export function playSound(move, voice = 'wood') {
   if (!context) return
   if (!Object.hasOwn(voices, voice)) voice = 'classic'
   const now = context.currentTime
+  if (voice === 'wood') {
+    const pitch = { p: 1.13, n: 1.02, b: 1.04, r: 0.94, q: 0.9, k: 0.86 }[move?.piece] || 1
+    if (move?.captured) knock(now, 1.32, 0.54)
+    knock(now + (move?.captured ? 0.067 : 0), pitch, 0.88)
+    if (move?.san.startsWith('O-O')) knock(now + 0.135, 0.94, 0.76)
+    return
+  }
   const tones = move?.san.endsWith('#')
     ? [392, 494, 587, 784]
     : move?.san.endsWith('+')
@@ -55,7 +81,7 @@ export function playSound(move, voice = 'classic') {
       )
       sound.frequency.exponentialRampToValueAtTime(pitch, start + (voice === 'synth' ? 0.06 : 0.014))
       gain.gain.setValueAtTime(0.001, start)
-      gain.gain.linearRampToValueAtTime(volume, start + (voice === 'wood' ? 0.001 : 0.004))
+      gain.gain.linearRampToValueAtTime(volume, start + 0.004)
       gain.gain.exponentialRampToValueAtTime(0.0001, start + decay)
       sound.connect(gain).connect(context.destination)
       sound.start(start)

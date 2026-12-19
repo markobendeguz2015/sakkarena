@@ -873,7 +873,23 @@ function standings() {
   $('standings').replaceChildren(...rows)
 }
 
-function result(winner) {
+async function result(winner) {
+  const celebrate = match.game.isCheckmate() && !match.timeout && match.options.mateEffect && !reducedMotion.matches
+  if (celebrate) {
+    const finished = match
+    const flash = document.createElement('dialog')
+    flash.id = 'mateFlash'
+    flash.ariaLabel = 'Sakk-matt!'
+    document.body.append(flash)
+    flash.showModal()
+    await Promise.race([
+      new Promise(resolve => flash.addEventListener('animationend', resolve, {once:true})),
+      new Promise(resolve => setTimeout(resolve, 750)),
+    ])
+    flash.close()
+    flash.remove()
+    if (finished !== match || !match.game.isCheckmate()) return
+  }
   const title =
     match.ending && match.ending !== 'draw'
       ? 'Feladás'
@@ -885,7 +901,7 @@ function result(winner) {
   modal(
     title,
     `
-    ${match.game.isCheckmate() && !match.timeout && match.options.mateEffect && !reducedMotion.matches ? mateCelebration(icon) : ''}
+    ${celebrate ? mateCelebration(icon) : ''}
     <p>${match.result().replace('Matt! ', '')}</p>
     <div id="standings"></div><div class="competitionInfo" id="cupSummary"></div>
     ${unlockNotice(winner)}
@@ -1353,6 +1369,7 @@ $('settings').onclick = () => {
   }
   $('voice').onchange = () => {
     match.options.voice = $('voice').value
+    match.options.voicePicked = true
     if (match.options.sound) $('sampleSound').click()
     save()
   }

@@ -11,7 +11,7 @@ export const defaults = {
   minutes: 10,
   flip: false,
   sound: true,
-  voice: 'classic',
+  voice: 'wood',
   mateEffect: true,
   tilt: 52,
   yaw: 0,
@@ -36,6 +36,7 @@ export class Match {
   constructor(saved) {
     if (!saved) return
     this.options = { ...defaults, ...saved.options }
+    if (this.options.voice === 'classic' && !this.options.voicePicked) this.options.voice = 'wood'
     // Games started before time controls were introduced stay untimed.
     if (saved.options?.minutes === undefined && (saved.moves.length || this.options.mode === 'online'))
       this.options.minutes = 0

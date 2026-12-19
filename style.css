@@ -3430,3 +3430,29 @@ dialog:has(#rewardHub) {
     width: 17px;
   }
 }
+
+#mateFlash {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  background: radial-gradient(ellipse at center, #8eeaff44, #168fffaa 58%, #084be8e0);
+  animation: mate-blue 560ms ease-out both;
+}
+#mateFlash::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+@keyframes mate-blue {
+  0% { opacity: 0; }
+  26% { opacity: 1; }
+  100% { opacity: 0; }
+}
