@@ -1,18 +1,18 @@
-import { cost, cities, boards, effects, catalog } from './catalog.js'
+import { cityWins, hasItem, cost, cities, boards, effects, catalog } from './catalog.js'
 import { clubCall, currentAccount } from './account.js'
 import { celebrateWin } from './effects.js'
 import { refreshRewards } from './showcase.js'
 
-export async function shop(modal, back, apply) {
+export async function shop(modal, back, player, apply) {
   const account = currentAccount()
   modal('Arénabolt', '<section id="shop">Egyenleg betöltése…</section>')
   const root = document.getElementById('shop')
   function render(data) {
-    const { items, coins, chain, bonus, played, victory, effect } = data
+    const { coins, chain, bonus, played, victory, effect } = data
     const cards = (list) =>
       Object.entries(list)
         .map(([id, item]) => {
-          const own = items.includes(id)
+          const own = hasItem(id, player, data)
           const price = cost(id, data.sale)
           const art = item.landmark
             ? `<img alt="${item.landmark}" src="./assets/backgrounds/${id}-mini.webp">`
@@ -20,7 +20,7 @@ export async function shop(modal, back, apply) {
               ? `<span>${item.symbol}</span>`
               : `<i style="--a:${item.light};--b:${item.dark}"></i>`
           return `<article>${art}<strong>${item.name}</strong>
- ${item.landmark ? `<small>${item.landmark}</small>${!own ? `<small>Ingyen · ${data.wins || 0} / ${item.goal} győzelem</small>` : ''}` : ''}
+ ${item.landmark ? `<small>${item.landmark}</small>${!own ? `<small>Ingyen · ${cityWins(player, data)} / ${item.goal} győzelem</small>` : ''}` : ''}
  ${item.symbol ? '<button class="try" data-preview="' + id + '">Előnézet</button>' : ''}
  <button class="secondary" data-item="${id}" ${!own && coins < price ? 'disabled' : ''}>${own ? (effect === id ? 'Kikapcsolás' : 'Használat') : (price < item.price ? '<s>' + item.price + '</s> ' : '') + price + ' érme'}</button></article>`
         })
@@ -38,7 +38,7 @@ export async function shop(modal, back, apply) {
  ${data.double ? '<p>Dupla érme esemény · a feltüntetett alapjutalmak kétszerese jár!</p>' : ''}
  ${data.sale ? '<p>Akció · −' + data.sale.percent + '% · ' + new Date(data.sale.until).toLocaleString('hu-HU') + '-ig</p>' : ''}
  ${wallet}
- <h3>Különleges hátterek</h3><small>Gyűjts győzelmeket vagy váltsd ki a hátteret érmékért.</small><div class="goods boards cities">${cards(cities)}</div>
+ <h3>Különleges hátterek</h3><small>A profilod minden győzelme számít. A háttereket érmékért is megveheted.</small><div class="goods boards cities">${cards(cities)}</div>
  <h3>Győzelmi animációk</h3><div class="goods">${cards(effects)}</div>
  <h3>Sakktáblák</h3><div class="goods boards">${cards(boards)}</div>
  <button class="secondary" data-back>${back ? 'Vissza a jutalmakhoz' : 'Vissza a játékhoz'}</button>`
@@ -49,6 +49,8 @@ export async function shop(modal, back, apply) {
     if (!button || busy) return
     if (button.hasAttribute('data-back')) return back ? back() : document.getElementById('modal').close()
     if (button.dataset.preview) return celebrateWin(button.dataset.preview)
+    const id = button.dataset.item
+    if (Object.hasOwn(cities, id) && hasItem(id, player, account?.rewards)) return apply(id)
     if (!account) return document.getElementById('account').click()
     if (button.hasAttribute('data-redeem')) {
       busy = true
@@ -63,9 +65,8 @@ export async function shop(modal, back, apply) {
       }
       return
     }
-    const id = button.dataset.item
     const data = account.rewards
-    const buy = !data.items.includes(id)
+    const buy = !hasItem(id, player, data)
     if (buy && !confirm(catalog[id].name + ' · Megveszed ' + cost(id, data.sale) + ' Arénaérméért?')) return
     busy = true
     button.disabled = true

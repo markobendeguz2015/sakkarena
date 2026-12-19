@@ -25,7 +25,12 @@ import { unlock, playSound, stopSounds, voices } from './sound.js?v=5'
 import { latestResult } from './progress.js'
 import { rewardsPanel, matchReward, mateCelebration } from './rewards.js'
 import { themes, unlockedBoard, defaultTheme } from './themes.js'
-import { backgroundPicker, restoreBackground, chooseBackground } from './backgrounds.js'
+import {
+  backgroundPicker,
+  reconcileBackground,
+  restoreBackground,
+  chooseBackground,
+} from './backgrounds.js'
 import { OnlineGame } from './online.js'
 import { setupLobby } from './lobby.js'
 import { identity } from './channel.js'
@@ -39,7 +44,6 @@ for (const el of document.querySelectorAll('[data-icon]')) {
   if (el.ariaLabel) el.title = el.ariaLabel
 }
 await restoreAccount()
-restoreBackground()
 const key = scoped('sakkarena.v1')
 const roomKey = scoped('sakkarena.online.v1')
 const profileKey = scoped('sakkarena.profiles.v1')
@@ -53,6 +57,7 @@ try {
   players = profiles()
 }
 if (signedInPlayer()) players.player = signedInPlayer()
+restoreBackground(players.player)
 function saveProfiles(sync = true) {
   try {
     localStorage.setItem(profileKey, JSON.stringify(players))
@@ -64,7 +69,10 @@ function saveProfiles(sync = true) {
 }
 function updateScores() {
   const changed = score(players, match)
-  if (changed) saveProfiles()
+  if (changed) {
+    saveProfiles()
+    reconcileBackground()
+  }
   if (match.over) {
     // Only store the game. Evaluation starts exclusively on the player's request.
     try {
@@ -678,7 +686,7 @@ setupAccount({
   edit: () => showProfile(),
 })
 function openStore(back) {
-  return shop(modal, back, (id) => {
+  return shop(modal, back, players.player, (id) => {
     if (!Object.hasOwn(themes, id)) {
       chooseBackground(id, notify)
       $('modal').close()

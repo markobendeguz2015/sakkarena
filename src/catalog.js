@@ -22,3 +22,14 @@ export function cost(item, sale) {
     ? Math.ceil((price * (100 - sale.percent)) / 100)
     : price
 }
+
+// Online wins also appear in the profile. Never add the two totals.
+export function cityWins(player, rewards) {
+  return Math.max(player?.wins || 0, rewards?.wins || 0)
+}
+export function hasItem(id, player, rewards) {
+  return (
+    !!rewards?.items?.includes(id) ||
+    (Object.hasOwn(cities, id) && cityWins(player, rewards) >= cities[id].goal)
+  )
+}

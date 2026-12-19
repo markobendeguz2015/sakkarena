@@ -1,10 +1,11 @@
 // The scenery belongs to this browser, independently of any saved game or room.
-import { cities } from './catalog.js'
+import { cities, hasItem } from './catalog.js'
 import { currentAccount, scoped } from './account.js'
 const baseKey = 'sakkarena.background.v1'
 let key = baseKey
+let player
 const available = (id) =>
-  Object.hasOwn(scenes, id) && (!cities[id] || currentAccount()?.rewards?.items?.includes(id))
+  Object.hasOwn(scenes, id) && (!cities[id] || hasItem(id, player, currentAccount()?.rewards))
 const scenes = {
   alkony: { name: 'Alkony', image: './assets/alkony.png', focus: '34%' },
   kastely: { name: 'Kastély', image: './assets/backgrounds/kastely.webp', focus: '6%' },
@@ -54,7 +55,8 @@ try {
 } catch {}
 show(selected)
 
-export function restoreBackground() {
+export function restoreBackground(profile) {
+  player = profile
   key = scoped(baseKey)
   try {
     const id = localStorage.getItem(key)
@@ -84,4 +86,8 @@ export function backgroundPicker(fieldset, checkIcon, notify) {
     fieldset.append(label)
   }
   fieldset.onchange = (event) => chooseBackground(event.target.value, notify)
+}
+
+export function reconcileBackground() {
+  if (!available(selected)) show(fallback)
 }

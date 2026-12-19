@@ -1,3 +1,4 @@
+import { cityWins, hasItem } from '../src/catalog.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Match } from '../src/game.js'
@@ -111,4 +112,28 @@ test('restoring an older local game cannot rewind a subsequent online result', (
   assert.equal(latestResult(player, receipt), true)
   recordResult(player, 350, false)
   assert.equal(latestResult(player, receipt), false)
+})
+
+test('city progress includes profile wins once, survives reload and follows undo', () => {
+  const players = profiles({ player: { wins: 2 } })
+  const match = new Match()
+  match.options.side = 'b'
+  const rewards = { wins: 1, items: ['london'] }
+  assert.equal(hasItem('paris', players.player, rewards), false)
+  for (const move of ['f3', 'e5', 'g4', 'Qh4#']) match.play(move)
+  assert.equal(score(players, match), true)
+  const saved = profiles(JSON.parse(JSON.stringify(players)))
+  assert.equal(cityWins(saved.player, rewards), 3)
+  assert.equal(hasItem('paris', saved.player), true)
+  assert.equal(score(saved, match), false)
+  match.undo()
+  score(saved, match)
+  assert.equal(hasItem('paris', saved.player, rewards), false)
+  assert.equal(hasItem('london', saved.player, rewards), true)
+  for (const [id, goal] of Object.entries({ paris: 3, london: 6, madrid: 10, niagara: 15 })) {
+    assert.equal(hasItem(id, { wins: goal - 1 }), false)
+    assert.equal(hasItem(id, { wins: goal }), true)
+    assert.equal(hasItem(id, { wins: 0 }, { wins: goal }), true)
+  }
+  assert.equal(hasItem('lava', { wins: 100 }), false)
 })
