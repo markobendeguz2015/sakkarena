@@ -9,7 +9,7 @@ import { createBoard } from './board.js'
 import { Engine, levels } from './engine.js'
 import { Match, defaults, colorName, pieceName, other, timeControls } from './game.js'
 import { input, flatBoard, sprite } from './controls.js'
-import { unlock, playSound, voices } from './sound.js'
+import { unlock, playSound, stopSounds, voices } from './sound.js?v=3'
 import { latestResult } from './progress.js'
 import { rewardsPanel, matchReward, mateCelebration } from './rewards.js'
 import { themes, unlockedBoard, defaultTheme } from './themes.js'
@@ -199,7 +199,7 @@ function timeExpired() {
 function afterMove(played) {
   if ($('modal').open && $('decision')) $('modal').close()
   const winner = match.over ? updateScores() : null
-  if (match.options.sound) playSound(played, match.options.voice)
+  moveSound(played)
   save()
   render(played)
   if (match.over) result(winner)
@@ -438,6 +438,7 @@ function render(move) {
         '</button>',
     )
     .join('')
+  $('sound').setAttribute('aria-pressed', String(sound))
   setIcon('sound', sound ? 'volume-2' : 'volume-x', sound ? 'Hang kikapcsolása' : 'Hang bekapcsolása')
   clocks()
   history()
@@ -597,6 +598,14 @@ document.addEventListener('webkitfullscreenchange', syncFullscreen)
 smallScreen.addEventListener('change', () => {
   if (nativeFullscreen()) syncFullscreen()
 })
+let muteReminder = false
+function moveSound(move) {
+  if (match.options.sound) playSound(move, match.options.voice)
+  else if (!muteReminder) {
+    muteReminder = true
+    notify('A játék néma. A felső hangszóróval kapcsolhatod be a hangot.')
+  }
+}
 function enableSound() {
   if (match.options.sound) unlock()
 }
@@ -606,6 +615,7 @@ for (const event of ['pointerdown', 'pointerup', 'touchend', 'click'])
 document.addEventListener('keydown', enableSound, true)
 $('sound').onclick = () => {
   match.options.sound = !match.options.sound
+  if (!match.options.sound) stopSounds()
   if (match.options.sound) {
     unlock()
     playSound(null, match.options.voice)
@@ -1039,7 +1049,7 @@ function connectRoom(game, seat) {
     if (event === 'complete') {
       engine.cancel()
       resetBoardInput()
-      if (move && match.options.sound) playSound(move, match.options.voice)
+      if (move) moveSound(move)
       match.review = null
       const winner = updateScores()
       save()
@@ -1341,7 +1351,7 @@ $('settings').onclick = () => {
         .join('') +
       '</select></label><button type="button" class="secondary" id="sampleSound" aria-label="Hang kipróbálása">' +
       icon('volume-2') +
-      'Próba</button></div>' +
+      'Próba</button></div><div id="soundFeedback" role="status"></div>' +
       Object.entries(options)
         .map(
           ([key, label]) =>
@@ -1366,7 +1376,7 @@ $('settings').onclick = () => {
   backgroundPicker($('backgrounds'), icon('check'), notify)
   setupCollection()
   $('myProfile').onclick = () => showProfile()
-  $('sampleSound').onclick = () => {
+  $('sampleSound').onclick = async () => {
     if (!match.options.sound) {
       match.options.sound = true
       document.querySelector('[data-option=sound]').checked = true
@@ -1374,7 +1384,11 @@ $('settings').onclick = () => {
       render()
     }
     unlock()
-    playSound(null, match.options.voice)
+    const feedback = $('soundFeedback')
+    const ok = await playSound(null, match.options.voice)
+    if (feedback && match.options.sound) feedback.textContent = ok
+      ? 'A lejátszás elindult. Ha nincs hang, ellenőrizd a böngészőlap némítását és a rendszer hangerőkeverőjét.'
+      : 'Nem indult el a hang. Engedélyezd a hangot a böngésző webhelybeállításaiban.'
   }
   $('voice').onchange = () => {
     match.options.voice = $('voice').value
@@ -1394,6 +1408,10 @@ $('settings').onclick = () => {
         match.options[element.dataset.option] = element.checked
         if (element.dataset.option === 'sound') {
           if (element.checked) $('sampleSound').click()
+          else {
+            stopSounds()
+            $('soundFeedback').textContent = 'A lépéshang ki van kapcsolva.'
+          }
           render()
         }
         draw()

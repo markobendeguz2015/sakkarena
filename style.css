@@ -3401,7 +3401,12 @@ dialog:has(#rewardHub) {
   width: 16px;
 }
 #decision .resultActions button {
-  width: 50%;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 15px;
 }
 .communityMenu button:hover,
 .cupSize:hover,
@@ -3455,4 +3460,15 @@ dialog:has(#rewardHub) {
   0% { opacity: 0; }
   26% { opacity: 1; }
   100% { opacity: 0; }
+}
+
+#sound[aria-pressed="false"] {
+  color: #ffb09f;
+  border-color: #ff977e90;
+  background: #612638;
+}
+#soundFeedback:not(:empty) {
+  font-size: 13px;
+  color: var(--gold);
+  margin: 8px 0;
 }

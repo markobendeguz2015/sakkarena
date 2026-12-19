@@ -1,5 +1,19 @@
 let context
-let fallback
+const clips = {}
+function clip(name) {
+  if (!clips[name]) {
+    const audio = new Audio(new URL('../assets/' + name + '.wav', import.meta.url).href)
+    audio.preload = 'auto'
+    clips[name] = audio
+  }
+  return clips[name]
+}
+if (typeof Audio !== 'undefined') clip('move')
+
+export function stopSounds() {
+  for (const audio of Object.values(clips)) audio.pause()
+}
+
 export function unlock() {
   try {
     const AudioEngine = window.AudioContext || window.webkitAudioContext
@@ -9,12 +23,6 @@ export function unlock() {
   } catch {
     context = null
   }
-}
-
-function mediaKnock() {
-  fallback ??= new Audio(new URL('../assets/knock.wav', import.meta.url).href)
-  fallback.currentTime = 0
-  fallback.play().catch(() => document.dispatchEvent(new Event('soundblocked')))
 }
 
 export const voices = {
@@ -62,9 +70,28 @@ function knock(start, pitch, volume) {
   source.start(context.currentTime + 0.015 + start)
 }
 
-export function playSound(move, voice = 'wood') {
+// Play a complete, preloaded impact through the browser's media output.
+export async function playSound(move, voice = 'wood') {
   if (!context || context.state !== 'running') unlock()
-  if (!context || context.state !== 'running') return mediaKnock()
+  if (voice === 'wood' || context?.state !== 'running') {
+    try {
+      const audio = clip(move?.captured ? 'take' : move?.san.startsWith('O-O') ? 'castle' : 'move')
+      audio.currentTime = 0
+      await audio.play()
+      return true
+    } catch (error) {
+      if (error.name === 'AbortError') return false
+      if (context?.state !== 'running') {
+        document.dispatchEvent(new Event('soundblocked'))
+        return false
+      }
+    }
+  }
+  synthesize(move, voice)
+  return true
+}
+
+function synthesize(move, voice) {
   if (!Object.hasOwn(voices, voice)) voice = 'classic'
   const now = context.currentTime + 0.015
   if (voice === 'wood') {
