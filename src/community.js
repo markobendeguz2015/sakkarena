@@ -36,8 +36,8 @@ export function communityView({ send, icon, timeSelection, challenge, allowed })
     $('publicPlayers').hidden = false
     $('modal').scrollTop = 0
   }
-  function launch(size) {
-    queue = { size, minutes: size ? 5 : Number($('community').querySelector('select').value) }
+  function launch(size, event) {
+    queue = { event, size, minutes: size ? 5 : Number($('community').querySelector('select').value) }
     send({ type: 'queue', ...queue })
     render()
   }
@@ -151,7 +151,7 @@ export function communityView({ send, icon, timeSelection, challenge, allowed })
     const sizes = [4, 8, 16]
     if (queue) {
       const { minutes, size } = queue
-      const count = details.sizes[sizes.indexOf(size)] || 1
+      const count = queue.event ? details.event?.count || 1 : details.sizes[sizes.indexOf(size)] || 1
       body.innerHTML = `<div class="matchSearch">${icon(cup ? 'trophy' : 'shuffle')}<strong>${cup ? 'Nevezés · ' + count + ' / ' + size : 'Ellenfél keresése…'}</strong>
       <span>${minutes} perc / játékos</span><p class="note">${cup ? 'A sorsolás után a verseny automatikusan indul.' : 'Hasonló pontszámú ellenfelet keresünk. Várakozás közben tágul a keresési tartomány.'}</p></div>
       <button id="stopQueue" class="secondary">${cup ? 'Nevezés visszavonása' : 'Keresés leállítása'}</button>`
@@ -166,6 +166,23 @@ export function communityView({ send, icon, timeSelection, challenge, allowed })
     if (cup) {
       body.innerHTML = `<p class="note">Kieséses verseny · 5 perc játékosonként. A győztes továbbjut, döntetlennél színt cseréltek, és újra játszotok.</p>
       ${sizes.map((size, i) => `<button class="cupSize" data-size="${size}" ${disabled}>${icon('trophy')}<span>${size} játékos<small>${details.sizes[i]} / ${size} nevező</small></span><b>Nevezés</b></button>`).join('')}${note}`
+      if (details.event) {
+        const event = details.event
+        const enter = document.createElement('button')
+        enter.className = 'primary'
+        enter.disabled = !allowed() || !details.registered
+        enter.textContent =
+          event.name +
+          ' · ' +
+          event.count +
+          '/' +
+          event.size +
+          ' · Díj: ' +
+          event.prize +
+          (details.registered ? ' · Nevezés' : ' · Belépés szükséges')
+        enter.onclick = () => launch(event.size, event.id)
+        body.prepend(enter)
+      }
       for (const b of body.querySelectorAll('.cupSize')) b.onclick = () => launch(Number(b.dataset.size))
     } else {
       body.innerHTML = `<p class="note">Hasonló Élő-pontszámú játékossal párosítunk. A parti rögtön indul, amint találtunk ellenfelet.</p>${timeSelection()}
@@ -204,6 +221,9 @@ export function communityView({ send, icon, timeSelection, challenge, allowed })
         if ($('onlineNotice'))
           $('onlineNotice').textContent =
             'Most nem tudsz csatlakozni. Ellenőrizd, hogy egy másik lapon nem játszol-e.'
+      } else if (!msg.minutes && queue?.event) {
+        queue = null
+        render()
       } else if (msg.minutes && queue) {
         queue = msg
         render()

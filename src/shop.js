@@ -1,4 +1,4 @@
-import { cities, boards, effects, catalog } from './catalog.js'
+import { cost, cities, boards, effects, catalog } from './catalog.js'
 import { clubCall, currentAccount } from './account.js'
 import { celebrateWin } from './effects.js'
 import { refreshRewards } from './showcase.js'
@@ -13,6 +13,7 @@ export async function shop(modal, back, apply) {
       Object.entries(list)
         .map(([id, item]) => {
           const own = items.includes(id)
+          const price = cost(id, data.sale)
           const art = item.landmark
             ? `<img alt="${item.landmark}" src="./assets/backgrounds/${id}-mini.webp">`
             : item.symbol
@@ -21,7 +22,7 @@ export async function shop(modal, back, apply) {
           return `<article>${art}<strong>${item.name}</strong>
  ${item.landmark ? `<small>${item.landmark}</small>${!own ? `<small>Ingyen · ${data.wins || 0} / ${item.goal} győzelem</small>` : ''}` : ''}
  ${item.symbol ? '<button class="try" data-preview="' + id + '">Előnézet</button>' : ''}
- <button class="secondary" data-item="${id}" ${!own && coins < item.price ? 'disabled' : ''}>${own ? (effect === id ? 'Kikapcsolás' : 'Használat') : item.price + ' érme'}</button></article>`
+ <button class="secondary" data-item="${id}" ${!own && coins < price ? 'disabled' : ''}>${own ? (effect === id ? 'Kikapcsolás' : 'Használat') : (price < item.price ? '<s>' + item.price + '</s> ' : '') + price + ' érme'}</button></article>`
         })
         .join('')
     const wallet = account
@@ -33,7 +34,10 @@ export async function shop(modal, back, apply) {
  <div class="taskLine">Nyerj egy partit <b>${victory ? '✓ ' : ''}+15</b></div>
  <small>Minden győzelemért további 10 érme jár. Két bejelentkezett játékos gyors- és versenypartijai számítanak, ha mindketten léptek.</small>`
       : '<div class="wallet">Az érmegyűjtéshez és a vásárláshoz jelentkezz be.<button class="primary" data-login>Bejelentkezés</button></div>'
-    root.innerHTML = `${wallet}
+    root.innerHTML = `${account ? '<div class="redeem"><input aria-label="Ajándékkód" placeholder="Ajándékkód" maxlength="32"><button class="secondary" data-redeem>Beváltás</button></div><output role="status"></output>' : ''}
+ ${data.double ? '<p>Dupla érme esemény · a feltüntetett alapjutalmak kétszerese jár!</p>' : ''}
+ ${data.sale ? '<p>Akció · −' + data.sale.percent + '% · ' + new Date(data.sale.until).toLocaleString('hu-HU') + '-ig</p>' : ''}
+ ${wallet}
  <h3>Különleges hátterek</h3><small>Gyűjts győzelmeket vagy váltsd ki a hátteret érmékért.</small><div class="goods boards cities">${cards(cities)}</div>
  <h3>Győzelmi animációk</h3><div class="goods">${cards(effects)}</div>
  <h3>Sakktáblák</h3><div class="goods boards">${cards(boards)}</div>
@@ -46,14 +50,27 @@ export async function shop(modal, back, apply) {
     if (button.hasAttribute('data-back')) return back ? back() : document.getElementById('modal').close()
     if (button.dataset.preview) return celebrateWin(button.dataset.preview)
     if (!account) return document.getElementById('account').click()
+    if (button.hasAttribute('data-redeem')) {
+      busy = true
+      try {
+        const { label } = await clubCall('redeem', { code: root.querySelector('input').value })
+        render(await refreshRewards())
+        root.querySelector('output').textContent = 'Beváltva · ' + label
+      } catch {
+        root.querySelector('output').textContent = 'A kód érvénytelen, lejárt vagy már megvan az ajándék.'
+      } finally {
+        busy = false
+      }
+      return
+    }
     const id = button.dataset.item
     const data = account.rewards
     const buy = !data.items.includes(id)
-    if (buy && !confirm(catalog[id].name + ' · Megveszed ' + catalog[id].price + ' Arénaérméért?')) return
+    if (buy && !confirm(catalog[id].name + ' · Megveszed ' + cost(id, data.sale) + ' Arénaérméért?')) return
     busy = true
     button.disabled = true
     try {
-      if (buy) account.rewards = await clubCall('buy', { item: id })
+      if (buy) account.rewards = await clubCall('buy', { item: id, quotedPrice: cost(id, data.sale) })
       else if (boards[id] || cities[id]) return apply(id)
       else account.rewards = await clubCall('effect', { item: data.effect === id ? '' : id })
       if (root.isConnected) {

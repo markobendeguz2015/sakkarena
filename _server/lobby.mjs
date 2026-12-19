@@ -20,7 +20,15 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
   const streams = new Map()
   const community = server.community
   const contest = competition({ players, tickets, community, tell, broadcast })
-  const timerGames = setInterval(contest.tick, 500).unref()
+  let lastCup
+  const timerGames = setInterval(() => {
+    contest.tick()
+    const cup = community?.ops?.tournament()?.id
+    if (lastCup !== cup) {
+      lastCup = cup
+      broadcast()
+    }
+  }, 500).unref()
   const busy = (p) => p.busy || !!p.offer || !!p.watching || !!p.queue
   function social(p, visible) {
     const id = p.identity?.id
@@ -35,6 +43,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       registered: !!p.identity.registered,
       points: p.identity.registered ? community.points(id) : p.info.rating,
       sizes: contest.counts(),
+      event: contest.event(),
     })
   }
   let listing
@@ -240,6 +249,8 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       allowance = 45,
       last = Date.now()
     const hello = setTimeout(() => ws.close(1008), 10000)
+    ws.denied = () =>
+      community?.ops?.blocked(seat?.player?.identity?.id || seat?.owner || player?.identity?.id)
     ws.alive = true
     ws.on('pong', () => {
       ws.alive = true
@@ -265,6 +276,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       allowance = Math.min(45, allowance + (now - last) / 125) - 1
       last = now
       if (allowance < 0) return ws.close(1008)
+      if ((seat || player) && ws.denied()) return ws.close(4003)
       if (seat) {
         if (seat.managed) {
           if (seat.ws !== ws || binary || data.length > 512) return
@@ -288,6 +300,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
           if (msg.type === 'play') {
             seat = tickets.get(msg.ticket)
             if (!seat) return ws.close(4001)
+            if (ws.denied()) return ws.close(4003)
             if (seat.managed) return contest.connected(seat, ws)
             clearTimeout(seat.timer)
             seat.ws?.close(4001)
@@ -306,6 +319,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
           const id = randomBytes(12).toString('hex')
           player = { id, ws, key: msg.key, alias: 'Vendég ' + id.slice(0, 4).toUpperCase(), cooldown: 0 }
           player.identity = community?.identify(msg)
+          if (ws.denied()) return ws.close(4003)
           players.set(id, player)
           tell(ws, { type: 'joined', id, alias: player.alias })
           return presence(player, msg)
@@ -333,7 +347,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
 
   const timer = setInterval(() => {
     for (const ws of sockets.clients) {
-      if (!ws.alive) ws.terminate()
+      if (!ws.alive || ws.denied()) ws.terminate()
       else {
         ws.alive = false
         ws.ping()

@@ -9,11 +9,12 @@ const $ = (id) => document.getElementById(id)
 let token, account, pending, saving
 let startupNotice = ''
 const issues = {
+  423: 'Ez a fiók jelenleg ki van tiltva.',
+  503: 'A belépés átmenetileg nem elérhető.',
   400: 'Ellenőrizd az e-mail-címet.',
   401: 'A kód hibás vagy lejárt. Ellenőrizd a legutóbbi levelet, vagy kérj új kódot.',
   429: 'Túl sok kódkérés. Kérlek, próbáld meg később.',
   502: 'A levélküldés nem sikerült. Próbáld újra később.',
-  503: 'Az e-mailes belépés még nincs bekapcsolva.',
 }
 const unavailable = 'A fiókszolgáltatás most nem érhető el. Vendégként tovább játszhatsz.'
 
@@ -76,6 +77,7 @@ export function lobbyIdentity() {
   }
   return { guest }
 }
+export const pulse = () => call('pulse', account ? {} : lobbyIdentity(), !!account)
 export const clubCall = (path, body) => call(path, body, true)
 export const currentAccount = () => account
 export const signedInPlayer = () => account?.player
@@ -136,7 +138,7 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
     location.reload()
   }
   function show() {
-    if (inRoom()) {
+    if (inRoom() && !document.getElementById('pauseGate')) {
       view(
         'Online játszma',
         '<p>Fiókváltás előtt lépj ki a szobából. Így a parti a megfelelő profilhoz tartozik.</p>',
@@ -149,10 +151,36 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
         '<p>Másik eszközön is eléred a profilodat, az eredményeidet és az Élő-pontszámodat, ha ugyanazzal a fiókkal lépsz be.</p>' +
           '<p class="note">A bejelentkezés ezen a lapon legfeljebb 7 napig érvényes.</p>' +
           '<button class="primary" id="editAccount">Saját profil</button>' +
+          '<button class="secondary" id="reportPlayer">Játékos bejelentése</button>' +
           warning +
           '<button class="secondary" id="logout">Kijelentkezés</button>',
       )
       $('editAccount').onclick = edit
+      $('reportPlayer').onclick = () => {
+        const { panel, error } = view(
+          'Bejelentés',
+          '<label>Játékos neve vagy azonosítója<input maxlength="80"></label><label>Mi történt?<textarea maxlength="500"></textarea></label><button class="primary">Beküldés</button>' +
+            warning,
+        )
+        const button = panel.querySelector('button')
+        button.onclick = async () => {
+          button.disabled = true
+          try {
+            await clubCall('report', {
+              subject: panel.querySelector('input').value,
+              reason: panel.querySelector('textarea').value,
+            })
+            panel.textContent = 'Köszönjük! Az adminisztrátor megkapta a bejelentést.'
+          } catch (e) {
+            button.disabled = false
+            error(
+              e.status === 429
+                ? 'Ma már öt bejelentést küldtél.'
+                : 'Töltsd ki mindkét mezőt és próbáld újra.',
+            )
+          }
+        }
+      }
       $('logout').onclick = async (e) => {
         e.target.disabled = true
         await saving

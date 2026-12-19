@@ -163,6 +163,7 @@ export function createAccounts({
   }
 
   function startSession(user, initial) {
+    if (extras.ops.maintenance() && user !== arenaOwner) throw new RequestError(503)
     // An optional guest profile can only initialize a brand new account.
     db.prepare('INSERT OR IGNORE INTO players VALUES (?, ?, ?, 0)').run(
       randomId(),
@@ -170,6 +171,7 @@ export function createAccounts({
       JSON.stringify(profile(initial)),
     )
     const { id } = db.prepare('SELECT id FROM players WHERE address=?').get(user)
+    if (extras.ops.banned(id)) throw new RequestError(423)
     const token = randomId()
     db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(
       digest('session:' + token),
@@ -179,7 +181,7 @@ export function createAccounts({
     return { token }
   }
 
-  const extras = club(db, now, RequestError)
+  const extras = club(db, now, RequestError, arenaOwner)
   function authenticated(req, body) {
     const token = /^Bearer ([\w-]{43})$/.exec(req.headers.authorization || '')?.[1]
     if (!validId(token)) throw new RequestError(401)
@@ -195,8 +197,13 @@ export function createAccounts({
       .get(key, now())
     if (!row) throw new RequestError(401)
     const arena = row.address === arenaOwner
+    if (!arena && extras.ops.maintenance() && req.url !== '/pulse') throw new RequestError(503)
     if (
       [
+        '/admin',
+        '/report',
+        '/pulse',
+        '/redeem',
         '/buy',
         '/effect',
         '/club',
@@ -257,6 +264,8 @@ export function createAccounts({
     if (req.method !== 'POST') return reply(405)
     try {
       const body = await readJson(req)
+      if (req.url === '/pulse' && !req.headers.authorization)
+        return reply(200, extras.ops.pulse(null, body.guest))
       if (req.url === '/status') return reply(200, status(req.headers.origin))
       const ip = (railway && req.headers['x-real-ip']) || req.socket.remoteAddress
       if (req.url === '/google') return reply(200, await signInWithGoogle(body, req.headers.origin, ip))
@@ -270,6 +279,7 @@ export function createAccounts({
   })
   server.community = createCommunity(db, digest, now)
   server.community.review = extras.review
+  server.community.ops = extras.ops
   server.on('close', () => db.close())
   return server
 }

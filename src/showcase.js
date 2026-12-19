@@ -25,6 +25,12 @@ export function showcase(player, icon, second) {
   const data = second ? null : currentAccount()?.rewards
   const medals = trophies(player).filter((t) => t.earned)
   if (data) medals.push(...archive(data.owned, 'medal').map((t) => ({ ...t, icon: 'crown' })))
+  if (data?.badges)
+    for (const badge of data.badges) {
+      const text = document.createElement('span')
+      text.textContent = badge.name
+      medals.push({ icon: 'star', name: text.innerHTML })
+    }
   const shelf = document.createElement('details')
   shelf.className = 'displayCase'
   shelf.innerHTML = `<summary>Trófeavitrin · ${medals.length}</summary><div class="prizes">${medals.map((m) => `<span>${icon(m.icon)}${m.name}</span>`).join('') || 'Az első győzelemért trófea jár.'}</div>`

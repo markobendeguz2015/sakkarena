@@ -1,3 +1,5 @@
+import { dashboard } from './admin.js'
+import { catalog } from './catalog.js'
 import { glow, seasonPanel } from './showcase.js'
 import { seasonLabel, titles, auras, cups, seasonItems } from './seasons.js'
 import { clubCall, currentAccount } from './account.js'
@@ -137,6 +139,7 @@ export function clubPanels(modal, back) {
  <button class="secondary" id="lookup">Keresés</button>
  <select aria-label="Címzett" disabled></select>
  <label>Ajándék<select id="gift"><optgroup label="Bábukészletek"></optgroup><optgroup label="Profilkeretek"></optgroup></select></label>
+ <label id="coinField" hidden>Arénaérme mennyisége<input type="number" min="1" max="1000000" id="amount" value="100"></label>
  <button class="primary" id="give" disabled>Ajándék küldése</button>
  <button class="secondary" id="flags">Gyanús partik</button>`,
     )
@@ -149,6 +152,7 @@ export function clubPanels(modal, back) {
     frames.forEach((name, i) => gift.children[1].append(new Option(name + ' · keret', i)))
     const month = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' }).format().slice(0, 7)
     for (const [label, items] of [
+      ['Arénabolt', Object.entries(catalog).map(([id, item]) => ({ id, name: item.name }))],
       ['Címek', titles],
       ['Animált keretek', auras],
       [seasonLabel, seasonItems(month)],
@@ -159,6 +163,16 @@ export function clubPanels(modal, back) {
       items.forEach((item) => group.append(new Option(item.name, item.id)))
       gift.append(group)
     }
+    gift.insertBefore(new Option('Arénaérmék', 'coins'), gift.firstChild)
+    gift.onchange = () => (find('#coinField').hidden = gift.value !== 'coins')
+    gift.value = 'coins'
+    gift.onchange()
+    const reward = () => ({
+      item: /^[0-9]+$/.test(gift.value) ? Number(gift.value) : gift.value,
+      amount: Number(find('#amount').value),
+    })
+    dashboard(find, reward)
+    give.after(status)
     input.oninput = () => {
       give.disabled = target.disabled = true
       target.replaceChildren()
@@ -182,18 +196,18 @@ export function clubPanels(modal, back) {
       target.disabled = give.disabled = false
     })
     action(give, status, async () => {
-      const id = target.value,
-        item = gift.selectedOptions[0].parentNode === gift.children[1] ? Number(gift.value) : gift.value
+      const id = target.value
       if (
         !id ||
         !confirm(
           target.selectedOptions[0].text +
             ' részére elküldöd ezt az ajándékot? ' +
-            gift.selectedOptions[0].text,
+            gift.selectedOptions[0].text +
+            (gift.value === 'coins' ? ' · ' + reward().amount : ''),
         )
       )
         return
-      await clubCall('gift', { id, item })
+      await clubCall('gift', { id, ...reward() })
       status.textContent = 'Ajándék elküldve. A játékos frissítés után látja.'
     })
     action(find('#flags'), status, async () => {

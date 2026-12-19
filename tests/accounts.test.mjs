@@ -811,3 +811,102 @@ test('city scenery can be bought once or earned, independently of editable profi
   assert.equal((await buy()).status, 409)
   assert.deepEqual((await post('me', {}, token)).rewards.items, ['paris'])
 })
+
+test('owner gifts, expiring codes, unique redemption and server-side pricing', async (t) => {
+  const { login, post, tick } = await setup(t, { arenaEmail: address })
+  const admin = await login(address),
+    recipient = await login('friend@example.org')
+  const run = (op, args = {}) => post('admin', { op, ...args }, admin)
+  const { id } = await post('me', {}, recipient)
+  for (const op of [
+    'dashboard',
+    'moderate',
+    'notice',
+    'double',
+    'generate',
+    'reports',
+    'history',
+    'maintenance',
+    'badge',
+    'cup',
+    'sale',
+  ])
+    assert.equal((await post('admin', { op, id }, recipient)).status, 403)
+  assert.equal((await post('gift', { id, item: 'coins', amount: -20 }, admin)).status, 400)
+  assert.equal((await post('gift', { id, item: 'coins', amount: 150 }, admin)).status, 200)
+  for (const item of ['paris', 'lightning', 'lava'])
+    assert.equal((await post('gift', { id, item }, admin)).status, 200)
+  await run('badge', { name: 'Királyvadász' })
+  const state = await run('dashboard')
+  assert.equal(state.players, 2)
+  const spec = { hours: 1, limit: 1, item: state.badges[0].id }
+  const { code } = await run('generate', spec)
+  assert.equal((await post('redeem', { code }, recipient)).status, 200)
+  assert.equal((await post('redeem', { code }, admin)).status, 409)
+  assert.equal((await post('club', {}, recipient)).badges[0].name, 'Királyvadász')
+  const coins = await run('generate', { ...spec, item: 'coins', amount: 50, limit: 3 })
+  const use = () => post('redeem', { code: coins.code }, recipient)
+  assert.deepEqual((await Promise.all([use(), use()])).map((r) => r.status).sort(), [200, 409])
+  assert.equal((await run('history')).rows.length, 6)
+  await run('sale', { hours: 1, item: 'ocean', percent: 50 })
+  assert.equal((await post('buy', { item: 'ocean', quotedPrice: 1 }, recipient)).status, 409)
+  assert.equal((await post('buy', { item: 'ocean', quotedPrice: 30 }, recipient)).coins, 175)
+  assert.equal((await run('dashboard')).sales[0].total, 1)
+  tick(3600000)
+  assert.equal((await post('redeem', { code: coins.code }, admin)).status, 409)
+  assert.equal((await post('club', {}, recipient)).sale, null)
+})
+test('moderation, owner protection, reports and service pause', async (t) => {
+  const { login, post, tick } = await setup(t, { arenaEmail: address })
+  const admin = await login(address)
+  const email = 'friend@example.org',
+    user = await login(email, { avatar: 'q' })
+  const { id } = await post('me', {}, user)
+  const run = (op, args = {}) => post('admin', { op, ...args }, admin)
+  const mod = (mode) => run('moderate', { id, reason: 'teszt', mode, hours: 1 })
+  await post('report', { subject: 'teszt', reason: 'ok' }, user)
+  const reports = await run('reports')
+  assert.equal(reports.rows.length, 1)
+  await run('resolve', { report: reports.rows[0].id })
+  assert.equal((await run('reports')).rows.length, 0)
+  await mod('avatar')
+  assert.equal((await post('me', {}, user)).profile.avatar, 'n')
+  await mod('warn')
+  assert.equal((await post('pulse', {}, user)).warning.detail, 'teszt')
+  await run('notice', { text: 'Sziasztok' })
+  assert.equal((await post('pulse')).notice.text, 'Sziasztok')
+  await run('maintenance', { on: true })
+  assert.equal((await post('me', {}, user)).status, 503)
+  assert.equal((await post('pulse')).maintenance, true)
+  assert.equal((await run('maintenance', { on: false })).status, 200)
+  assert.equal(
+    (await run('moderate', { id: (await post('me', {}, admin)).id, mode: 'permanent', reason: 'test' }))
+      .status,
+    403,
+  )
+  await mod('ban')
+  assert.equal((await post('me', {}, user)).status, 401)
+  tick(3600001)
+  const again = await login(email)
+  await mod('permanent')
+  assert.equal((await post('me', {}, again)).status, 401)
+  assert.ok((await run('inspect', { id })).ban)
+  await mod('lift')
+  assert.ok(!(await run('inspect', { id })).ban)
+})
+test('double event expires and tournament prize settings respect exclusive sets', async (t) => {
+  const { login, post, tick } = await setup(t, { arenaEmail: address })
+  const admin = await login(address),
+    member = await login('test@example.org')
+  const run = (op, args = {}) => post('admin', { op, ...args }, admin)
+  await run('double', { hours: 2 })
+  assert.equal((await post('me', {}, member)).rewards.coins, 10)
+  assert.equal((await post('club', {}, member)).double, true)
+  tick(7200000)
+  assert.equal((await post('club', {}, member)).double, false)
+  assert.equal((await run('cup', { name: 'Kupa', size: 4, item: 'arena' })).status, 400)
+  assert.equal((await run('cup', { name: 'Kupa', size: 4, item: 'goldRain' })).status, 200)
+  assert.equal((await run('dashboard')).cup.prize.item, 'goldRain')
+  await run('cancelCup')
+  assert.equal((await run('dashboard')).cup, null)
+})

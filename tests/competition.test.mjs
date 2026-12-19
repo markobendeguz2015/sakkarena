@@ -91,3 +91,45 @@ test('standings only reflect rated SakkArena results and never expose account ID
   assert.equal(JSON.stringify(rows).includes('one'), false)
   db.close()
 })
+
+test('a named event uses its own queue and pays just one champion', () => {
+  let now = 1000,
+    event = { size: 4, id: 'named', name: 'Kupa', prize: { label: '100 érme' } }
+  const winners = [],
+    players = new Map(),
+    tickets = new Map()
+  const community = {
+    points: () => 350,
+    ops: {
+      tournament: () => event,
+      start: () => {
+        event = null
+      },
+      champion: (id) => winners.push(id),
+    },
+  }
+  const c = competition({ players, tickets, community, now: () => now, tell() {}, broadcast() {} })
+  for (let i = 1; i <= 5; i++) {
+    const p = {
+      id: i,
+      identity: { id: i, registered: true },
+      visible: true,
+      info: { name: 'teszt' },
+      ws: { close() {} },
+    }
+    players.set(i, p)
+    c.enqueue(p, { type: 'queue', size: 4, event: i === 1 ? undefined : 'named' })
+  }
+  assert.equal(tickets.size, 4)
+  assert.equal(players.size, 1)
+  assert.equal(event, null)
+  for (const s of tickets.values()) c.connected(s, {})
+  for (let i = 0; i < 2; i++) {
+    for (const s of tickets.values())
+      if (!s.game.done) c.command(s, { type: 'resign', round: s.round, ply: 0 })
+    now += 8100
+    c.tick()
+  }
+  assert.equal(winners.length, 1)
+  assert.notEqual(winners[0], 1)
+})

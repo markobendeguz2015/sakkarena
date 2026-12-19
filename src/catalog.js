@@ -16,3 +16,9 @@ export const cities = {
   niagara: { name: 'New York', landmark: 'Niagara-vízesés', price: 150, goal: 15, focus: '34%' },
 }
 export const catalog = { ...boards, ...effects, ...cities }
+export function cost(item, sale) {
+  const price = catalog[item].price
+  return sale && (sale.item === 'all' || sale.item === item)
+    ? Math.ceil((price * (100 - sale.percent)) / 100)
+    : price
+}

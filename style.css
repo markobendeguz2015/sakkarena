@@ -3927,3 +3927,177 @@ dialog:has(#rewardHub) {
     display: block;
   }
 }
+dialog:has(#management) {
+  width: min(500px, 95vw);
+  padding: 24px;
+  scrollbar-width: thin;
+}
+#management details,
+.overview details {
+  border: 1px solid #ffffff24;
+  background: #21193188;
+  border-radius: 14px;
+  margin: 8px 0;
+  padding: 13px;
+}
+#management summary,
+.overview summary {
+  color: var(--gold);
+  font-weight: bold;
+  cursor: pointer;
+}
+#management details > *:not(summary),
+.overview details > *:not(summary) {
+  margin-top: 12px;
+}
+#management p,
+.overview p {
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#management output,
+#management small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+#management output:empty {
+  display: none;
+}
+#generated {
+  user-select: all;
+  letter-spacing: 1px;
+  font-weight: bold;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.numbers span {
+  background: linear-gradient(140deg, #583950, #2d264d);
+  border-radius: 13px;
+  padding: 12px 4px;
+  font-size: 12px;
+  text-align: center;
+}
+.numbers b {
+  display: block;
+  font: bold 24px Georgia;
+  color: var(--gold);
+}
+.club textarea,
+#accountPanel textarea {
+  display: block;
+  resize: vertical;
+  min-height: 88px;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  background: #191629;
+  color: white;
+  border-radius: 10px;
+  font: inherit;
+  width: 100%;
+}
+.redeem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.redeem input {
+  min-width: 0;
+  width: 100%;
+}
+.redeem button.secondary {
+  width: auto;
+  margin: 0;
+}
+#shop output:not(:empty) {
+  display: block;
+  color: var(--gold);
+  padding: 10px;
+}
+#bulletins,
+#ownerEntrance {
+  position: fixed;
+  z-index: 10000;
+  top: max(env(safe-area-inset-top), 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 460px);
+}
+#bulletins > div,
+#ownerEntrance {
+  border-radius: 16px;
+  background: linear-gradient(120deg, #4c3445, #211736);
+  border: 1px solid #dbb573;
+  color: #ffe4ad;
+  box-shadow: 0 12px 30px #13082488;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  gap: 14px;
+  margin-bottom: 6px;
+}
+#bulletins button {
+  font-size: 26px;
+  flex: none;
+}
+#ownerEntrance {
+  pointer-events: none;
+  justify-content: center;
+  animation: arrival 2.2s ease both;
+  font: 700 21px Georgia;
+}
+.ownerCrown {
+  display: inline-block;
+  color: var(--gold);
+  animation: crownLight 2.5s ease-in-out infinite alternate;
+}
+@keyframes crownLight {
+  to {
+    transform: translateY(-2px) rotate(9deg);
+    text-shadow: 0 0 10px #ffc642;
+  }
+}
+@keyframes arrival {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -25px);
+  }
+  20%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ownerCrown,
+  #ownerEntrance {
+    animation: none;
+  }
+}
+.servicePause body > header,
+.servicePause body > main {
+  display: none !important;
+}
+#pauseGate {
+  position: fixed;
+  inset: 0;
+  background: #221837;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 20px;
+  padding: 25px;
+  z-index: 9998;
+}
+#pauseGate button {
+  max-width: 320px;
+}

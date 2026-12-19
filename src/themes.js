@@ -9,11 +9,13 @@ export const themes = {
   sunrise: { name: 'Hajnal', light: '#ffe3b4', dark: '#ac4664', rim: '#58243c', stars: 3 },
   ice: { name: 'Jégpalota', light: '#d8fffc', dark: '#13778e', rim: '#0f344d', stars: 10 },
   cosmos: { name: 'Galaxis', light: '#e4cff9', dark: '#362775', rim: '#160f39', stars: 24 },
+  sovereign: { name: 'Fekete-arany', light: '#ebbf62', dark: '#18151f', rim: '#9d722c', owner: true },
   ...boards,
 }
 export const rewardBoards = Object.entries(themes).filter(([, theme]) => theme.stars)
-export const unlockedBoard = (id, stars, items = []) =>
+export const unlockedBoard = (id, stars, items = [], owner = false) =>
   Object.hasOwn(themes, id) &&
+  (!themes[id].owner || owner) &&
   (!themes[id].price || items.includes(id)) &&
   (!themes[id].stars || stars >= themes[id].stars)
 export const defaultTheme = 'amethyst'

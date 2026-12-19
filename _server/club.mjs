@@ -1,7 +1,8 @@
-import { titles, auras, secrets, cups, seasonItems, archive } from '../src/seasons.js'
-import { catalog, effects, cities } from '../src/catalog.js'
+import { titles, auras, secrets, seasonItems, archive } from '../src/seasons.js'
+import { operations } from './operations.mjs'
+import { catalog, effects, cities, cost } from '../src/catalog.js'
 import { randomInt } from 'node:crypto'
-import { frames, giftableSets } from '../src/piece-sets.js'
+import { frames } from '../src/piece-sets.js'
 
 const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' })
 export function pattern(times) {
@@ -13,7 +14,7 @@ export function pattern(times) {
   const close = sample.filter((t) => Math.abs(t - median) <= 180).length
   if (close >= sample.length * 0.9) return { median, close, count: sample.length }
 }
-export function club(db, now, ErrorType) {
+export function club(db, now, ErrorType, owner) {
   db.exec(`CREATE TABLE IF NOT EXISTS cosmetics(player TEXT PRIMARY KEY REFERENCES players(id),data TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS reviews(id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL)`)
   const read = (id) =>
@@ -23,6 +24,7 @@ export function club(db, now, ErrorType) {
     )
   const write = (id, data) =>
     db.prepare('INSERT OR REPLACE INTO cosmetics VALUES(?,?)').run(id, JSON.stringify(data))
+  const ops = operations(db, now, ErrorType, owner, snapshot, write)
   function snapshot(id) {
     const data = read(id)
     const month = date.format(now()).slice(0, 7)
@@ -48,7 +50,7 @@ export function club(db, now, ErrorType) {
     if (data.loginDay !== day) {
       data.chain = data.loginDay === day - 1 ? data.chain + 1 : 1
       data.loginDay = day
-      data.bonus = data.chain % 7 === 0 ? 105 : 5
+      data.bonus = (data.chain % 7 === 0 ? 105 : 5) * ops.multiplier()
       data.coins += data.bonus
       if (data.chain >= 7 && !data.owned.includes('seven')) data.owned.push('seven')
       write(id, data)
@@ -56,13 +58,14 @@ export function club(db, now, ErrorType) {
     return data
   }
   function review(g) {
+    ops.record()
     const ids = g.seats.map((s) => s.player.identity?.registered && s.player.identity.id)
     if (ids.every(Boolean) && ids[0] !== ids[1]) {
       for (const player of ids) {
         const record = snapshot(player)
         if (!record.played) {
           record.played = true
-          record.coins += 10
+          record.coins += 10 * ops.multiplier()
           write(player, record)
         }
       }
@@ -71,7 +74,7 @@ export function club(db, now, ErrorType) {
       const id = g.winner.player.identity.id
       const data = snapshot(id)
       data.wins = (data.wins || 0) + 1
-      data.coins += 10 + (data.victory ? 0 : 15)
+      data.coins += (10 + (data.victory ? 0 : 15)) * ops.multiplier()
       data.victory = true
       data.monthly++
       if ([1, 3].includes(g.match.options.minutes)) data.fast = (data.fast || 0) + 1
@@ -97,24 +100,32 @@ export function club(db, now, ErrorType) {
     }
   }
   function request(path, body, id, admin) {
+    if (['/admin', '/gift', '/redeem', '/report', '/pulse'].includes(path))
+      return ops.handle(path, body, id, admin)
     const data = visit(id),
       today = date.format(now())
-    if (path === '/club') return { ...data, ready: data.day !== today }
+    if (path === '/club')
+      return { ...data, ready: data.day !== today, ...ops.campaign(), double: ops.multiplier() === 2 }
     if (path === '/buy') {
       const idItem = body.item
       if (typeof idItem !== 'string' || !Object.hasOwn(catalog, idItem)) throw new ErrorType(400)
-      if (data.items.includes(idItem) || data.coins < catalog[idItem].price) throw new ErrorType(409)
-      data.coins -= catalog[idItem].price
+      const price = cost(idItem, ops.campaign().sale)
+      if (body.quotedPrice !== undefined && body.quotedPrice !== price) throw new ErrorType(409)
+      if (data.items.includes(idItem) || data.coins < price) throw new ErrorType(409)
+      data.coins -= price
       data.items.push(idItem)
-      write(id, data)
-      return data
+      ops.atomic(() => {
+        write(id, data)
+        ops.sold(idItem)
+      })
+      return { ...data, ...ops.campaign(), double: ops.multiplier() === 2 }
     }
     if (path === '/effect') {
       if (body.item !== '' && (!data.items.includes(body.item) || !Object.hasOwn(effects, body.item)))
         throw new ErrorType(403)
       data.effect = body.item
       write(id, data)
-      return data
+      return { ...data, ...ops.campaign(), double: ops.multiplier() === 2 }
     }
     if (path === '/spin') {
       if (data.day === today) throw new ErrorType(409)
@@ -169,26 +180,7 @@ export function club(db, now, ErrorType) {
       }
       return { results }
     }
-    if (
-      path === '/gift' &&
-      typeof body.id === 'string' &&
-      db.prepare('SELECT id FROM players WHERE id=?').get(body.id)
-    ) {
-      const target = read(body.id)
-      const key = [...giftableSets, ...titles, ...auras, ...cups, ...seasonItems(data.month)].some(
-        (s) => s.id === body.item,
-      )
-        ? 'owned'
-        : Number.isInteger(body.item) && frames[body.item]
-          ? 'frames'
-          : null
-      if (!key) throw new ErrorType(400)
-      if (target[key].includes(body.item)) throw new ErrorType(409)
-      target[key].push(body.item)
-      write(body.id, target)
-      return {}
-    }
     throw new ErrorType(400)
   }
-  return { read: snapshot, visit, request, review }
+  return { read: snapshot, visit, request, review, ops }
 }

@@ -1,3 +1,4 @@
+import { startNotices } from './notices.js'
 import { shop } from './shop.js'
 import { rareMove, celebrateWin } from './effects.js'
 import { showcase, titleName, refreshRewards } from './showcase.js'
@@ -137,7 +138,14 @@ function boardStars() {
   return Math.max(players.player.progress?.stars || 0, local || 0)
 }
 function draw(move) {
-  if (!unlockedBoard(match.options.theme, boardStars(), currentAccount()?.rewards?.items))
+  if (
+    !unlockedBoard(
+      match.options.theme,
+      boardStars(),
+      currentAccount()?.rewards?.items,
+      signedInPlayer()?.arena,
+    )
+  )
     match.options.theme = defaultTheme
   const position = match.position
   const pieces = position.board().flat().filter(Boolean)
@@ -317,6 +325,13 @@ function player(id, color, data, fallback) {
   const heading = root.querySelector('h2')
   heading.textContent = heading.title = data?.name || fallback
   if (id === 'player' && titleName()) heading.textContent += ' · ' + titleName()
+  if (id === 'player' && signedInPlayer()?.arena) {
+    const crown = document.createElement('span')
+    crown.className = 'ownerCrown'
+    crown.textContent = '♛'
+    heading.prepend(crown, ' ')
+    heading.title += ' · Tulajdonos'
+  }
   const edit = root.querySelector('.avatar')
   edit.disabled = id === 'opponent' && match.options.mode !== 'local'
   edit.title = edit.ariaLabel = edit.disabled
@@ -1377,11 +1392,12 @@ $('settings').onclick = () => {
     mateEffect: 'Mattanimáció',
   }
   const swatches = Object.entries(themes)
+    .filter(([, theme]) => !theme.owner || signedInPlayer()?.arena)
     .map(
       ([id, theme]) => `
     <label>
       <input type="radio" name="theme" value="${id}" ${match.options.theme === id ? 'checked' : ''}
-        style="--light:${theme.light}; --dark:${theme.dark}" ${unlockedBoard(id, boardStars(), currentAccount()?.rewards?.items) ? '' : 'disabled'}>
+        style="--light:${theme.light}; --dark:${theme.dark}" ${unlockedBoard(id, boardStars(), currentAccount()?.rewards?.items, signedInPlayer()?.arena) ? '' : 'disabled'}>
       <span>${theme.name}${theme.price ? '<small>Arénabolt</small>' : theme.stars ? '<small>' + theme.stars + ' ★</small>' : ''}</span>${icon('check')}
     </label>`,
     )
@@ -1455,7 +1471,15 @@ $('settings').onclick = () => {
     save()
   }
   $('boardThemes').onchange = (event) => {
-    if (!unlockedBoard(event.target.value, boardStars(), currentAccount()?.rewards?.items)) return
+    if (
+      !unlockedBoard(
+        event.target.value,
+        boardStars(),
+        currentAccount()?.rewards?.items,
+        signedInPlayer()?.arena,
+      )
+    )
+      return
     match.options.theme = event.target.value
     draw()
     save()
@@ -1567,3 +1591,5 @@ if (!resumeRoom()) {
   render()
   computerMove()
 }
+
+startNotices()

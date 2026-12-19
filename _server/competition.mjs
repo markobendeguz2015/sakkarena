@@ -26,7 +26,8 @@ export function competition({ players, tickets, community, tell, broadcast, now 
     [...seats].some(
       (s) => !s.left && (!s.game.done || s.waiting || s.stage === 'replay') && same(s.player, p),
     )
-  const counts = () => sizes.map((size) => queued().filter((p) => p.queue.size === size).length)
+  const counts = () =>
+    sizes.map((size) => queued().filter((p) => p.queue.size === size && !p.queue.event).length)
 
   function enqueue(p, msg) {
     if (msg.type === 'unqueue') {
@@ -35,6 +36,12 @@ export function competition({ players, tickets, community, tell, broadcast, now 
       broadcast()
       return
     }
+    const event = msg.event ? community?.ops?.tournament() : null
+    if (
+      msg.event &&
+      (!event || msg.event !== event.id || msg.size !== event.size || !p.identity?.registered)
+    )
+      return tell(p.ws, { type: 'queue', error: true })
     const size = msg.size
     const minutes = size ? 5 : msg.minutes
     if (
@@ -50,11 +57,14 @@ export function competition({ players, tickets, community, tell, broadcast, now 
       queued().some((q) => same(q, p))
     )
       return tell(p.ws, { type: 'queue', error: true })
-    p.queue = { size, minutes, since: now(), points: points(p) }
-    tell(p.ws, { type: 'queue', size, minutes, points: p.queue.points })
+    p.queue = { event: event?.id, size, minutes, since: now(), points: points(p) }
+    tell(p.ws, { type: 'queue', event: event?.id, size, minutes, points: p.queue.points })
     if (size) {
-      const pool = queued().filter((q) => q.queue.size === size)
-      if (pool.length === size) launch(shuffle(pool), { size, round: 1 })
+      const pool = queued().filter((q) => q.queue.size === size && q.queue.event === event?.id)
+      if (pool.length === size) {
+        if (event) community.ops.start()
+        launch(shuffle(pool), { size, round: 1, event })
+      }
     } else search()
     broadcast()
   }
@@ -191,6 +201,7 @@ export function competition({ players, tickets, community, tell, broadcast, now 
       g.replay = now() + intermission
     } else {
       const final = cup.members.length === 2
+      if (final && cup.event) community.ops.champion(g.winner.player.identity.id, cup.event)
       for (const s of pair) {
         s.waiting = !final && s === g.winner
         s.stage = s === g.winner ? (final ? 'champion' : 'advance') : 'out'
@@ -295,6 +306,9 @@ export function competition({ players, tickets, community, tell, broadcast, now 
     broadcast()
   }
   function tick() {
+    for (const p of queued())
+      if (p.queue.event && p.queue.event !== community?.ops?.tournament()?.id)
+        enqueue(p, { type: 'unqueue' })
     search()
     for (const s of seats) if (!s.ws && s.until <= now()) leave(s)
     for (const g of games) {
@@ -331,6 +345,17 @@ export function competition({ players, tickets, community, tell, broadcast, now 
     }
   }
   return {
+    event: () => {
+      const event = community?.ops?.tournament()
+      if (event)
+        return {
+          id: event.id,
+          name: event.name,
+          prize: event.prize.label,
+          size: event.size,
+          count: queued().filter((p) => p.queue.event === event.id).length,
+        }
+    },
     enqueue,
     counts,
     command,
