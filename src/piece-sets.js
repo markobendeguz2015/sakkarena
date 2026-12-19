@@ -122,6 +122,7 @@ export const gifts = [
     accent: '#76bbff',
   },
 ]
+export const giftableSets = [...gifts, ...pieceSets.filter((set) => set.wins > 0)]
 export const frames = ['Napfény', 'Lagúna', 'Orchidea', 'Korall', 'Sarki fény', 'Holdfény']
 export const arenaSet = {
   id: 'arena',
@@ -138,7 +139,7 @@ export function highestSet(wins) {
 }
 
 export function chosenSet(id, wins, arena = false, owned = []) {
-  if (owned.includes(id)) return gifts.find((s) => s.id === id)
+  if (owned.includes(id)) return giftableSets.find((s) => s.id === id)
   if (arena && id === arenaSet.id) return arenaSet
   return pieceSets.find((set) => set.id === id && set.wins <= wins)
 }

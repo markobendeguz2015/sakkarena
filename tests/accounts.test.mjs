@@ -693,3 +693,18 @@ test('only long, regular post-opening move times generate a review', async () =>
   assert.equal(pattern(Array.from({ length: 30 }, (_, i) => 200 * i)), undefined)
   assert.equal(pattern(Array(24).fill(2100)).close, 16)
 })
+
+test('a gifted Grandmaster set stays selectable at zero wins without unlocking other tiers', async (t) => {
+  const { post, login } = await setup(t, { arenaEmail: address })
+  const admin = await login(address)
+  const user = await login('friend@example.org')
+  const { id } = await post('me', {}, user)
+  assert.equal((await post('gift', { id, item: 'grandmaster' }, user)).status, 403)
+  assert.equal((await post('gift', { id, item: 'grandmaster' }, admin)).status, 200)
+  for (const [version, pieceSet] of ['master', 'grandmaster'].entries()) {
+    assert.equal((await post('profile', { version, profile: { pieceSet } }, user)).status, 200)
+    const { profile } = await post('me', {}, user)
+    assert.equal(profile.wins, 0)
+    assert.equal(profile.pieceSet, version === 0 ? undefined : 'grandmaster')
+  }
+})

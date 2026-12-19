@@ -1,5 +1,5 @@
 import { clubCall, currentAccount } from './account.js'
-import { frames, gifts } from './piece-sets.js'
+import { frames, giftableSets } from './piece-sets.js'
 
 const colors = ['#ffc659', '#41e1d9', '#c398ff', '#ff846e', '#78efaa', '#b5ccff']
 export function decorate(picture) {
@@ -129,7 +129,7 @@ export function clubButtons(modal, back) {
       `<label>Játékos neve vagy ajándékazonosítója<input maxlength="43" type="search"></label>
  <button class="secondary" id="lookup">Keresés</button>
  <select aria-label="Címzett" disabled></select>
- <select aria-label="Ajándék" id="gift"></select>
+ <label>Bábukészlet vagy profilkeret<select id="gift"><optgroup label="Bábukészletek"></optgroup><optgroup label="Profilkeretek"></optgroup></select></label>
  <button class="primary" id="give" disabled>Ajándék küldése</button>
  <button class="secondary" id="flags">Gyanús partik</button>`,
     )
@@ -138,8 +138,8 @@ export function clubButtons(modal, back) {
       gift = find('#gift'),
       give = find('#give'),
       input = find('input')
-    gifts.forEach((s) => gift.add(new Option(s.name + ' · bábukészlet', s.id)))
-    frames.forEach((name, i) => gift.add(new Option(name + ' · keret', i)))
+    giftableSets.forEach((s) => gift.children[0].append(new Option(s.name, s.id)))
+    frames.forEach((name, i) => gift.children[1].append(new Option(name + ' · keret', i)))
     input.oninput = () => {
       give.disabled = target.disabled = true
       target.replaceChildren()
@@ -164,7 +164,7 @@ export function clubButtons(modal, back) {
     })
     action(give, status, async () => {
       const id = target.value,
-        item = gift.selectedIndex < gifts.length ? gift.value : Number(gift.value)
+        item = gift.selectedIndex < giftableSets.length ? gift.value : Number(gift.value)
       if (
         !id ||
         !confirm(

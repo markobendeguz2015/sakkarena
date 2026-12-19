@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import { frames, gifts } from '../src/piece-sets.js'
+import { frames, giftableSets } from '../src/piece-sets.js'
 
 const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' })
 export function pattern(times) {
@@ -87,7 +87,7 @@ export function club(db, now, ErrorType) {
       db.prepare('SELECT id FROM players WHERE id=?').get(body.id)
     ) {
       const target = read(body.id)
-      const key = gifts.some((s) => s.id === body.item)
+      const key = giftableSets.some((s) => s.id === body.item)
         ? 'owned'
         : Number.isInteger(body.item) && frames[body.item]
           ? 'frames'
