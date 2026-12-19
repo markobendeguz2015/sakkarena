@@ -1,5 +1,5 @@
 import { currentAccount, clubCall } from './account.js'
-import { titles, auras, secrets, seasonItems, archive } from './seasons.js'
+import { seasonLabel, titles, auras, secrets, seasonItems, archive } from './seasons.js'
 import { trophies } from './progress.js'
 import { gifts } from './piece-sets.js'
 
@@ -79,7 +79,7 @@ export function seasonPanel(bar) {
   bar.after(panel)
   const account = currentAccount()
   if (!account) {
-    panel.innerHTML = '<summary>Havi szezon</summary>Jelentkezz be a szezonjutalmakért.'
+    panel.innerHTML = `<summary>${seasonLabel}</summary>Jelentkezz be a szezonjutalmakért.`
     return
   }
   function render(data) {
@@ -91,7 +91,7 @@ export function seasonPanel(bar) {
           return `<div class="taskLine"><span><strong>${name}</strong><small>${r.hint}</small></span><b>${done ? '✓' : (data[r.key] || 0) + ' / ' + r.goal}</b></div>`
         })
         .join('')
-    panel.innerHTML = `<summary>Havi szezon · ${data.month} · ${data.monthly} győzelem</summary>
+    panel.innerHTML = `<summary>${seasonLabel} · ${data.monthly} havi győzelem</summary>
  <p>Két bejelentkezett játékos gyorspartija és versenypartija számít. A hónap budapesti idő szerint vált. A jutalmaid megmaradnak.</p>
  ${rows(seasonItems(data.month))}
  <h3>Összesített kihívások</h3>${rows([...titles, ...auras, ...secrets])}

@@ -1,5 +1,5 @@
 import { glow, seasonPanel } from './showcase.js'
-import { titles, auras, cups, seasonItems } from './seasons.js'
+import { seasonLabel, titles, auras, cups, seasonItems } from './seasons.js'
 import { clubCall, currentAccount } from './account.js'
 import { frames, giftableSets } from './piece-sets.js'
 
@@ -151,7 +151,7 @@ export function clubPanels(modal, back) {
     for (const [label, items] of [
       ['Címek', titles],
       ['Animált keretek', auras],
-      ['Szezon · ' + month, seasonItems(month)],
+      [seasonLabel, seasonItems(month)],
       ['Trófeák', cups],
     ]) {
       const group = document.createElement('optgroup')
