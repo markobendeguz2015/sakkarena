@@ -600,7 +600,9 @@ smallScreen.addEventListener('change', () => {
 function enableSound() {
   if (match.options.sound) unlock()
 }
-document.addEventListener('pointerup', enableSound, true)
+document.addEventListener('soundblocked', () => notify('A böngésző blokkolta a hangot. Engedélyezd a webhely hangját.'))
+for (const event of ['pointerdown', 'pointerup', 'touchend', 'click'])
+  document.addEventListener(event, enableSound, {capture:true, passive:true})
 document.addEventListener('keydown', enableSound, true)
 $('sound').onclick = () => {
   match.options.sound = !match.options.sound
@@ -1301,6 +1303,7 @@ function newGame() {
 $('new').onclick = () => (online ? confirmLeave() : newGame())
 $('settings').onclick = () => {
   const options = {
+    sound: 'Lépéshang bekapcsolva',
     labels: 'Mezők jelölése',
     highlights: 'Lehetséges lépések',
     animate: 'Lépésanimációk',
@@ -1364,13 +1367,19 @@ $('settings').onclick = () => {
   setupCollection()
   $('myProfile').onclick = () => showProfile()
   $('sampleSound').onclick = () => {
+    if (!match.options.sound) {
+      match.options.sound = true
+      document.querySelector('[data-option=sound]').checked = true
+      save()
+      render()
+    }
     unlock()
     playSound(null, match.options.voice)
   }
   $('voice').onchange = () => {
     match.options.voice = $('voice').value
     match.options.voicePicked = true
-    if (match.options.sound) $('sampleSound').click()
+    $('sampleSound').click()
     save()
   }
   $('boardThemes').onchange = (event) => {
@@ -1383,6 +1392,10 @@ $('settings').onclick = () => {
     (element) =>
       (element.onchange = () => {
         match.options[element.dataset.option] = element.checked
+        if (element.dataset.option === 'sound') {
+          if (element.checked) $('sampleSound').click()
+          render()
+        }
         draw()
         save()
       }),

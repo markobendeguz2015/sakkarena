@@ -1,8 +1,20 @@
 let context
+let fallback
 export function unlock() {
-  if (!window.AudioContext) return
-  context ??= new AudioContext()
-  if (context.state === 'suspended') context.resume()
+  try {
+    const AudioEngine = window.AudioContext || window.webkitAudioContext
+    if (!AudioEngine) return
+    if (!context || context.state === 'closed') context = new AudioEngine()
+    if (context.state !== 'running') context.resume().catch(() => {})
+  } catch {
+    context = null
+  }
+}
+
+function mediaKnock() {
+  fallback ??= new Audio(new URL('../assets/knock.wav', import.meta.url).href)
+  fallback.currentTime = 0
+  fallback.play().catch(() => document.dispatchEvent(new Event('soundblocked')))
 }
 
 export const voices = {
@@ -38,27 +50,28 @@ function knock(start, pitch, volume) {
     grain += 0.45 * (Math.random() * 2 - 1 - grain)
     const phase = 2 * Math.PI * t * tuning
     const body =
-      0.26 * Math.sin(phase * 196) * Math.exp(-34 * t) +
-      0.32 * Math.sin(phase * 483) * Math.exp(-67 * t) +
-      0.21 * Math.sin(phase * 918) * Math.exp(-96 * t) +
+      0.26 * Math.sin(phase * 196) * Math.exp(-21 * t) +
+      0.32 * Math.sin(phase * 483) * Math.exp(-32 * t) +
+      0.21 * Math.sin(phase * 918) * Math.exp(-60 * t) +
       0.15 * Math.sin(phase * 1840) * Math.exp(-151 * t)
-    samples[i] = volume * Math.min(1, t * 2800) * (body + grain * 0.65 * Math.exp(-190 * t))
+    samples[i] = volume * Math.min(1, t * 2800) * Math.tanh(2.1 * (body + grain * 0.65 * Math.exp(-150 * t)))
   }
   const source = context.createBufferSource()
   source.buffer = buffer
   source.connect(context.destination)
-  source.start(start)
+  source.start(context.currentTime + 0.015 + start)
 }
 
 export function playSound(move, voice = 'wood') {
-  if (!context) return
+  if (!context || context.state !== 'running') unlock()
+  if (!context || context.state !== 'running') return mediaKnock()
   if (!Object.hasOwn(voices, voice)) voice = 'classic'
-  const now = context.currentTime
+  const now = context.currentTime + 0.015
   if (voice === 'wood') {
     const pitch = { p: 1.13, n: 1.02, b: 1.04, r: 0.94, q: 0.9, k: 0.86 }[move?.piece] || 1
-    if (move?.captured) knock(now, 1.32, 0.54)
-    knock(now + (move?.captured ? 0.067 : 0), pitch, 0.88)
-    if (move?.san.startsWith('O-O')) knock(now + 0.135, 0.94, 0.76)
+    if (move?.captured) knock(0, 1.32, 0.54)
+    knock(move?.captured ? 0.067 : 0, pitch, 0.88)
+    if (move?.san.startsWith('O-O')) knock(0.135, 0.94, 0.76)
     return
   }
   const tones = move?.san.endsWith('#')
