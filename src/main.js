@@ -1,3 +1,4 @@
+import { CompetitionGame, competitionSummary } from './competition.js'
 import { profiles, score, engineRatings } from './profile.js'
 import { restoreAccount, scoped, signedInPlayer, syncPlayer, setupAccount } from './account.js'
 import { cancelAnalysis, dailyPuzzle, learningMenu, requestAnalysis } from './learning.js'
@@ -108,7 +109,7 @@ const canPlay = () =>
   match.review === null &&
   !match.computer &&
   !match.over &&
-  (!online || (online.ready && match.game.turn() === match.options.side))
+  (!online || (online.ready && !online.pending && match.game.turn() === match.options.side))
 const isLegal = (square) => legal.some((move) => move.to === square)
 const index = () => match.review ?? match.history.length
 
@@ -180,6 +181,7 @@ function click(square) {
 function play(move) {
   if (match.over || (online && !canPlay())) return
   clearSelection()
+  if (online?.seat.managed) return online.action('move', move.lan)
   const played = match.play(move)
   if (!played) return timeExpired()
   afterMove(played)
@@ -195,6 +197,7 @@ function timeExpired() {
   result(winner)
 }
 function afterMove(played) {
+  if ($('modal').open && $('decision')) $('modal').close()
   const winner = match.over ? updateScores() : null
   if (match.options.sound) playSound(played, match.options.voice)
   save()
@@ -394,6 +397,7 @@ function render(move) {
   $('level').parentNode.hidden = local || !!online
   $('room').hidden = !online
   rematchControls()
+  actionControls()
   lobby?.sync()
   const publicGame = !!online?.seat.ticket
   $('online').classList.toggle('joined', !!online && !publicGame)
@@ -402,7 +406,13 @@ function render(move) {
     ? icon('chevron-left') + (publicGame ? 'Kilépés a partiból' : 'Kilépés a szobából')
     : icon('plus') + 'Új játék'
   if (online) {
-    $('room').firstElementChild.textContent = publicGame ? 'Online játék' : 'Szobakód'
+    $('room').firstElementChild.textContent = online.seat.managed
+      ? online.seat.size
+        ? 'Verseny'
+        : 'Gyors játék'
+      : publicGame
+        ? 'Online játék'
+        : 'Szobakód'
     $('code').textContent = publicGame
       ? online.ready
         ? online.seat.share
@@ -696,6 +706,89 @@ function promote(choices) {
     }
   })
 }
+function actionControls() {
+  $('gameActions').hidden =
+    match.over || match.review !== null || (online ? !online.ready : !match.history.length)
+  const offered = online?.drawBy
+  const mine = offered === match.options.side
+  const declined = online?.seat.declined === match.history.length
+  $('offerDraw').disabled = mine || declined
+  $('offerDraw').textContent = mine
+    ? 'Ajánlat elküldve'
+    : declined
+      ? 'Elutasítva'
+      : offered
+        ? 'Ajánlat megnyitása'
+        : 'Döntetlen ajánlása'
+  $('offerDraw').classList.toggle('incoming', !!offered && !mine)
+}
+
+function finishAction(ending) {
+  engine.cancel()
+  resetBoardInput()
+  match.ending = ending
+  match.review = null
+  const winner = updateScores()
+  save()
+  render()
+  result(winner)
+}
+function decision(title, text, yes, no, respond) {
+  const game = match,
+    ply = match.history.length
+  modal(
+    title,
+    `<div id="decision"><p>${text}</p><div class="resultActions">
+    <button class="secondary" id="decisionNo">${no}</button>
+    <button class="primary" id="decisionYes">${yes}</button></div></div>`,
+  )
+  for (const name of ['decisionYes', 'decisionNo'])
+    $(name).onclick = () => {
+      $('modal').close()
+      if (game === match && game.history.length === ply && !game.over) respond(name === 'decisionYes')
+    }
+}
+function drawDecision() {
+  decision(
+    'Döntetlenajánlat',
+    online
+      ? 'Az ellenfeled döntetlent ajánl. Elfogadod?'
+      : colorName[other(match.game.turn())] + ', elfogadod a döntetlent?',
+    'Elfogadás',
+    'Elutasítás',
+    (accept) => {
+      if (online) online.action(accept ? 'acceptDraw' : 'rejectDraw')
+      else if (accept) finishAction('draw')
+    },
+  )
+}
+$('offerDraw').onclick = () => {
+  if (online?.drawBy || match.options.mode === 'local') return drawDecision()
+  if (online) return online.action('draw')
+  // The computer accepts a draw in a materially lost position.
+  const values = { p: 1, b: 3, n: 3, r: 5, q: 9, k: 0 }
+  const advantage = match.game
+    .board()
+    .flat()
+    .reduce((n, p) => (p ? n + values[p.type] * (p.color === match.options.side ? 1 : -1) : n), 0)
+  if (advantage >= 3) finishAction('draw')
+  else notify('A gép elutasította a döntetlent.')
+}
+$('resign').onclick = () => {
+  const side = match.options.mode === 'local' ? match.game.turn() : match.options.side
+  decision(
+    'Feladod a partit?',
+    colorName[other(side)] + ' kapja a győzelmet. A feladás végleges.',
+    'Feladás',
+    'Mégse',
+    (yes) => {
+      if (!yes) return
+      if (online) online.action('resign')
+      else finishAction(side)
+    },
+  )
+}
+
 function rematchControls() {
   const available = match.over && (!online || (!online.stopped && online.supportsRematch))
   const waiting = online?.seat.requested
@@ -712,17 +805,19 @@ function rematchControls() {
   }
   $('new').className = available ? 'secondary' : 'primary'
   if ($('offerStatus')) {
-    $('offerStatus').textContent = online?.stopped
-      ? roomStatus[online.status]
-      : online && !online.ready
+    $('offerStatus').textContent = online?.seat.size
+      ? ''
+      : online?.stopped
         ? roomStatus[online.status]
-        : !available
-          ? 'A visszavágóhoz mindketten frissítsétek az oldalt.'
-          : waiting
-            ? 'Elküldtük a visszavágó kérését.'
-            : online?.offered
-              ? 'Az ellenfeled visszavágót kér.'
-              : 'A visszavágón színt cseréltek, és az órák újraindulnak.'
+        : online && !online.ready
+          ? roomStatus[online.status]
+          : !available
+            ? 'A visszavágóhoz mindketten frissítsétek az oldalt.'
+            : waiting
+              ? 'Elküldtük a visszavágó kérését.'
+              : online?.offered
+                ? 'Az ellenfeled visszavágót kér.'
+                : 'A visszavágón színt cseréltek, és az órák újraindulnak.'
   }
 }
 
@@ -779,13 +874,20 @@ function standings() {
 }
 
 function result(winner) {
-  const title = match.timeout ? 'Lejárt az idő!' : match.game.isCheckmate() ? 'Sakk-matt!' : 'Döntetlen'
+  const title =
+    match.ending && match.ending !== 'draw'
+      ? 'Feladás'
+      : match.timeout
+        ? 'Lejárt az idő!'
+        : match.game.isCheckmate()
+          ? 'Sakk-matt!'
+          : 'Döntetlen'
   modal(
     title,
     `
     ${match.game.isCheckmate() && !match.timeout && match.options.mateEffect && !reducedMotion.matches ? mateCelebration(icon) : ''}
     <p>${match.result().replace('Matt! ', '')}</p>
-    <div id="standings"></div>
+    <div id="standings"></div><div class="competitionInfo" id="cupSummary"></div>
     ${unlockNotice(winner)}
     ${matchReward(match, icon)}
     <button id="analyze" class="secondary">${icon('book')}Elemzés kérése</button>
@@ -797,11 +899,13 @@ function result(winner) {
     </div>`,
   )
   standings()
+  competitionSummary(online, $('cupSummary'))
+  $('analyze').hidden = !match.history.length
   rematchControls()
   $('analyze').onclick = () => requestAnalysis(modal, match, match.options.theme)
   $('rematch').onclick = rematch
   $('reviewGame').onclick = $('close').onclick
-  $('restart').onclick = online ? leaveRoom : newGame
+  $('restart').onclick = online ? confirmLeave : newGame
 }
 const roomStatus = {
   connecting: 'Kapcsolódás…',
@@ -911,8 +1015,35 @@ function connectRoom(game, seat) {
   engine.dispose()
   resetBoardInput()
   match = game
-  const room = new OnlineGame(match, seat, (move, event) => {
+  const Room = seat.managed ? CompetitionGame : OnlineGame
+  const room = new Room(match, seat, (move, event) => {
     if (room !== online) return
+    if (event === 'complete') {
+      engine.cancel()
+      resetBoardInput()
+      if (move && match.options.sound) playSound(move, match.options.voice)
+      match.review = null
+      const winner = updateScores()
+      save()
+      render(move)
+      result(winner)
+      return
+    }
+    if (event === 'draw') {
+      save()
+      render()
+      if (room.drawBy === other(match.options.side)) drawDecision()
+      else if (room.drawBy) notify('Döntetlenajánlat elküldve.')
+      else notify('A döntetlenajánlatot elutasították.')
+      return
+    }
+    if (event === 'competition') {
+      if ($('modal').open && $('roomInfo') && room.ready) $('modal').close()
+      save()
+      render()
+      competitionSummary(room, $('cupSummary'))
+      return
+    }
     if (event === 'private') {
       save()
       render()
@@ -961,11 +1092,12 @@ function resumeRoom() {
     if (!saved) return false
     const { seat, game } = saved
     const validRoom = seat.ticket
-      ? /^[\w-]{43}$/.test(seat.ticket) && !!seat.peer
+      ? /^[\w-]{43}$/.test(seat.ticket) && (!!seat.peer || seat.managed)
       : typeof seat.code === 'string' && parseCode(seat.code) === seat.code
-    if (game.options.mode !== 'online' || !validRoom || !seat.key || !seat.id) return false
+    if (game.options.mode !== 'online' || !validRoom || (!seat.managed && (!seat.key || !seat.id)))
+      return false
     connectRoom(new Match(game), seat)
-    if (!seat.peer) showRoom()
+    if (!seat.peer && !seat.managed) showRoom()
     return true
   } catch {
     return false
@@ -976,11 +1108,12 @@ function showRoom() {
   const { status, seat, stopped } = online
   if (seat.ticket) {
     modal(
-      'Online játék',
-      `<div id="roomInfo"><p role="status">${roomStatus[status]}</p></div>
+      seat.managed ? (seat.size ? 'Verseny' : 'Gyors játék') : 'Online játék',
+      `<div id="roomInfo"><p role="status">${roomStatus[status]}</p></div><div id="cupRoom" class="competitionInfo"></div>
       ${seat.share && !stopped ? '<button class="secondary" id="hideStream">Nézők kikapcsolása</button>' : ''}
       <button class="secondary" id="cancelRoom">${stopped ? 'Vissza a játékhoz' : 'Kilépés a partiból'}</button>`,
     )
+    competitionSummary(online, $('cupRoom'))
     if ($('hideStream')) $('hideStream').onclick = () => online.channel?.hide()
     $('cancelRoom').onclick = confirmLeave
     return
@@ -1027,6 +1160,14 @@ function showRoom() {
 }
 
 function confirmLeave() {
+  if (
+    online.seat.managed &&
+    !online.stopped &&
+    (!match.over || ['advance', 'replay'].includes(online.board?.stage))
+  ) {
+    decisionLeave()
+    return
+  }
   if (!online.seat.peer || online.stopped || match.over) return leaveRoom()
   modal(
     online.seat.ticket ? 'Kilépsz a partiból?' : 'Kilépsz a szobából?',
@@ -1034,6 +1175,21 @@ function confirmLeave() {
   )
   $('stay').onclick = $('close').onclick
   $('leave').onclick = leaveRoom
+}
+
+function decisionLeave() {
+  modal(
+    'Biztosan kilépsz?',
+    `<p>${match.over ? 'A versenyt ezzel befejezed.' : 'Kilépéskor feladod a partit, az ellenfeled nyer.'}</p>
+  <button class="secondary" id="stay">Folytatás</button><button class="primary" id="leave">Kilépés</button>`,
+  )
+  $('stay').onclick = $('close').onclick
+  $('leave').onclick = () => {
+    if (!match.over && online.ready) {
+      online.action('resign')
+      $('modal').close()
+    } else leaveRoom()
+  }
 }
 
 function leaveRoom() {
@@ -1277,6 +1433,16 @@ if (canvas.getContext('webgl2', { alpha: true, antialias: true })) {
 } else board = flatBoard(click)
 
 function updateClock() {
+  if (online?.seat.managed) {
+    if (online.ready && !match.over) {
+      const side = match.game.turn(),
+        now = performance.now()
+      match.times[side] = Math.min(match.limit - 1, match.times[side] + Math.max(0, now - match.started))
+      match.started = now
+      clocks()
+    }
+    return
+  }
   if (!match.history.length || match.over || (online && !online.ready)) return
   if (match.tick()) return timeExpired()
   clocks()

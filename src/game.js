@@ -55,6 +55,7 @@ export class Match {
       throw new Error('Érvénytelen mentés')
     }
     this.times = { ...saved.times }
+    if (['w', 'b', 'draw'].includes(saved.ending)) this.ending = saved.ending
     if (this.over && saved.counted === (this.winner || 'draw')) {
       this.counted = saved.counted
       this.rewardUndo = saved.rewardUndo
@@ -80,9 +81,10 @@ export class Match {
     return this.limit > 0 && this.times[this.game.turn()] >= this.limit
   }
   get over() {
-    return this.timeout || this.game.isGameOver()
+    return !!this.ending || this.timeout || this.game.isGameOver()
   }
   get winner() {
+    if (this.ending) return this.ending === 'draw' ? null : other(this.ending)
     const side = other(this.game.turn())
     if (this.game.isCheckmate()) return side
     if (
@@ -96,7 +98,7 @@ export class Match {
     return null
   }
   get canUndo() {
-    if (this.options.mode === 'online' || this.timeout) return false
+    if (this.options.mode === 'online' || this.timeout || this.ending) return false
     return this.options.mode === 'local'
       ? !!this.history.length
       : this.history.some((m) => m.color === this.options.side)
@@ -140,6 +142,8 @@ export class Match {
   }
   result() {
     const game = this.game
+    if (this.ending === 'draw') return 'Döntetlen közös megegyezéssel.'
+    if (this.ending) return colorName[this.ending] + ' feladta. ' + colorName[this.winner] + ' nyert.'
     if (this.timeout) {
       const winner = this.winner
       return winner ? colorName[winner] + ' nyert időre.' : 'Döntetlen – nincs mattadó anyag'
@@ -156,6 +160,7 @@ export class Match {
       options: this.options,
       moves: this.history.map((m) => m.lan),
       times: this.times,
+      ending: this.ending,
       counted: this.counted,
       rewardUndo: this.rewardUndo,
       ratingDelta: this.ratingDelta,

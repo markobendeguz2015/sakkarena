@@ -104,6 +104,53 @@ export class OnlineGame {
     this.localVersion++
   }
 
+  get drawBy() {
+    if (this.match.over) return null
+    const ply = this.match.history.length
+    if (this.seat.drawOffer === ply) return this.match.options.side
+    if (this.seat.drawReceived === ply && this.seat.rejected !== ply) return other(this.match.options.side)
+    return null
+  }
+
+  action(type) {
+    const m = this.match,
+      seat = this.seat
+    if (!this.ready || m.over) return
+    if (type === 'resign') m.ending = m.options.side
+    else if (type === 'draw' && !this.drawBy && seat.declined !== m.history.length)
+      seat.drawOffer = m.history.length
+    else if (this.drawBy === other(m.options.side)) {
+      if (type === 'acceptDraw') m.ending = 'draw'
+      else if (type === 'rejectDraw') seat.rejected = m.history.length
+      else return
+    } else return
+    this.changed(null, m.over ? 'complete' : 'draw')
+    this.sync()
+  }
+
+  receiveAction(message) {
+    const m = this.match,
+      seat = this.seat
+    if (m.over) return
+    const ply = m.history.length,
+      before = this.drawBy
+    if (message.resigned === true) m.ending = other(m.options.side)
+    else if (message.ply !== ply) return
+    else if (message.agreed === true && seat.drawOffer === ply) m.ending = 'draw'
+    else if (message.rejected === ply && seat.drawOffer === ply) {
+      seat.declined = ply
+      delete seat.drawOffer
+    } else if (message.drawOffer === ply && seat.rejected !== ply) {
+      if (seat.drawOffer === ply) m.ending = 'draw'
+      else seat.drawReceived = ply
+    }
+    if (m.over) {
+      m.review = null
+      this.changed(null, 'complete')
+      this.sync()
+    } else if (before !== this.drawBy) this.changed(null, 'draw')
+  }
+
   requestRematch() {
     if (!this.ready || !this.supportsRematch || !this.match.over || this.seat.requested) return
     this.seat.requested = true
@@ -113,6 +160,7 @@ export class OnlineGame {
   }
 
   startRound(match) {
+    for (const key of ['drawOffer', 'drawReceived', 'rejected', 'declined']) delete this.seat[key]
     this.seat.round++
     this.seat.requested = this.offered = false
     this.match = match
@@ -133,6 +181,10 @@ export class OnlineGame {
         round: this.seat.round,
         startRating: this.match.startRating,
         offer: !!this.seat.requested,
+        drawOffer: this.seat.drawOffer,
+        rejected: this.seat.rejected,
+        resigned: this.match.ending === this.match.options.side,
+        agreed: this.match.ending === 'draw',
         // Only paired packets carry profile data. Once acknowledged, omit
         // the thumbnail from subsequent heartbeats and moves.
         version: this.localVersion,
@@ -246,6 +298,7 @@ export class OnlineGame {
     }
     if (result === 'played') this.changed(this.match.history.at(-1))
     if (result === 'timeout') this.changed(null, 'timeout')
+    this.receiveAction(message)
     if (message.offer === true && !this.offered && this.match.over && result !== 'behind') {
       this.offered = true
       if (this.seat.requested) {

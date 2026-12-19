@@ -58,6 +58,18 @@ export async function restoreAccount() {
 }
 
 export const scoped = (name) => (account ? name + '.' + account.id : name)
+// A guest keeps the same friends in this browser without publishing an identifier.
+let guest
+export function lobbyIdentity() {
+  if (account) return { session: token }
+  try {
+    guest ||= localStorage.getItem('sakkarena.guest.v1') || crypto.randomUUID()
+    localStorage.setItem('sakkarena.guest.v1', guest)
+  } catch {
+    guest ||= crypto.randomUUID()
+  }
+  return { guest }
+}
 export const signedInPlayer = () => account?.player
 
 // Serialize writes and reject stale edits from another device.

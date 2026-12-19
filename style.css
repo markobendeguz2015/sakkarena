@@ -3249,3 +3249,184 @@ dialog:has(#rewardHub) {
 #backProfile {
   margin-top: 14px;
 }
+
+/* SakkArena community */
+.communityMenu,
+#gameActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.communityMenu button,
+.cupSize,
+.socialRow,
+.myStanding,
+.matchSearch,
+.arenaBlank,
+#gameActions button,
+.addFriend,
+.subtle,
+#backList,
+.competitionInfo:not(:empty) {
+  border-radius: 13px;
+  border: 1px solid var(--edge);
+  background: linear-gradient(110deg, #ffffff0e, #ffffff05);
+  font-size: 14px;
+  padding: 12px;
+}
+.communityMenu button {
+  position: relative;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.communityMenu .icon,
+.cupSize .icon,
+.socialRow > b,
+.myStanding strong,
+.matchSearch strong,
+.competitionInfo div:first-child,
+.addFriend {
+  color: var(--gold);
+}
+.communityMenu button:first-child,
+.selfRank,
+.matchSearch,
+.myStanding {
+  background: linear-gradient(125deg, #ffc77626, #ad64e314);
+  border-color: #ffce7855;
+}
+#pending {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  background: var(--gold);
+  color: #32223a;
+  border-radius: 20px;
+  padding: 2px 6px;
+}
+.lobbyEntry,
+.socialRow,
+.sectionHead,
+.myStanding,
+.myStanding span,
+.rankNav,
+.cupSize {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 9px 0;
+}
+.lobbyEntry .onlinePlayer {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.socialRow div,
+.cupSize span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.socialRow small,
+.cupSize small,
+.matchSearch span {
+  display: block;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.present small,
+#offerDraw.incoming,
+.cupSize b {
+  color: #92efca;
+}
+.cupSize {
+  width: 100%;
+  padding: 16px;
+}
+.sectionHead h3 {
+  font-size: 19px;
+  color: var(--gold);
+}
+#backList,
+.subtle,
+.addFriend {
+  min-width: 37px;
+  min-height: 38px;
+  padding: 6px;
+  font-size: 19px;
+}
+.subtle {
+  font-size: 15px;
+}
+#findGame {
+  margin: 15px 0 0;
+}
+.myStanding,
+.rankNav {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.matchSearch,
+.arenaBlank {
+  text-align: center;
+  padding: 24px 12px;
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+.matchSearch .icon {
+  display: block;
+  margin: 0 auto 12px;
+  width: 36px;
+  height: 36px;
+}
+.competitionInfo:not(:empty) {
+  line-height: 1.6;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+#gameActions {
+  grid-template-columns: 1.5fr 1fr;
+}
+#gameActions button {
+  font-size: 13px;
+  padding: 8px 3px;
+  min-height: 38px;
+}
+#resign {
+  color: #ffb5ab;
+}
+#resign .icon {
+  width: 16px;
+}
+#decision .resultActions button {
+  width: 50%;
+}
+.communityMenu button:hover,
+.cupSize:hover,
+.addFriend:hover,
+#gameActions button:hover {
+  border-color: var(--gold);
+}
+@media (max-width: 420px) {
+  .communityMenu button,
+  .socialRow,
+  .lobbyEntry .onlinePlayer {
+    font-size: 12px;
+    padding: 8px;
+    gap: 5px;
+  }
+  .communityMenu button {
+    min-height: 43px;
+  }
+  .lobbyEntry .portrait {
+    width: 30px;
+  }
+  .lobbyEntry .challenge {
+    padding: 0 7px;
+  }
+  .communityMenu .icon {
+    width: 17px;
+  }
+}

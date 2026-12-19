@@ -1,3 +1,4 @@
+import { competition } from './competition.mjs'
 import { randomBytes, randomInt, ECDH } from 'node:crypto'
 import { WebSocket, WebSocketServer } from 'ws'
 import { avatars, playerName, rating } from '../src/profile.js'
@@ -17,18 +18,44 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
   const players = new Map()
   const tickets = new Map()
   const streams = new Map()
+  const community = server.community
+  const contest = competition({ players, tickets, community, tell, broadcast })
+  const timerGames = setInterval(contest.tick, 500).unref()
+  const busy = (p) => p.busy || !!p.offer || !!p.watching || !!p.queue
+  function social(p, visible) {
+    const id = p.identity?.id
+    const contacts = community.friends(id).map(({ peer, ...friend }) => {
+      const who = visible.get(peer)
+      const playing = contest.online(peer) || [...tickets.values()].some((s) => s.owner === peer && s.ws)
+      return { ...friend, target: who?.id, online: !!who || playing, busy: who ? busy(who) : playing }
+    })
+    tell(p.ws, {
+      type: 'contacts',
+      contacts,
+      registered: !!p.identity.registered,
+      points: p.identity.registered ? community.points(id) : p.info.rating,
+      sizes: contest.counts(),
+    })
+  }
   let listing
   function broadcast() {
     if (listing) return
     listing = setTimeout(() => {
       listing = null
-      const users = []
+      const users = [],
+        visible = new Map()
       for (const p of players.values()) {
-        if (p.visible) users.push({ ...p.info, busy: p.busy || !!p.offer || !!p.watching })
+        if (p.visible) {
+          users.push({ ...p.info, busy: busy(p) })
+          if (p.identity) visible.set(p.identity.id, p)
+        }
       }
       const games = Array.from(streams.values(), (s) => ({ id: s.id, names: s.names }))
       const message = JSON.stringify({ type: 'list', users, games })
-      for (const p of players.values()) send(p.ws, message)
+      for (const p of players.values()) {
+        send(p.ws, message)
+        if (p.identity) social(p, visible)
+      }
     }, 60)
   }
 
@@ -46,13 +73,22 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
     player.visible = msg.visible === true
     player.busy = msg.busy !== false
     const name = playerName(msg.name)
+    player.stats = {
+      ...Object.fromEntries(
+        ['wins', 'losses'].map((k) => [k, Number.isSafeInteger(msg[k]) && msg[k] > 0 ? msg[k] : 0]),
+      ),
+      pieceSet: typeof msg.pieceSet === 'string' ? msg.pieceSet.slice(0, 20) : undefined,
+    }
     player.info = {
       id: player.id,
       name: name && !name.includes('@') ? name : player.alias,
       avatar: avatars.includes(msg.avatar) ? msg.avatar : 'n',
       rating: rating(msg.rating),
     }
-    if (player.busy || !player.visible) cancel(player.offer, 'cancelled')
+    if (player.busy || !player.visible) {
+      cancel(player.offer, 'cancelled')
+      if (player.queue) contest.enqueue(player, { type: 'unqueue' })
+    }
     broadcast()
   }
 
@@ -62,6 +98,9 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
     if (
       !to ||
       to === from ||
+      to.queue ||
+      from.queue ||
+      (from.identity && from.identity.id === to.identity?.id) ||
       to.busy ||
       to.watching ||
       from.watching ||
@@ -110,7 +149,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
   function watch(player, id) {
     if (id !== null && typeof id !== 'string') return
     const stream = streams.get(id)
-    if (player.offer || !stream) {
+    if (player.offer || player.queue || !stream) {
       if (id) tell(player.ws, { type: 'endedWatch', id })
       else player.watching = null
     } else {
@@ -166,6 +205,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       players.delete(p.id)
       p.offer = null
       const seat = seats[i]
+      seat.owner = p.identity?.id
       seat.host = i === 0
       seat.peer = seats[1 - i]
       tickets.set(seat.ticket, seat)
@@ -212,7 +252,9 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
         broadcast()
       }
       if (seat?.ws === ws && tickets.has(seat.ticket)) {
+        if (seat.managed) return contest.disconnected(seat, code === 4002)
         seat.ws = null
+        broadcast()
         stopStream(seat)
         if (code === 4002) expire(seat)
         else seat.timer = setTimeout(() => expire(seat), reconnectMs).unref()
@@ -224,6 +266,15 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       last = now
       if (allowance < 0) return ws.close(1008)
       if (seat) {
+        if (seat.managed) {
+          if (seat.ws !== ws || binary || data.length > 512) return
+          try {
+            contest.command(seat, JSON.parse(data))
+          } catch {
+            ws.close(1008)
+          }
+          return
+        }
         if (seat.ws === ws && !binary) return publish(seat, data)
         if (seat.ws === ws && binary && data.length >= 29 && data[0] === 1 && seat.peer.ws)
           send(seat.peer.ws, data)
@@ -237,6 +288,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
           if (msg.type === 'play') {
             seat = tickets.get(msg.ticket)
             if (!seat) return ws.close(4001)
+            if (seat.managed) return contest.connected(seat, ws)
             clearTimeout(seat.timer)
             seat.ws?.close(4001)
             seat.ws = ws
@@ -253,11 +305,19 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
             return ws.close(1008)
           const id = randomBytes(12).toString('hex')
           player = { id, ws, key: msg.key, alias: 'Vendég ' + id.slice(0, 4).toUpperCase(), cooldown: 0 }
+          player.identity = community?.identify(msg)
           players.set(id, player)
           tell(ws, { type: 'joined', id, alias: player.alias })
           return presence(player, msg)
         }
         if (!players.has(player.id)) return
+        if (msg.type === 'leaders' && community)
+          return tell(ws, community.leaders(player.identity?.id, msg.page))
+        if (msg.type === 'friend' && player.identity) {
+          if (!community.edit(player, msg, players.get(msg.target))) tell(ws, { type: 'friendError' })
+          return broadcast()
+        }
+        if (msg.type === 'queue' || msg.type === 'unqueue') return contest.enqueue(player, msg)
         if (msg.type === 'watch') return watch(player, msg.id)
         if (msg.type === 'presence') return presence(player, msg)
         if (msg.type === 'challenge') return challenge(player, msg)
@@ -287,6 +347,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
     sockets.handleUpgrade(req, socket, head, (ws) => sockets.emit('connection', ws))
   })
   server.on('close', () => {
+    clearInterval(timerGames)
     clearInterval(timer)
     clearTimeout(listing)
     for (const seat of tickets.values()) clearTimeout(seat.timer)

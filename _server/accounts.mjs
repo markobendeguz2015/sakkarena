@@ -3,6 +3,7 @@ import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import { DatabaseSync } from 'node:sqlite'
 import { profile } from '../src/profile.js'
 import { validAddress } from './mail.mjs'
+import { createCommunity } from './community.mjs'
 import { gmailPage } from './gmail-page.mjs'
 
 const minute = 60_000
@@ -235,6 +236,7 @@ export function createAccounts({
       reply(error instanceof RequestError ? error.status : 500)
     }
   })
+  server.community = createCommunity(db, digest, now)
   server.on('close', () => db.close())
   return server
 }

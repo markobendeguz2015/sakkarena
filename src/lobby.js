@@ -1,3 +1,5 @@
+import { lobbyIdentity } from './account.js'
+import { communityView, communityMenu } from './community.js'
 import { colorName, pieceName } from './game.js'
 import { sprite } from './controls.js'
 import { identity } from './channel.js'
@@ -46,6 +48,21 @@ export function setupLobby({
   const send = (data) => {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data))
   }
+  const social = communityView({
+    send,
+    icon,
+    timeSelection,
+    allowed: () => allowed,
+    challenge(target) {
+      social.back()
+      send({
+        type: 'challenge',
+        target,
+        minutes: Number($('publicPlayers').querySelector('select').value),
+        share: $('allowWatch').checked,
+      })
+    },
+  })
   function presence() {
     if (!allowed) return { visible: false, busy: true }
     const current = player()
@@ -55,6 +72,9 @@ export function setupLobby({
       busy: !!watching || (!listed && !offer && (busy() || $('modal').open)),
       name: listed ? current.name : '',
       rating: current.rating,
+      wins: current.wins,
+      losses: current.losses,
+      pieceSet: current.pieceSet,
       avatar: avatars.includes(current.avatar) ? current.avatar : 'n',
     }
   }
@@ -135,6 +155,7 @@ export function setupLobby({
   function renderList() {
     $('onlineCount').textContent = me ? users.length : '–'
     if (!panel() || offer || watching) return
+    social.refresh()
     renderGames()
     const others = users.filter((p) => p.id !== me?.id).sort((a, b) => a.busy - b.busy)
     const self = users.find((p) => p.id === me?.id)
@@ -161,7 +182,11 @@ export function setupLobby({
         })
       }
       item.append(action)
-      list.append(item)
+      const wrap = document.createElement('div')
+      wrap.className = 'lobbyEntry'
+      wrap.append(item)
+      social.addFriend(wrap, p)
+      list.append(wrap)
       if (focused === p.id && !action.disabled) action.focus({ preventScroll: true })
     }
     $('onlineTotal').textContent = me ? users.length : '–'
@@ -182,6 +207,7 @@ export function setupLobby({
       <div id="onlineNotice" role="status"></div>
       <div id="publicPlayers">
         <div class="lobbyTop"><strong>Online játékosok <b id="onlineTotal">–</b></strong><span id="onlineStatus"></span></div>
+        ${communityMenu(icon)}
         <label class="switch">Kihívásokat fogadok<input type="checkbox" id="invites" ${allowed ? 'checked' : ''}></label>
         <div id="liveSection" hidden><h3>Élő játszmák</h3><div id="liveGames"></div></div>
         ${timeSelection()}
@@ -192,6 +218,7 @@ export function setupLobby({
         <p class="note watchHelp">Ha mindketten engeditek, mások élőben láthatják a neveteket és az állást a visszavágókon is. A parti alatt az Online játék gombbal leállíthatod a közvetítést.</p>
         <button id="openPrivate" class="secondary">${icon('lock')}Online privát játék</button>
       </div>
+      <div id="community" hidden></div>
       <div id="liveView" hidden>
         <h3>Néző mód</h3><div id="watchBlack"></div>
         <div id="watchBoard" role="img" aria-label="Élő játszma"></div>
@@ -224,6 +251,7 @@ export function setupLobby({
     ) {
       return send({ type: 'cancel', id: data.id })
     }
+    if (social.section) social.back()
     offer = data
     if (!panel()) show(true)
     const box = $('invitation')
@@ -274,6 +302,8 @@ export function setupLobby({
     retry = null
     socket?.close()
     socket = me = previous = null
+    social.back()
+    social.reset()
     users = []
     games = []
     if (watching) {
@@ -306,7 +336,7 @@ export function setupLobby({
         keys = pair
         const info = presence()
         previous = JSON.stringify(info)
-        send({ type: 'join', key: keys.id, ...info })
+        send({ type: 'join', key: keys.id, ...info, ...lobbyIdentity() })
       } catch {
         ws.close()
       }
@@ -314,6 +344,10 @@ export function setupLobby({
     ws.onmessage = ({ data }) => {
       if (ws !== socket) return
       const msg = JSON.parse(data)
+      if (social.handle(msg)) {
+        if (msg.type === 'contacts') renderList()
+        return
+      }
       if (msg.type === 'joined') {
         me = msg
         if (panel()) $('onlineNotice').textContent = ''
@@ -328,6 +362,12 @@ export function setupLobby({
       if (msg.type === 'endedWatch' && watching?.id === msg.id) leaveWatch('A közvetítés véget ért.')
       if (msg.type === 'offer') showOffer(msg)
       if (msg.type === 'ended') resetOffer(ended[msg.reason])
+      if (msg.type === 'match' && msg.managed && !inGame()) {
+        const { ticket, host, size, name, opponent } = msg
+        disconnect()
+        start({ ticket, host, size, name, opponent, managed: true }, msg.minutes)
+        return
+      }
       if (msg.type === 'match' && panel() && offer && !inGame()) {
         const seat = {
           ...keys,
@@ -359,6 +399,7 @@ export function setupLobby({
     }
     if (!socket && !retry) return connect()
     if (!me) return
+    if (social.section && !panel()) social.back()
     if (watching && !panel()) return leaveWatch()
     if (offer && !panel()) {
       send({ type: 'cancel', id: offer.id })
