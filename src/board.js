@@ -179,6 +179,12 @@ export function createBoard(canvas) {
     return { point, square, figure: node?.userData.square }
   }
   return {
+    center(square) {
+      placeCamera()
+      const v = location(square, view.flip).project(camera)
+      const r = canvas.getBoundingClientRect()
+      return { x: r.left + ((v.x + 1) * r.width) / 2, y: r.top + ((1 - v.y) * r.height) / 2 }
+    },
     render(model, move) {
       if (view?.sets.w !== model.sets.w || view?.sets.b !== model.sets.b) applySets(model.sets)
       view = model

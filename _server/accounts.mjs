@@ -196,10 +196,21 @@ export function createAccounts({
     if (!row) throw new RequestError(401)
     const arena = row.address === arenaOwner
     if (
-      ['/club', '/style', '/spin', '/frame', '/reviews', '/dismiss', '/players', '/gift'].includes(req.url)
+      [
+        '/buy',
+        '/effect',
+        '/club',
+        '/style',
+        '/spin',
+        '/frame',
+        '/reviews',
+        '/dismiss',
+        '/players',
+        '/gift',
+      ].includes(req.url)
     )
       return extras.request(req.url, body, row.id, arena)
-    const extrasData = extras.read(row.id)
+    const extrasData = req.url === '/me' ? extras.visit(row.id) : extras.read(row.id)
     const { owned, frame } = extrasData
     if (req.url === '/me') {
       const data = JSON.parse(row.data)

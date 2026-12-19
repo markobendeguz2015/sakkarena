@@ -1,8 +1,17 @@
+import { shop } from './shop.js'
+import { rareMove, celebrateWin } from './effects.js'
 import { showcase, titleName, refreshRewards } from './showcase.js'
 import { decorate, clubPanels } from './club.js'
 import { CompetitionGame, competitionSummary } from './competition.js'
 import { profiles, score, engineRatings } from './profile.js'
-import { restoreAccount, scoped, signedInPlayer, syncPlayer, setupAccount } from './account.js'
+import {
+  currentAccount,
+  restoreAccount,
+  scoped,
+  signedInPlayer,
+  syncPlayer,
+  setupAccount,
+} from './account.js'
 import { cancelAnalysis, dailyPuzzle, learningMenu, requestAnalysis } from './learning.js'
 import { editProfile, portrait } from './profile-editor.js'
 import { activeSet, atlas, boardSets } from './piece-sets.js'
@@ -127,7 +136,8 @@ function boardStars() {
   return Math.max(players.player.progress?.stars || 0, local || 0)
 }
 function draw(move) {
-  if (!unlockedBoard(match.options.theme, boardStars())) match.options.theme = defaultTheme
+  if (!unlockedBoard(match.options.theme, boardStars(), currentAccount()?.rewards?.items))
+    match.options.theme = defaultTheme
   const position = match.position
   const pieces = position.board().flat().filter(Boolean)
   const check = position.inCheck()
@@ -149,6 +159,7 @@ function draw(move) {
     },
     move,
   )
+  if (move && match.options.animate) rareMove(board, move, currentSets()[move.color])
 }
 function clearSelection() {
   selected = null
@@ -676,7 +687,25 @@ function showRewards(second = false, back) {
       notify(themes[id].name + ' tábla kiválasztva.')
     },
   })
-  if (!second) clubPanels(modal, () => showRewards(second, back)).rewards()
+  if (!second) {
+    const returnToRewards = () => showRewards(second, back)
+    clubPanels(modal, returnToRewards).rewards()
+    const btn = document.createElement('button')
+    btn.className = 'secondary'
+    btn.id = 'openShop'
+    btn.textContent = signedInPlayer()
+      ? 'Arénabolt · ' + (currentAccount().rewards?.coins || 0) + ' ◈'
+      : 'Arénabolt · Belépés'
+    btn.onclick = () =>
+      shop(modal, returnToRewards, (id) => {
+        match.options.theme = id
+        draw()
+        save()
+        $('modal').close()
+        notify(themes[id].name + ' tábla kiválasztva.')
+      })
+    document.querySelector('.clubBar').append(btn)
+  }
   if (back) {
     const button = document.createElement('button')
     button.className = 'secondary'
@@ -942,6 +971,7 @@ async function result(winner) {
       <button class="secondary" id="restart">${online?.seat.ticket ? 'Kilépés a partiból' : online ? 'Kilépés a szobából' : 'Új játék'}</button>
     </div>`,
   )
+  if (winner === players.player) celebrateWin(currentAccount()?.rewards?.effect)
   standings()
   competitionSummary(online, $('cupSummary'))
   $('analyze').hidden = !match.history.length
@@ -1342,8 +1372,8 @@ $('settings').onclick = () => {
       ([id, theme]) => `
     <label>
       <input type="radio" name="theme" value="${id}" ${match.options.theme === id ? 'checked' : ''}
-        style="--light:${theme.light}; --dark:${theme.dark}" ${unlockedBoard(id, boardStars()) ? '' : 'disabled'}>
-      <span>${theme.name}${theme.stars ? '<small>' + theme.stars + ' ★</small>' : ''}</span>${icon('check')}
+        style="--light:${theme.light}; --dark:${theme.dark}" ${unlockedBoard(id, boardStars(), currentAccount()?.rewards?.items) ? '' : 'disabled'}>
+      <span>${theme.name}${theme.price ? '<small>Arénabolt</small>' : theme.stars ? '<small>' + theme.stars + ' ★</small>' : ''}</span>${icon('check')}
     </label>`,
     )
     .join('')
@@ -1416,7 +1446,7 @@ $('settings').onclick = () => {
     save()
   }
   $('boardThemes').onchange = (event) => {
-    if (!unlockedBoard(event.target.value, boardStars())) return
+    if (!unlockedBoard(event.target.value, boardStars(), currentAccount()?.rewards?.items)) return
     match.options.theme = event.target.value
     draw()
     save()

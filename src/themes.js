@@ -1,3 +1,4 @@
+import { boards } from './catalog.js'
 export const themes = {
   amethyst: { name: 'Ametiszt', light: '#f9e3d8', dark: '#665071', rim: '#312033' },
   emerald: { name: 'Smaragd', light: '#ebedd8', dark: '#296550', rim: '#122e28' },
@@ -8,10 +9,13 @@ export const themes = {
   sunrise: { name: 'Hajnal', light: '#ffe3b4', dark: '#ac4664', rim: '#58243c', stars: 3 },
   ice: { name: 'Jégpalota', light: '#d8fffc', dark: '#13778e', rim: '#0f344d', stars: 10 },
   cosmos: { name: 'Galaxis', light: '#e4cff9', dark: '#362775', rim: '#160f39', stars: 24 },
+  ...boards,
 }
 export const rewardBoards = Object.entries(themes).filter(([, theme]) => theme.stars)
-export const unlockedBoard = (id, stars) =>
-  Object.hasOwn(themes, id) && (!themes[id].stars || stars >= themes[id].stars)
+export const unlockedBoard = (id, stars, items = []) =>
+  Object.hasOwn(themes, id) &&
+  (!themes[id].price || items.includes(id)) &&
+  (!themes[id].stars || stars >= themes[id].stars)
 export const defaultTheme = 'amethyst'
 
 // Use one canvas for either renderer. Only the colours change, so the marble
@@ -39,6 +43,60 @@ export function boardSurface(onLoad) {
     }
     ctx.drawImage(marble, 0, 0, canvas.width, canvas.height)
     ctx.restore()
+    if (themes[current].price) {
+      ctx.save()
+      for (let i = 0; i < 64; i++) {
+        ctx.save()
+        ctx.translate(((i % 8) + 0.5) * size, (Math.floor(i / 8) + 0.5) * size)
+        ctx.beginPath()
+        ctx.rect(-100, -100, 200, 200)
+        ctx.clip()
+        ctx.strokeStyle = '#ffffff55'
+        ctx.lineWidth = 2
+        if (current === 'ocean') {
+          for (let j = -100; j < 110; j += 22) {
+            ctx.beginPath()
+            for (let x = -100; x <= 100; x += 3) ctx.lineTo(x, j + 9 * Math.sin(x / 27 + i))
+            ctx.stroke()
+          }
+        } else if (current === 'spiral') {
+          for (let j = 0; j < 175; j++) {
+            const t = j * 0.044 + i + (j % 2) * Math.PI
+            ctx.fillStyle = j % 3 ? '#fffaff99' : '#fc8df8aa'
+            ctx.beginPath()
+            ctx.arc(Math.cos(t) * j * 0.62, Math.sin(t) * j * 0.42, j % 9 === 0 ? 2.3 : 1, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        } else if (current === 'lava') {
+          ctx.strokeStyle = '#ffae4abf'
+          ctx.shadowColor = '#ff4200'
+          ctx.shadowBlur = 10
+          ctx.rotate(((i % 4) * Math.PI) / 2)
+          for (let b = 0; b < 3; b++) {
+            ctx.beginPath()
+            for (let j = 0; j < 12; j++)
+              ctx.lineTo(-70 + b * 80 + 20 * Math.sin(j * 39 + i + b), j * 20 - 104)
+            ctx.stroke()
+          }
+        } else {
+          ctx.rotate(i)
+          for (let j = 0; j < 12; j++) {
+            ctx.rotate(Math.PI / 6)
+            ctx.fillStyle = j % 2 ? '#ffffff36' : '#6dcfff24'
+            ctx.beginPath()
+            ctx.moveTo(0, 0)
+            ctx.lineTo(0, 155)
+            ctx.lineTo(77, 134)
+            ctx.closePath()
+            ctx.fill()
+            ctx.stroke()
+          }
+        }
+        ctx.restore()
+      }
+      ctx.restore()
+      return
+    }
     if (!themes[current].stars) return
     // Draw the inlays on the board texture once, shared by both renderers.
     ctx.save()

@@ -118,6 +118,10 @@ export function flatBoard(onClick) {
     return cell
   })
   return {
+    center(square) {
+      const r = cells.find((c) => c.dataset.square === square).getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    },
     render({ pieces, sets, flip, selected, legal, check, hint, last, labels, theme }) {
       board.style.setProperty('--white-pieces', atlas(sets.w))
       board.style.setProperty('--black-pieces', atlas(sets.b))

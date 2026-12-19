@@ -3719,3 +3719,98 @@ dialog:has(#rewardHub) {
     animation: none;
   }
 }
+#shop {
+  font-size: 14px;
+  line-height: 1.55;
+}
+#shop small {
+  color: #d7cde3;
+  display: block;
+  font-size: 13px;
+}
+#shop h3 {
+  margin: 20px 0 10px;
+}
+.wallet {
+  padding: 16px;
+  border: 1px solid #ffc96c70;
+  border-radius: 16px;
+  background: linear-gradient(130deg, #553350, #292344);
+}
+.wallet b {
+  color: #ffdc91;
+  font-size: 20px;
+}
+.wallet div {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0;
+}
+.wallet i {
+  flex: 1;
+  text-align: center;
+  background: #281937;
+  border-radius: 6px;
+  padding: 4px 0;
+  font-style: normal;
+}
+.wallet .lit {
+  color: #311d32;
+  background: #ffda91;
+}
+.goods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.goods.boards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.goods article {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 4px;
+  gap: 5px;
+  border: 1px solid #ffffff24;
+  background: #17163077;
+  border-radius: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.goods strong {
+  font-size: 13px;
+}
+.goods i {
+  width: 64px;
+  height: 40px;
+  border-radius: 6px;
+  background: conic-gradient(var(--a) 25%, var(--b) 0 50%, var(--a) 0 75%, var(--b) 0) 0 0/16px 16px;
+}
+.goods span {
+  font-size: 32px;
+  color: #ffdc91;
+}
+#shop .goods button {
+  padding: 5px 1px;
+  font-size: 12px;
+  min-height: 36px;
+  width: 100%;
+  margin: 0;
+}
+#shop .try {
+  color: #a9eaff;
+  margin-top: auto;
+}
+#openShop {
+  color: var(--gold);
+}
+@media (max-width: 410px) {
+  #shop .goods:not(.boards) {
+    grid-template-columns: 1fr;
+  }
+  #shop .goods:not(.boards) article {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

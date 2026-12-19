@@ -5,6 +5,14 @@ export const titles = [
   { id: 'mate', name: 'Mattmester', goal: 5, key: 'mates', hint: 'Győzelem mattal' },
 ]
 export const auras = [
+  {
+    id: 'seven',
+    name: 'Hetedik ég',
+    goal: 7,
+    key: 'chain',
+    hint: 'Egymást követő belépési napok',
+    color: '#cf93ff',
+  },
   { id: 'ember', name: 'Parázs', goal: 3, key: 'wins', hint: 'Győzelem', color: '#ff9961' },
   { id: 'polar', name: 'Északi fény', goal: 8, key: 'wins', hint: 'Győzelem', color: '#55ffe2' },
 ]
