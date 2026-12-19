@@ -207,6 +207,7 @@ export function createAccounts({
         '/buy',
         '/effect',
         '/club',
+        '/hub',
         '/style',
         '/spin',
         '/frame',

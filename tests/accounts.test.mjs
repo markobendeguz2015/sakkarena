@@ -761,7 +761,7 @@ test('Budapest season rolls over, retaining earned prizes and excluding guests',
   seats[1].player.identity.registered = false
   c.review(game)
   assert.equal(c.read('a').wins, 25)
-  assert.deepEqual(c.read('a').items, ['paris', 'london', 'madrid', 'niagara'])
+  assert.deepEqual(c.read('a').items, ['paris', 'london', 'madrid', 'niagara', 'tokyo', 'dubai'])
   assert.deepEqual(c.read('b').items, [])
   assert.equal(c.read('a').coins, 275)
   assert.equal(c.read('b').coins, 10)

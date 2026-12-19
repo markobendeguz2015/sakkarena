@@ -35,7 +35,13 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
     const contacts = community.friends(id).map(({ peer, ...friend }) => {
       const who = visible.get(peer)
       const playing = contest.online(peer) || [...tickets.values()].some((s) => s.owner === peer && s.ws)
-      return { ...friend, target: who?.id, online: !!who || playing, busy: who ? busy(who) : playing }
+      return {
+        ...friend,
+        wins: who?.info.wins,
+        target: who?.id,
+        online: !!who || playing,
+        busy: who ? busy(who) : playing,
+      }
     })
     tell(p.ws, {
       type: 'contacts',

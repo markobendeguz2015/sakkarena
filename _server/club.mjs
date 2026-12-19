@@ -1,3 +1,4 @@
+import { setupHub, week, finish } from './hub.mjs'
 import { titles, auras, secrets, seasonItems, archive } from '../src/seasons.js'
 import { operations } from './operations.mjs'
 import { catalog, effects, cities, cost } from '../src/catalog.js'
@@ -25,6 +26,7 @@ export function club(db, now, ErrorType, owner) {
   const write = (id, data) =>
     db.prepare('INSERT OR REPLACE INTO cosmetics VALUES(?,?)').run(id, JSON.stringify(data))
   const ops = operations(db, now, ErrorType, owner, snapshot, write)
+  const hub = setupHub(db, snapshot, write, ops, now, ErrorType)
   function snapshot(id) {
     const data = read(id)
     const month = date.format(now()).slice(0, 7)
@@ -42,6 +44,7 @@ export function club(db, now, ErrorType, owner) {
       data.played = false
       data.victory = false
     }
+    week(data)
     return data
   }
   function visit(id) {
@@ -63,11 +66,14 @@ export function club(db, now, ErrorType, owner) {
     if (ids.every(Boolean) && ids[0] !== ids[1]) {
       for (const player of ids) {
         const record = snapshot(player)
+        const won = g.winner?.player.identity.id === player
+        finish(record, won, now())
+        if (won) db.prepare('UPDATE members SET wins=wins+1 WHERE player=?').run(player)
         if (!record.played) {
           record.played = true
           record.coins += 10 * ops.multiplier()
-          write(player, record)
         }
+        write(player, record)
       }
     }
     if (g.winner && ids.every(Boolean) && ids[0] !== ids[1]) {
@@ -102,6 +108,10 @@ export function club(db, now, ErrorType, owner) {
   function request(path, body, id, admin) {
     if (['/admin', '/gift', '/redeem', '/report', '/pulse'].includes(path))
       return ops.handle(path, body, id, admin)
+    if (path === '/hub') {
+      visit(id)
+      return hub(id, body)
+    }
     const data = visit(id),
       today = date.format(now())
     if (path === '/club')

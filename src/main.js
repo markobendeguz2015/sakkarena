@@ -1,3 +1,5 @@
+import { rankBadge } from './ranks.js'
+import { hub } from './hub.js'
 import { startNotices } from './notices.js'
 import { shop } from './shop.js'
 import { rareMove, celebrateWin } from './effects.js'
@@ -339,6 +341,14 @@ function player(id, color, data, fallback) {
     crown.textContent = '♛'
     heading.prepend(crown, ' ')
     heading.title += ' · Tulajdonos'
+  }
+  const badge = data !== players.computer && rankBadge(data?.wins)
+  if (badge) {
+    const name = document.createElement('span')
+    name.className = 'rankedName'
+    name.append(...heading.childNodes)
+    heading.append(name)
+    heading.insertAdjacentHTML('beforeend', badge)
   }
   const edit = root.querySelector('.avatar')
   edit.disabled = id === 'opponent' && match.options.mode !== 'local'
@@ -737,6 +747,11 @@ function showRewards(second = false, back) {
       : 'Arénabolt'
     btn.onclick = () => openStore(returnToRewards)
     document.querySelector('.clubBar').append(btn)
+    const social = btn.cloneNode(false)
+    social.id = 'openHub'
+    social.textContent = 'Arénaklub · Postaláda'
+    social.onclick = () => hub(modal, players.player, returnToRewards)
+    btn.after(social)
   }
   if (back) {
     const button = document.createElement('button')

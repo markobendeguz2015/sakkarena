@@ -1,3 +1,4 @@
+import { rankBadge } from './ranks.js'
 import { lobbyIdentity } from './account.js'
 import { communityView, communityMenu } from './community.js'
 import { colorName, pieceName } from './game.js'
@@ -85,6 +86,7 @@ export function setupLobby({
     el.innerHTML = '<span class="portrait"></span><div><strong></strong><small></small></div>'
     portrait(el.firstElementChild, p.avatar)
     el.querySelector('strong').textContent = p.name
+    el.querySelector('strong').insertAdjacentHTML('beforeend', rankBadge(p.wins))
     el.querySelector('small').textContent = p.rating + ' Élő-pont'
     return el
   }

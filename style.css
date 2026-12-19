@@ -4101,3 +4101,29 @@ dialog:has(#management) {
 #pauseGate button {
   max-width: 320px;
 }
+
+.arenaRank {
+  display:inline-block;
+  vertical-align:super;
+  margin-left:4px;
+  font:700 10px/1.3 system-ui;
+  letter-spacing:0;
+  white-space:nowrap;
+  text-shadow:0 0 8px currentColor;
+}
+.identity h2:has(.arenaRank){display:flex;align-items:flex-start}
+.identity h2 .arenaRank{flex:none}
+#socialHub, #socialHub article, #socialHub label {display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}
+#socialHub nav {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#socialHub .secondary,#shop [data-hub]{margin:0;min-width:0;padding:8px;font-size:14px}
+#socialHub [aria-pressed=true]{color:#241835;background:#ffda90}
+#socialHub article {padding:16px;border:1px solid #ffffff26;border-radius:16px;background:linear-gradient(125deg,#58426a55,#221a3480)}
+#socialHub h3 {margin:0;color:#ffda90}
+#socialHub progress {width:100%;accent-color:#ffc56d;height:9px}
+#socialHub output {color:#ffd58b}
+#socialHub output:empty {display:none}
+#socialHub summary{cursor:pointer}
+#socialHub .taskLine{display:flex;justify-content:space-between}
+#socialHub select,#socialHub input{min-width:0;width:100%}
+#socialHub[aria-busy=true]{opacity:.65}
+.rankedName {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

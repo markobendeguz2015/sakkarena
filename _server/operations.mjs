@@ -1,3 +1,4 @@
+import { mail } from './hub.mjs'
 import { randomBytes } from 'node:crypto'
 import { catalog } from '../src/catalog.js'
 import { giftableSets, frames } from '../src/piece-sets.js'
@@ -111,6 +112,7 @@ export function operations(db, now, ErrorType, owner, read, write) {
       }
       list.push(r.item)
     }
+    mail(data, source + ' · ' + r.label, now())
     write(id, data)
     log('gift', id, r.label, source)
     return { label: r.label }

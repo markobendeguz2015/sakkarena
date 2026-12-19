@@ -237,3 +237,11 @@ Az oldal induljon közvetlenül egy játszmával. Egyetlen, letisztult sötét �
 A gép négy különböző erősséggel tudjon játszani kezdőtől mesterig. Gondolkodás közben is maradjon gyors a felület. Választható legyen mindkét szín és a helyi kétjátékos mód. A szabályos lépések, a sakk és az utolsó lépés jelzése, minden különleges lépés és a játszma eredménye legyen egyértelmű. Az oldal újratöltése után lehessen folytatni a játszmát.
 
 </details>
+
+### Arénaklub – városfotók
+
+Az új hátterek és előnézeteik forrása az [Unsplash](https://unsplash.com/license).
+[Tokió](https://images.unsplash.com/photo-1540959733332-eab4deabeeaf),
+[Dubaj](https://images.unsplash.com/photo-1512453979798-5ea266f8880c),
+[Róma](https://images.unsplash.com/photo-1552832230-c0197dd311b5),
+[Budapest](https://images.unsplash.com/photo-1565426873118-a17ed65d74b9).

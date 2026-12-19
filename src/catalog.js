@@ -14,6 +14,10 @@ export const cities = {
   london: { name: 'London', landmark: 'Big Ben', price: 90, goal: 6, focus: '19%' },
   madrid: { name: 'Madrid', landmark: 'Sagrada Família', price: 120, goal: 10, focus: '16%' },
   niagara: { name: 'New York', landmark: 'Niagara-vízesés', price: 150, goal: 15, focus: '34%' },
+  tokyo: { name: 'Tokió', landmark: 'Éjszakai fények', price: 170, goal: 20, focus: '40%' },
+  dubai: { name: 'Dubaj', landmark: 'Burdzs Kalifa', price: 190, goal: 25, focus: '50%' },
+  rome: { name: 'Róma', landmark: 'Colosseum', price: 210, goal: 30, focus: '38%' },
+  budapest: { name: 'Budapest', landmark: 'Országház', price: 250, goal: 40, focus: '55%' },
 }
 export const catalog = { ...boards, ...effects, ...cities }
 export function cost(item, sale) {
