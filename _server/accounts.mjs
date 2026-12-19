@@ -178,6 +178,7 @@ export function createAccounts({
       id,
       now() + lifetime,
     )
+    db.prepare('INSERT OR REPLACE INTO lastLogin VALUES(?,?)').run(id, now())
     return { token }
   }
 
@@ -197,9 +198,18 @@ export function createAccounts({
       .get(key, now())
     if (!row) throw new RequestError(401)
     const arena = row.address === arenaOwner
+    if (arena && req.url === '/players' && typeof body.q === 'string' && body.q.includes('@')) {
+      const address = digest('email:' + body.q.trim().toLowerCase())
+      return {
+        results: db
+          .prepare("SELECT id,json_extract(data,'$.name') AS name FROM players WHERE address=?")
+          .all(address),
+      }
+    }
     if (!arena && extras.ops.maintenance() && req.url !== '/pulse') throw new RequestError(503)
     if (
       [
+        '/claimEvent',
         '/admin',
         '/report',
         '/pulse',

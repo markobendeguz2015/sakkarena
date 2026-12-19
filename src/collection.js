@@ -1,11 +1,11 @@
-import { gifts, arenaSet, activeSet, atlas, highestSet, pieceSets } from './piece-sets.js'
+import { gifts, founderSet, arenaSet, activeSet, atlas, highestSet, pieceSets } from './piece-sets.js'
 
 const $ = (id) => document.getElementById(id)
 const lockedFor = (player, set) => set.wins > player.wins && !player.owned?.includes(set.id)
 const nextSet = (player) => pieceSets.find((set) => lockedFor(player, set))
 
 function preview(set) {
-  if (set === arenaSet || gifts.includes(set))
+  if ([arenaSet, founderSet].includes(set) || gifts.includes(set))
     return `<span class="arenaPair" style="--gift:url(assets/sets/${set.id}.webp)" aria-hidden="true"><i></i><i></i></span>`
   const i = pieceSets.indexOf(set)
   return `<span aria-hidden="true" class="pairPreview" style="background-position:${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%"></span>`
@@ -47,7 +47,7 @@ export function collectionButton(button, player, icon, save) {
     const wins = player.wins
     const next = nextSet(player)
     const sets = [
-      ...(player.arena ? [arenaSet] : []),
+      ...(player.arena ? [founderSet, arenaSet] : []),
       ...gifts.filter((s) => player.owned?.includes(s.id)),
       ...pieceSets,
     ]
@@ -66,7 +66,7 @@ export function collectionButton(button, player, icon, save) {
             const locked = lockedFor(player, set)
             return `<button type="button" class="setCard" data-set="${set.id}" style="--shine:${set.accent}" ${locked ? 'disabled' : ''}>
             ${icon(locked ? 'lock' : 'check')}${preview(set)}
-            <strong>${set.name}</strong><small>${['eclipse', 'nebula'].includes(set.id) ? 'Titkos' : player.owned?.includes(set.id) ? 'Ajándék' : set === arenaSet ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet'}</small>
+            <strong>${set.name}</strong><small>${['eclipse', 'nebula'].includes(set.id) ? 'Titkos' : player.owned?.includes(set.id) ? 'Ajándék' : [arenaSet, founderSet].includes(set) ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet'}</small>
           </button>`
           })
           .join('')}

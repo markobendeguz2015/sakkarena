@@ -25,7 +25,7 @@ export function hub(modal, player, back) {
     const titles = ['Fejlődés', 'Postaláda' + (d.unread ? ' · ' + d.unread : ''), 'Ajándékozás', 'Klánok']
     let html = ''
     if (tab === 0) {
-      html = `<article><strong>${escape(player.name)} ${rankBadge(wins, account?.player.arena)}</strong>
+      html = `<article><strong>${escape(player.name)} ${rankBadge(wins, account?.player.arena, d.rank)}</strong>
  ${account?.player.arena ? '<small>' + wins + ' győzelem</small>' : next ? task('Következő rang · ' + next[1], wins, next[0]) : '<p>Elérted a legmagasabb rangot!</p>'}
  <details><summary>Mind a 11 rang</summary>${ranks.map(([n]) => '<div class="taskLine">' + rankBadge(n) + n + ' győzelem</div>').join('')}</details></article>`
       if (account && state)
@@ -34,6 +34,16 @@ export function hub(modal, player, back) {
  <h3>Heti kihívások</h3>${task('Lejátszott partik', w.games, 5)}${task('Győzelmek', w.wins, 3)}
  <small>Célonként egy láda jár. Hétfőn budapesti idő szerint éjfélkor újraindul. A sorozatba és a kihívásokba két bejelentkezett játékos gyors- és versenypartijai számítanak, ha mindketten léptek.</small></article>
  <article><h3>🎁 Kincsesládák · ${d.chests || 0}</h3><small>25% eséllyel új bolti tárgy, egyébként 20–60 érme. Ha már mindened megvan, érmét kapsz.</small>${d.chests ? button('open', 'Láda kinyitása') : ''}</article>`
+    }
+    if (tab === 0 && d.weekly) {
+      const q = d.weekly
+      html += `<article><h3>${escape(q.name)}</h3>${task(q.metric === 'games' ? 'Heti partik' : 'Heti győzelmek', w[q.metric], q.goal)}<small>${w.claimed ? 'Átvéve' : 'Jutalom'} · ${q.count} láda · hetente egyszer</small></article>`
+    }
+    if (tab === 0 && d.limited) {
+      const e = d.limited
+      html =
+        `<article><h3>${escape(e.name)}</h3>${escape(e.prize.label)}<strong id="remaining"></strong>${d.claimedEvent === e.id ? 'Átvéve' : d[e.prize.key]?.includes(e.prize.item) ? 'Már megvan' : button('claim', 'Ajándék átvétele')}</article>` +
+        html
     }
     if (!account)
       html +=
@@ -67,17 +77,36 @@ export function hub(modal, player, back) {
       html += state.clans
         .map(
           (c, i) =>
-            `<article><strong>${escape(c.name)}</strong><small>${c.size}/30 tag · ${c.points} pont</small>${c.code === state.current ? state.members.map((m) => `<div>${escape(m.name)} ${rankBadge(m.rankWins, m.founder)} · ${m.wins} pont</div>`).join('') + button('leave', 'Kilépés') : !state.current && c.size < 30 ? button('join', 'Csatlakozás').replace('<button', '<button data-index="' + i + '"') : ''}</article>`,
+            `<article><strong>${escape(c.name)}</strong><small>${c.size}/30 tag · ${c.points} pont</small>${c.code === state.current ? state.members.map((m) => `<div>${escape(m.name)} ${rankBadge(m.rankWins, m.founder, m.rank)} · ${m.wins} pont</div>`).join('') + button('leave', 'Kilépés') : !state.current && c.size < 30 ? button('join', 'Csatlakozás').replace('<button', '<button data-index="' + i + '"') : ''}</article>`,
         )
         .join('')
     }
     root.innerHTML = `<nav>${titles.map((t, i) => `<button class="secondary" data-tab="${i}" aria-pressed="${tab === i}">${t}</button>`).join('')}</nav><output role="status"></output>${html}${button('back', 'Vissza')}`
   }
+  function tick() {
+    if (!root.isConnected || !document.getElementById('modal').open) return clearInterval(timer)
+    const el = root.querySelector('#remaining')
+    if (!el) return
+    const n = Math.max(0, Math.ceil((state.rewards.limited.until - Date.now()) / 1000))
+    el.textContent = n
+      ? 'Hátralévő idő · ' +
+        [Math.floor(n / 3600), Math.floor(n / 60) % 60, n % 60]
+          .map((v) => String(v).padStart(2, '0'))
+          .join(':')
+      : 'Lejárt'
+    if (!n) root.querySelector('[data-action=claim]')?.remove()
+  }
+  const timer = setInterval(tick, 500)
   async function load(body) {
     busy = true
     root.setAttribute('aria-busy', 'true')
     try {
+      if (body?.action === 'claim') {
+        await clubCall('claimEvent', { event: state.rewards.limited.id })
+        body = undefined
+      }
       state = await clubCall('hub', body)
+      account.player.owned = state.rewards.owned
       account.rewards = state.rewards
       render()
       root.querySelector('output').textContent = state.notice
@@ -85,11 +114,13 @@ export function hub(modal, player, back) {
       if (!state)
         root.innerHTML = button('retry', 'Újrapróbálás') + '<output></output>' + button('back', 'Vissza')
       root.querySelector('output').textContent =
-        body?.action === 'send'
-          ? 'Ellenőrizd az egyenleget és a barátodat. A tárgy már meglevő példányát nem lehet újra elküldeni.'
-          : body?.action === 'create'
-            ? 'Válassz másik, 3–24 karakteres klánnevet.'
-            : 'Nem sikerült. Frissítsd az adatokat és próbáld újra.'
+        body?.action === 'claim'
+          ? 'Már megvan a jutalom, vagy az esemény lejárt.'
+          : body?.action === 'send'
+            ? 'Ellenőrizd az egyenleget és a barátodat. A tárgy már meglevő példányát nem lehet újra elküldeni.'
+            : body?.action === 'create'
+              ? 'Válassz másik, 3–24 karakteres klánnevet.'
+              : 'Nem sikerült. Frissítsd az adatokat és próbáld újra.'
     } finally {
       busy = false
       root.removeAttribute('aria-busy')

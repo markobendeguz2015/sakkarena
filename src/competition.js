@@ -69,6 +69,7 @@ export class CompetitionGame {
     this.seat.opponent = msg.opponent.name
     this.seat.requested = msg.requested
     this.remoteProfile = profile(msg.opponent)
+    this.remoteProfile.customRank = msg.opponent.customRank
     if (msg.opponent.founder) this.remoteProfile.founder = true
     m.rivalRating ??= this.remoteProfile.rating
     this.board = msg

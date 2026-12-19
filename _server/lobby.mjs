@@ -20,9 +20,15 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
   const streams = new Map()
   const community = server.community
   const contest = competition({ players, tickets, community, tell, broadcast })
-  let lastCup
+  let hidden = !!community?.ops?.hidden?.(),
+    lastCup
   const timerGames = setInterval(() => {
     contest.tick()
+    const stealth = !!community?.ops?.hidden?.()
+    if (stealth !== hidden) {
+      hidden = stealth
+      broadcast()
+    }
     const cup = community?.ops?.tournament()?.id
     if (lastCup !== cup) {
       lastCup = cup
@@ -34,11 +40,14 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
     const id = p.identity?.id
     const contacts = community.friends(id).map(({ peer, ...friend }) => {
       const who = visible.get(peer)
-      const playing = contest.online(peer) || [...tickets.values()].some((s) => s.owner === peer && s.ws)
+      const playing =
+        !(hidden && community.ops.isFounder(peer)) &&
+        (contest.online(peer) || [...tickets.values()].some((s) => s.owner === peer && s.ws))
       return {
         ...friend,
         wins: who?.stats.wins,
         founder: who?.info.founder,
+        customRank: who?.info.customRank,
         target: who?.id,
         online: !!who || playing,
         busy: who ? busy(who) : playing,
@@ -61,7 +70,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       const users = [],
         visible = new Map()
       for (const p of players.values()) {
-        if (p.visible) {
+        if (p.visible && !(p.founder && hidden)) {
           users.push({ ...p.info, busy: busy(p) })
           if (p.identity) visible.set(p.identity.id, p)
         }
@@ -96,6 +105,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       pieceSet: typeof msg.pieceSet === 'string' ? msg.pieceSet.slice(0, 20) : undefined,
     }
     player.info = {
+      customRank: player.identity?.registered ? community?.ops?.rank?.(player.identity.id) : undefined,
       ...(player.founder && { founder: true }),
       id: player.id,
       name: name && !name.includes('@') ? name : player.alias,
@@ -234,6 +244,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
         host: i === 0,
         peer: people[1 - i].key,
         opponent: people[1 - i].info.name,
+        opponentRank: people[1 - i].info.customRank,
         opponentFounder: people[1 - i].info.founder,
         name: p.info.name,
         minutes: offer.minutes,

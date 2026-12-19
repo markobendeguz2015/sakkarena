@@ -7,6 +7,7 @@ import { frames, giftableSets } from './piece-sets.js'
 
 const colors = ['#ffc659', '#41e1d9', '#c398ff', '#ff846e', '#78efaa', '#b5ccff']
 export function decorate(picture) {
+  picture.classList.toggle('founderFrame', !!currentAccount()?.player.arena)
   glow(picture)
   const color = colors[currentAccount()?.frame]
   picture.style.boxShadow = color ? '0 0 0 3px ' + color + ',0 0 15px ' + color + '99' : ''
@@ -135,7 +136,7 @@ export function clubPanels(modal, back) {
   function admin() {
     const find = panel(
       'Adminisztráció',
-      `<label>Játékos neve vagy ajándékazonosítója<input maxlength="43" type="search"></label>
+      `<label>Név, teljes e-mail-cím vagy azonosító<input maxlength="254" type="search"></label>
  <button class="secondary" id="lookup">Keresés</button>
  <select aria-label="Címzett" disabled></select>
  <label>Ajándék<select id="gift"><optgroup label="Bábukészletek"></optgroup><optgroup label="Profilkeretek"></optgroup></select></label>
@@ -164,7 +165,12 @@ export function clubPanels(modal, back) {
       gift.append(group)
     }
     gift.insertBefore(new Option('Arénaérmék', 'coins'), gift.firstChild)
-    gift.onchange = () => (find('#coinField').hidden = gift.value !== 'coins')
+    gift.insertBefore(new Option('Kincsesládák', 'chests'), gift.firstChild)
+    gift.onchange = () => {
+      find('#coinField').hidden = !['coins', 'chests'].includes(gift.value)
+      find('#coinField').firstChild.textContent =
+        gift.value === 'chests' ? 'Ládák száma' : 'Arénaérme mennyisége'
+    }
     gift.value = 'coins'
     gift.onchange()
     const reward = () => ({
@@ -203,7 +209,7 @@ export function clubPanels(modal, back) {
           target.selectedOptions[0].text +
             ' részére elküldöd ezt az ajándékot? ' +
             gift.selectedOptions[0].text +
-            (gift.value === 'coins' ? ' · ' + reward().amount : ''),
+            (['coins', 'chests'].includes(gift.value) ? ' · ' + reward().amount : ''),
         )
       )
         return

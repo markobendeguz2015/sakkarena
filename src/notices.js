@@ -1,5 +1,5 @@
 import { currentAccount, pulse, scoped } from './account.js'
-export function startNotices() {
+export function startNotices(sound) {
   const owner = currentAccount()?.player.arena
   const area = document.createElement('div')
   area.id = 'bulletins'
@@ -71,7 +71,33 @@ export function startNotices() {
   if (owner) {
     const entry = document.createElement('div')
     entry.id = 'ownerEntrance'
-    entry.textContent = '♛  SakkArena · Tulajdonos'
+    entry.textContent = '♛  SakkArena · Alapító'
+    function chime() {
+      if (!sound() || !window.AudioContext) return
+      const ctx = new AudioContext()
+      if (ctx.state === 'suspended' && !navigator.userActivation?.isActive) {
+        ctx.close()
+        document.addEventListener('pointerdown', chime, { once: true })
+        return
+      }
+      ctx.resume().catch(() => {})
+      for (const [i, hz] of [523.25, 659.25, 783.99, 1046.5].entries()) {
+        const tone = ctx.createOscillator(),
+          gain = ctx.createGain(),
+          t = ctx.currentTime + i * 0.095
+        tone.frequency.value = hz
+        gain.gain.setValueAtTime(0, t)
+        gain.gain.linearRampToValueAtTime(0.043, t + 0.024)
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.72)
+        tone.connect(gain).connect(ctx.destination)
+        tone.start(t)
+        tone.stop(t + 0.75)
+      }
+      setTimeout(() => ctx.close(), 1400)
+    }
+    try {
+      chime()
+    } catch {}
     document.body.append(entry)
     setTimeout(() => entry.remove(), 2200)
   }

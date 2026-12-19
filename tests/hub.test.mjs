@@ -64,3 +64,26 @@ test('founder badge replaces the normal rank only for the owner', () => {
   }
   assert.match(rankBadge(25, false), /Bronz/)
 })
+test('custom weekly objective pays once per Budapest week and stops when disabled', () => {
+  const db = new DatabaseSync(':memory:')
+  db.exec(
+    `CREATE TABLE players(id TEXT PRIMARY KEY,data TEXT,address TEXT);INSERT INTO players VALUES('a','{"name":"A"}','owner'),('b','{"name":"B"}','user')`,
+  )
+  let now = Date.parse('2026-03-29T21:59Z')
+  const c = club(db, () => now, Error, 'owner')
+  const settings = { op: 'weekly', name: 'Első', metric: 'games', goal: 1, count: 4 }
+  c.request('/admin', settings, 'a', true)
+  const seats = ['a', 'b'].map((id) => ({ player: { identity: { id, registered: true } } }))
+  const game = { seats, winner: null, durations: [[], []] }
+  c.review(game)
+  c.review(game)
+  assert.equal(c.read('b').chests, 4)
+  now += 120000
+  c.review(game)
+  assert.equal(c.read('b').chests, 8)
+  c.request('/admin', { ...settings, stop: true }, 'a', true)
+  now += 7 * 86400000
+  c.review(game)
+  assert.equal(c.read('b').chests, 8)
+  db.close()
+})

@@ -136,12 +136,13 @@ export function setupHub(db, read, write, ops, now, ErrorType) {
               name: profile(m.player).name,
               wins: m.wins,
               rankWins: profile(m.player).wins,
+              rank: ops.rank(m.player),
               founder: ops.isFounder(m.player),
             }))
         : []
       return {
         notice,
-        rewards: { ...data, sale },
+        rewards: { ...data, sale, ...ops.events() },
         friends: friends.map((f) => ({ ref: f.ref, name: profile(f.peer).name })),
         clans,
         current,

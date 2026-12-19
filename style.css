@@ -4134,8 +4134,22 @@ dialog:has(#management) {
 }
 @supports (background-clip: text) {
   .arenaRank.founderRank {
-    background: linear-gradient(105deg, #80ecff, #acbfff 50%, #df9aff);
+    background: linear-gradient(105deg, var(--from,#80ecff), var(--to,#df9aff));
     background-clip: text;
     color: transparent;
   }
 }
+
+#management .tints {display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tints input[type=color]{height:42px;width:100%;padding:4px}
+#sample .arenaRank,#draft .arenaRank{font-size:17px}
+#draft:not([hidden]){padding:15px;border:1px solid #b599ff77;border-radius:16px;background:#1f1935}
+#management #draft[hidden]{display:none}
+#management :is(#dossier,#logs,#teamList){overflow-wrap:anywhere}
+#ownerEntrance{background:linear-gradient(120deg,#163663,#392463,#192b51);border-color:#bbadff;color:#c0efff;text-shadow:0 0 15px #8cdfff}
+.founderFrame{outline:2px solid #9deaff;outline-offset:2px;box-shadow:0 0 16px #957aff!important}
+@media (prefers-reduced-motion:no-preference){
+ .portrait.founderFrame{animation:crystalGlow 2s ease-in-out infinite alternate}
+ #ownerEntrance{animation:arrival 2.2s ease both,crystalGlow 1.1s alternate 2}
+}
+@keyframes crystalGlow{to{outline-color:#cf99ff;filter:drop-shadow(0 0 6px #93dfff)}}

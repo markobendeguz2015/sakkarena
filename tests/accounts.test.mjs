@@ -910,3 +910,60 @@ test('double event expires and tournament prize settings respect exclusive sets'
   await run('cancelCup')
   assert.equal((await run('dashboard')).cup, null)
 })
+test('studio access, gifts, ranks, timed claims, clan moderation and audit', async (t) => {
+  const { post, login, tick } = await setup(t, { arenaEmail: address })
+  const owner = await login(address),
+    user = await login('friend@example.org', { name: 'Próba' })
+  const { id } = await post('me', {}, user)
+  const run = (op, args = {}) => post('admin', { op, ...args }, owner)
+  for (const op of [
+    'bulk',
+    'record',
+    'letter',
+    'weekly',
+    'limited',
+    'newRank',
+    'assignRank',
+    'stealth',
+    'teams',
+    'kick',
+    'deleteClan',
+    'renameClan',
+    'undoGift',
+    'audit',
+  ])
+    assert.equal((await post('admin', { op, id }, user)).status, 403)
+  assert.equal((await post('players', { q: 'FRIEND@example.org' }, owner)).results[0].id, id)
+  assert.equal((await post('players', { q: 'friend@example.org' }, user)).status, 403)
+  assert.equal((await run('bulk', { all: true, item: 'chests', amount: 3 })).count, 2)
+  const info = await run('record', { id })
+  assert.equal(info.last, 0)
+  assert.equal(info.chests, 3)
+  const undo = { id, receipt: info.receipts[0].id }
+  assert.equal((await run('undoGift', undo)).status, 200)
+  assert.equal((await run('undoGift', undo)).status, 409)
+  assert.equal((await run('record', { id })).chests, 0)
+  assert.equal((await run('letter', { id, text: 'Szia' })).count, 1)
+  assert.match((await post('me', {}, user)).rewards.mail[0].text, /Szia/)
+  const spec = { a: '#44ccff', b: '#bb44ff', name: 'Lovag' }
+  assert.equal((await run('newRank', { ...spec, a: 'invalid' })).status, 400)
+  const rank = (await run('newRank', spec)).ranks[0]
+  await run('assignRank', { id, rank: rank.id })
+  assert.equal((await post('me', {}, user)).rewards.rank.name, 'Lovag')
+  await run('weekly', { name: 'Mester', metric: 'games', goal: 4, count: 1 })
+  await run('limited', { name: 'Tavasz', item: 'nova', hours: 1 })
+  const { rewards } = await post('hub', {}, user)
+  assert.equal(rewards.weekly.goal, 4)
+  const event = rewards.limited.id
+  assert.equal((await post('claimEvent', { event }, user)).status, 200)
+  assert.equal((await post('claimEvent', { event }, user)).status, 409)
+  tick(3600001)
+  assert.equal((await post('claimEvent', { event }, owner)).status, 409)
+  assert.ok((await post('me', {}, user)).rewards.owned.includes('nova'))
+  const { current: code } = await post('hub', { action: 'create', name: 'Huszárok' }, user)
+  assert.equal((await run('renameClan', { code, name: 'Bástyák' })).status, 200)
+  assert.equal((await run('teams')).teams[0].name, 'Bástyák')
+  assert.equal((await run('kick', { code, id })).status, 200)
+  assert.equal((await run('teams')).teams.length, 0)
+  assert.ok((await run('audit')).rows.some((x) => x.kind === 'kick'))
+})

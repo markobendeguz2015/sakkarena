@@ -11,8 +11,14 @@ export const ranks = [
   [800, 'Ametiszt', '#ce9aff'],
   [1000, 'Gyémánt', '#97f5ff'],
 ]
-export function rankBadge(wins, founder = false) {
+export function rankBadge(wins, founder = false, custom) {
   if (founder === true) return '<sup class="arenaRank founderRank">◆ Alapító</sup>'
+  if (
+    custom &&
+    /^[\p{L}\d -]{1,22}$/u.test(custom.name) &&
+    [custom.a, custom.b].every((c) => /^#[0-9a-f]{6}$/i.test(c))
+  )
+    return `<sup class="arenaRank founderRank" style="--from:${custom.a};--to:${custom.b}">◆ ${custom.name}</sup>`
   const rank = ranks.findLast(([goal]) => wins >= goal)
   return rank
     ? `<sup class="arenaRank" style="color:${rank[2]}" title="${rank[0]} győzelemtől">◆ ${rank[1]}</sup>`

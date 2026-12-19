@@ -68,6 +68,7 @@ export function club(db, now, ErrorType, owner) {
         const record = snapshot(player)
         const won = g.winner?.player.identity.id === player
         finish(record, won, now())
+        ops.challenge(record)
         if (won) db.prepare('UPDATE members SET wins=wins+1 WHERE player=?').run(player)
         if (!record.played) {
           record.played = true
@@ -106,7 +107,7 @@ export function club(db, now, ErrorType, owner) {
     }
   }
   function request(path, body, id, admin) {
-    if (['/admin', '/gift', '/redeem', '/report', '/pulse'].includes(path))
+    if (['/claimEvent', '/admin', '/gift', '/redeem', '/report', '/pulse'].includes(path))
       return ops.handle(path, body, id, admin)
     if (path === '/hub') {
       visit(id)
@@ -175,6 +176,11 @@ export function club(db, now, ErrorType, owner) {
           .map((r) => ({ id: r.id, ...JSON.parse(r.data) })),
       }
     if (path === '/dismiss' && Number.isSafeInteger(body.id)) {
+      db.prepare("INSERT INTO actions(at,kind,player,label,detail) VALUES(?,'dismiss',?,'Admin',?)").run(
+        now(),
+        id,
+        String(body.id),
+      )
       db.prepare('DELETE FROM reviews WHERE id=?').run(body.id)
       return {}
     }

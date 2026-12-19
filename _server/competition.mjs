@@ -17,6 +17,7 @@ const info = (p) => ({
   rating: p.info.rating,
   ...p.stats,
   founder: p.info.founder,
+  customRank: p.info.customRank,
 })
 const sideOf = (s) => (s.game.seats[0] === s ? 'w' : 'b')
 

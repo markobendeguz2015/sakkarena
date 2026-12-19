@@ -1,3 +1,4 @@
+import { studio } from './studio.js'
 import { clubCall } from './account.js'
 import { catalog } from './catalog.js'
 
@@ -83,10 +84,24 @@ export function dashboard(find, reward) {
     }
   }
   for (const [id, p] of Object.entries(catalog)) find('#product').add(new Option(p.name, id))
+  const updateStudio = studio({
+    extra,
+    find,
+    bind,
+    control,
+    line,
+    time,
+    api,
+    reward,
+    target,
+    selected,
+    reload,
+  })
   async function reload() {
     const d = await api('dashboard')
     if (!extra.isConnected) return
     state = d
+    updateStudio(d)
     find('.numbers').innerHTML =
       `<span><b>${d.players}</b>Fiók</span><span><b>${d.online}</b>Online</span><span><b>${d.daily.find((r) => r.date === d.today)?.games || 0}</b>Mai parti</span>`
     const stats = find('#metrics')
@@ -221,7 +236,8 @@ export function dashboard(find, reward) {
     }
     bind('#' + op, () => load())
   }
-  const prize = () => gift.selectedOptions[0].text + (gift.value === 'coins' ? ' · ' + reward().amount : '')
+  const prize = () =>
+    gift.selectedOptions[0].text + (['coins', 'chests'].includes(gift.value) ? ' · ' + reward().amount : '')
   bind('#generate', async () => {
     if (!confirm('Ajándékkód készítése · ' + prize() + '?')) return
     const d = await api('generate', {

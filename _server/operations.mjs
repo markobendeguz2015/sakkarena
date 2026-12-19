@@ -1,3 +1,4 @@
+import { studio } from './studio.mjs'
 import { mail } from './hub.mjs'
 import { randomBytes } from 'node:crypto'
 import { catalog } from '../src/catalog.js'
@@ -80,6 +81,10 @@ export function operations(db, now, ErrorType, owner, read, write) {
   }
   function reward(body) {
     const item = body.item
+    if (item === 'chests') {
+      const amount = num(body.amount, 1000000)
+      return { item, amount, label: amount + ' kincsesláda' }
+    }
     if (item === 'coins') {
       const amount = num(body.amount, 1000000)
       return { item, amount, label: amount + ' Arénaérme' }
@@ -103,7 +108,7 @@ export function operations(db, now, ErrorType, owner, read, write) {
   function grant(id, r, source, fallback = false) {
     if (!player(id)) fail()
     const data = read(id)
-    if (r.item === 'coins') data.coins += r.amount
+    if (r.amount) data[r.item] = (data[r.item] || 0) + r.amount
     else {
       const list = (data[r.key] ??= [])
       if (list.some((x) => (r.key === 'badges' ? x.id === r.item.id : x === r.item))) {
@@ -114,6 +119,8 @@ export function operations(db, now, ErrorType, owner, read, write) {
     }
     mail(data, source + ' · ' + r.label, now())
     write(id, data)
+    if (source === 'Admin' && !fallback)
+      db.prepare('INSERT INTO receipts(player,at,spec) VALUES(?,?,?)').run(id, now(), JSON.stringify(r))
     log('gift', id, r.label, source)
     return { label: r.label }
   }
@@ -132,7 +139,58 @@ export function operations(db, now, ErrorType, owner, read, write) {
     const deal = get('sale')
     return { doubleUntil: get('double') || 0, sale: deal?.until > now() ? deal : null }
   }
+  const tools = studio({
+    db,
+    now,
+    get,
+    put,
+    str,
+    num,
+    fail,
+    player,
+    read,
+    write,
+    grant,
+    reward,
+    uid,
+    log,
+    banned,
+  })
   function handle(path, b, id, admin) {
+    if (path === '/claimEvent')
+      return atomic(() => {
+        const event = tools.active(),
+          d = read(id)
+        if (!event || event.id !== b.event || d.claimedEvent === event.id) fail(409)
+        d.claimedEvent = event.id
+        write(id, d)
+        return grant(id, event.prize, 'Esemény')
+      })
+    if (path !== '/admin' || !admin) return dispatch(path, b, id, admin)
+    return atomic(() => {
+      const result = tools.run(b) ?? dispatch(path, b, id, admin)
+      if (
+        !['dashboard', 'history', 'inspect', 'codes', 'reports', 'audit', 'teams', 'record'].includes(b.op)
+      )
+        log(
+          b.op,
+          typeof b.id === 'string' ? b.id : id,
+          [
+            b.mode,
+            b.name,
+            b.item,
+            b.on === true ? 'bekapcsolva' : b.on === false ? 'kikapcsolva' : b.stop ? 'leállítva' : null,
+            result.label !== b.name ? result.label : null,
+            result.count,
+          ]
+            .filter((x) => x != null)
+            .join(' · ')
+            .slice(0, 160),
+        )
+      return result
+    })
+  }
+  function dispatch(path, b, id, admin) {
     if (path === '/pulse') return pulse(id)
     if (path === '/redeem') return atomic(() => promo(id, b))
     if (path === '/report') {
@@ -156,6 +214,10 @@ export function operations(db, now, ErrorType, owner, read, write) {
       case 'dashboard': {
         pulse(id)
         return {
+          ranks: tools.ranks(),
+          weekly: get('weekly'),
+          limited: tools.active(),
+          stealth: !!get('stealth'),
           players: db.prepare('SELECT count(*) n FROM players').get().n,
           online: peers.size,
           daily: db.prepare('SELECT * FROM daily ORDER BY date DESC LIMIT 30').all(),
@@ -281,6 +343,10 @@ export function operations(db, now, ErrorType, owner, read, write) {
     db.prepare('INSERT INTO sales VALUES(?,1) ON CONFLICT(item) DO UPDATE SET total=total+1').run(item)
   }
   return {
+    challenge: tools.challenge,
+    events: () => ({ weekly: get('weekly'), limited: tools.active() }),
+    hidden: () => !!get('stealth'),
+    rank: (id) => read(id).rank,
     isFounder: (id) => !!owner && player(id)?.address === owner,
     handle,
     blocked,

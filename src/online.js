@@ -287,6 +287,7 @@ export class OnlineGame {
     if (message.seen === this.localVersion) this.acknowledged = this.localVersion
     if (message.profile && Number.isSafeInteger(message.version) && message.version > this.remoteVersion) {
       this.remoteProfile = gameProfile(message.profile, this.seat.opponent)
+      if (this.seat.opponentRank) this.remoteProfile.customRank = this.seat.opponentRank
       if (this.seat.opponentFounder) this.remoteProfile.founder = true
       this.remoteVersion = message.version
       this.changed(null, 'profile')

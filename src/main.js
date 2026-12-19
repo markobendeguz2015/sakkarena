@@ -344,7 +344,11 @@ function player(id, color, data, fallback) {
   }
   const badge =
     data !== players.computer &&
-    rankBadge(data?.wins, id === 'player' ? signedInPlayer()?.arena : data?.founder)
+    rankBadge(
+      data?.wins,
+      id === 'player' ? signedInPlayer()?.arena : data?.founder,
+      id === 'player' ? currentAccount()?.rewards?.rank : data?.customRank,
+    )
   if (badge) {
     const name = document.createElement('span')
     name.className = 'rankedName'
@@ -1617,4 +1621,4 @@ if (!resumeRoom()) {
   computerMove()
 }
 
-startNotices()
+startNotices(() => match.options.sound)
