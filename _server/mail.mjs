@@ -18,8 +18,61 @@ function messageText(to, code) {
   return `A SakkArena belépési kódod\n\n${code}\n\n${note}\n${footer}`
 }
 
+// Inline styles and table layout keep the code readable without remote images or webfonts.
+function messageHtml(code) {
+  const ribbon = [0, 1]
+    .map(
+      (row) =>
+        '<tr>' +
+        Array.from(
+          { length: 24 },
+          (_, column) =>
+            `<td height="10" bgcolor="${(column + row) % 2 ? '#715584' : '#f1c783'}" style="font-size:0;line-height:0">&nbsp;</td>`,
+        ).join('') +
+        '</tr>',
+    )
+    .join('')
+  return `<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${subject}</title>
+</head>
+<body style="margin:0;background:#171329">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all">A belépéshez térj vissza a SakkArena ablakába. A kódot 10 percen belül használhatod fel.</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#171329">
+    <tr><td align="center" style="padding:32px 12px">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#302440" style="max-width:500px;border:1px solid #534266;border-radius:22px;border-spacing:0">
+        <tr><td align="center" style="padding:26px 16px 21px;color:#fff9ee;font:bold 29px Georgia,serif">
+          <span aria-hidden="true" style="color:#ffda91;font-size:36px">♞</span> Sakk<span style="color:#ffda91">Arena</span>
+        </td></tr>
+        <tr><td><table aria-hidden="true" role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed">${ribbon}</table></td></tr>
+        <tr><td align="center" style="padding:28px 18px 24px;font-family:Arial,sans-serif;color:#eee8fa">
+          <h1 style="margin:0 0 12px;color:#fff9ee;font:bold 26px Georgia,serif">A belépési kódod</h1>
+          <p style="margin:0 0 22px;font-size:16px;line-height:24px">Írd be ezt a hat számjegyet a játékban.</p>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:320px">
+            <tr><td align="center" bgcolor="#ffda91" style="padding:17px 0 17px 6px;border-radius:14px;color:#251834;font:bold 36px/44px 'Courier New',monospace;letter-spacing:6px;white-space:nowrap;user-select:all">${code}</td></tr>
+          </table>
+          <p style="margin:16px 0 0;font-size:15px;line-height:23px">A kód <strong style="color:#ffda91">10 percig</strong> érvényes, és csak egyszer használhatod.</p>
+        </td></tr>
+        <tr><td align="center" style="border-top:1px solid #534266;padding:20px;color:#d4c9e2;font:14px/21px Arial,sans-serif">
+          <strong style="color:#fff9ee">A kódot senkivel se oszd meg.</strong><br>${footer}
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`
+}
+
 function gmailMessage(from, to, code) {
-  return { from: { name: 'SakkArena', address: from }, to, subject, text: messageText(to, code) }
+  return {
+    from: { name: 'SakkArena', address: from },
+    to,
+    subject,
+    text: messageText(to, code),
+    html: messageHtml(code),
+  }
 }
 
 // Gmail's HTTPS API expects a complete RFC 2822 message in base64url.
@@ -81,13 +134,9 @@ export function makeDelivery(env, request = fetch, transport = createTransport) 
           to: [{ email: to, contactPixelTrackingConsent: false, removeTrackingPixel: true }],
           subject,
           textContent: text,
-          htmlContent:
-            '<html lang="hu"><body style="font:16px/1.5 sans-serif"><h2>SakkArena</h2>' +
-            '<p>A belépési kódod</p>' +
-            `<strong style="font-size:30px;letter-spacing:4px">${code}</strong>` +
-            `<p>${note}</p><p>${footer}</p></body></html>`,
+          htmlContent: messageHtml(code),
         }
-      : { from, to, subject, text }
+      : { from, to, subject, text, html: messageHtml(code) }
     const result = await request(url, {
       method: 'POST',
       redirect: 'error',

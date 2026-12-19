@@ -331,6 +331,8 @@ test('Gmail authenticates over TLS and sends a usable code as the SMTP user', as
   assert.equal((await post('verify', proof)).status, 401)
   await deliver(address, '012345')
   assert.match(messages[1].text, /\b012345\b/)
+  assert.match(messages[1].html, />012345</)
+  assert.doesNotMatch(messages[1].html, /<img|<script|https?:/i)
   await assert.rejects(deliver(address + ',second@example.org', '123456'))
   await assert.rejects(deliver(address, '1'))
   assert.equal(messages.length, 2)
@@ -432,6 +434,7 @@ test('transactional mail is sent over HTTPS and delivery errors never expose pro
   const body = JSON.parse(request.settings.body)
   assert.equal(body.to, address)
   assert.match(body.text, /\b\d{6}\b/)
+  assert.ok(body.html.includes(body.text.match(/\b\d{6}\b/)[0]))
 })
 
 const gmailOrigin = 'https://sakkarena.up.railway.app'
@@ -613,6 +616,8 @@ test('Gmail API sends a working OTP, protects secrets, refreshes after restart a
   assert.ok(mime.includes('From: SakkArena <' + sender + '>'))
   assert.ok(mime.includes('To: ' + address + '\r\n'))
   assert.ok(!mime.includes('private-'))
+  assert.match(mime, /multipart\/alternative/i)
+  assert.match(mime, /text\/html/i)
   const code = mime.match(/\r\n(\d{6})\r\n/)[1]
   assert.equal((await post('verify', { challenge: request.challenge, code })).status, 200)
   provider.fail = true
