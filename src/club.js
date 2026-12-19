@@ -24,21 +24,24 @@ function action(button, status, fn) {
     }
   }
 }
-export function clubButtons(modal, back) {
+export function clubPanels(modal, back) {
   const account = currentAccount()
-  const bar = document.createElement('div')
-  bar.className = 'clubBar'
-  document.getElementById('rewardHub').prepend(bar)
-  bar.innerHTML = '<button class="primary">Napi szerencsekerék</button>'
-  bar.firstChild.onclick = () => (account ? wheel() : document.getElementById('account').click())
-  if (!account) bar.firstChild.textContent += ' · Belépés'
-  if (account?.player.arena) {
-    const btn = document.createElement('button')
-    btn.className = 'secondary'
-    btn.textContent = 'Admin'
-    btn.onclick = admin
-    bar.append(btn)
+  function rewards() {
+    const bar = document.createElement('div')
+    bar.className = 'clubBar'
+    document.getElementById('rewardHub').prepend(bar)
+    bar.innerHTML = '<button class="primary">Napi szerencsekerék</button>'
+    bar.firstChild.onclick = () => (account ? wheel() : document.getElementById('account').click())
+    if (!account) bar.firstChild.textContent += ' · Belépés'
+    if (account?.player.arena) {
+      const btn = document.createElement('button')
+      btn.className = 'secondary'
+      btn.textContent = 'Admin'
+      btn.onclick = admin
+      bar.append(btn)
+    }
   }
+  return { rewards, admin }
   function panel(title, body) {
     modal(
       title,

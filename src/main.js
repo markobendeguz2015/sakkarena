@@ -1,4 +1,4 @@
-import { decorate, clubButtons } from './club.js'
+import { decorate, clubPanels } from './club.js'
 import { CompetitionGame, competitionSummary } from './competition.js'
 import { profiles, score, engineRatings } from './profile.js'
 import { restoreAccount, scoped, signedInPlayer, syncPlayer, setupAccount } from './account.js'
@@ -673,7 +673,7 @@ function showRewards(second = false, back) {
       notify(themes[id].name + ' tábla kiválasztva.')
     },
   })
-  if (!second) clubButtons(modal, () => showRewards(second, back))
+  if (!second) clubPanels(modal, () => showRewards(second, back)).rewards()
   if (back) {
     const button = document.createElement('button')
     button.className = 'secondary'
@@ -684,6 +684,13 @@ function showRewards(second = false, back) {
   }
 }
 $('rewards').onclick = () => showRewards()
+if (signedInPlayer()?.arena) {
+  const button = document.createElement('button')
+  button.id = 'admin'
+  button.textContent = 'Admin'
+  button.onclick = clubPanels(modal, () => showRewards()).admin
+  document.querySelector('.playNav').append(button)
+}
 $('learn').onclick = () =>
   learningMenu(
     modal,
