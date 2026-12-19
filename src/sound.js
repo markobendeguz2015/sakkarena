@@ -2,7 +2,7 @@ let context
 const clips = {}
 function clip(name) {
   if (!clips[name]) {
-    const audio = new Audio(new URL('../assets/' + name + '.wav?v=4', import.meta.url).href)
+    const audio = new Audio(new URL('../assets/' + name + '.wav?v=5', import.meta.url).href)
     audio.preload = 'auto'
     clips[name] = audio
   }
@@ -76,6 +76,12 @@ export async function playSound(move, voice = 'wood') {
   if (voice === 'wood' || context?.state !== 'running') {
     try {
       const audio = clip(move?.captured ? 'take' : move?.san.startsWith('O-O') ? 'castle' : 'move')
+      // Keep the original transient by resampling instead of time-stretching.
+      const rate = { p: 1.04, n: 1, b: 1.02, r: 0.96, q: 0.95, k: 0.93 }[move?.piece] || 1
+      if ('preservesPitch' in audio) {
+        audio.preservesPitch = false
+        audio.playbackRate = move ? rate * (0.985 + Math.random() * 0.03) : 1
+      }
       audio.currentTime = 0
       await audio.play()
       return true

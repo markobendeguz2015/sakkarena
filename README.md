@@ -221,6 +221,7 @@ npm test
 
 - [MQTT.js 5.18.0](https://www.npmjs.com/package/mqtt/v/5.18.0) · [MIT](vendor/mqtt-LICENSE.md)
 - [Three.js 0.177.0](https://www.npmjs.com/package/three/v/0.177.0) · [MIT](vendor/three-LICENSE.txt)
+- [chess-sounds](https://github.com/aarontrimble-code/chess-sounds) · [CC0 1.0](vendor/chess-sounds-LICENSE.txt) · A lépés és az ütés hangját szűrtük, halkítottuk és WAV formátumba alakítottuk. A sáncolás két lépéshangból áll.
 - [chess.js 1.4.0](https://www.npmjs.com/package/chess.js/v/1.4.0) · [BSD-2-Clause](vendor/chess.js-LICENSE.txt)
 - [Stockfish.js 18.0.0](https://www.npmjs.com/package/stockfish/v/18.0.0) · Lite, egyszálú, változatlan JS- és WASM-fájlok · [GPLv3](vendor/stockfish/Copying.txt) · [Szerzők](vendor/stockfish/AUTHORS) · [A verzió teljes forráskódja és fordítási útmutatója](https://github.com/nmrugg/stockfish.js/tree/3f5d4d17bee569cbec41d5f6abed23717eb17c01)
 - [Lucide](https://lucide.dev/) ikonok · [Licenc](vendor/lucide-static-LICENSE.txt)
