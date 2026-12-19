@@ -2,7 +2,7 @@ let context
 const clips = {}
 function clip(name) {
   if (!clips[name]) {
-    const audio = new Audio(new URL('../assets/' + name + '.wav', import.meta.url).href)
+    const audio = new Audio(new URL('../assets/' + name + '.wav?v=4', import.meta.url).href)
     audio.preload = 'auto'
     clips[name] = audio
   }
@@ -27,7 +27,7 @@ export function unlock() {
 
 export const voices = {
   classic: 'Klasszikus',
-  wood: 'Fa koppanás',
+  wood: 'Halk fakoppanás',
   crystal: 'Kristály',
   synth: 'Elektronikus',
 }
@@ -96,9 +96,9 @@ function synthesize(move, voice) {
   const now = context.currentTime + 0.015
   if (voice === 'wood') {
     const pitch = { p: 1.13, n: 1.02, b: 1.04, r: 0.94, q: 0.9, k: 0.86 }[move?.piece] || 1
-    if (move?.captured) knock(0, 1.32, 0.54)
-    knock(move?.captured ? 0.067 : 0, pitch, 0.88)
-    if (move?.san.startsWith('O-O')) knock(0.135, 0.94, 0.76)
+    if (move?.captured) knock(0, 1.06, 0.13)
+    knock(move?.captured ? 0.067 : 0, pitch * 0.85, 0.42)
+    if (move?.san.startsWith('O-O')) knock(0.135, 0.94, 0.32)
     return
   }
   const tones = move?.san.endsWith('#')
