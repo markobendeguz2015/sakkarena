@@ -3491,7 +3491,7 @@ dialog:has(#rewardHub) {
   flex: none;
   width: 62%;
   aspect-ratio: 1;
-  background: url(assets/sets/arena.webp) 100% 0 / 600% 200% no-repeat;
+  background: var(--gift) 100% 0 / 600% 200% no-repeat;
 }
 .arenaPair i + i {
   margin-left: -19%;
@@ -3503,4 +3503,95 @@ dialog:has(#rewardHub) {
 .setCard[data-set='arena']:not([aria-pressed='true']) {
   border-color: #59e4dc88;
   background: linear-gradient(145deg, #13384b, #201932);
+}
+.clubBar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.clubBar button {
+  flex: auto;
+  width: auto;
+  margin: 0;
+}
+.club {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.club :is(button, input, select) {
+  width: 100%;
+  margin: 0;
+}
+.club label {
+  display: grid;
+  gap: 6px;
+}
+.club small {
+  color: #d0c7dd;
+  line-height: 1.55;
+}
+.club output,
+.devBadge {
+  color: #ffdc91;
+  text-align: center;
+}
+.club output:empty {
+  display: none;
+}
+.club details {
+  padding: 12px;
+  background: #ffffff0b;
+  border-radius: 12px;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.club summary {
+  cursor: pointer;
+}
+.prizeWheel {
+  position: relative;
+  width: 222px;
+  aspect-ratio: 1;
+  border: 4px solid #ffe4ae;
+  border-radius: 50%;
+  margin: 18px auto 4px;
+  box-shadow: 0 6px 25px #130d24;
+  display: grid;
+  place-items: center;
+}
+.prizeWheel b {
+  position: absolute;
+  font-size: 12px;
+  color: #241934;
+}
+.prizeWheel:after {
+  content: '♛';
+  font-size: 30px;
+  background: #312448;
+  color: #ffe4ae;
+  border: 3px solid;
+  border-radius: 50%;
+  width: 52px;
+  text-align: center;
+  line-height: 52px;
+}
+.club:has(.prizeWheel) {
+  position: relative;
+}
+.club:has(.prizeWheel):before {
+  content: '▼';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff3d4;
+  text-shadow: 0 2px 6px #150922;
+  z-index: 1;
+  font-size: 26px;
+}
+.wheelClip {
+  overflow: clip;
+  padding-bottom: 15px;
 }

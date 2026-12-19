@@ -102,6 +102,27 @@ export const pieceSets = [
   },
 ]
 
+export const gifts = [
+  {
+    id: 'nova',
+    name: 'Szupernóva',
+    wins: 0,
+    finish: 'royal',
+    light: '#fff2dd',
+    dark: '#500c34',
+    accent: '#ff6846',
+  },
+  {
+    id: 'glacier',
+    name: 'Jégpalota',
+    wins: 0,
+    finish: 'gem',
+    light: '#d6faff',
+    dark: '#122259',
+    accent: '#76bbff',
+  },
+]
+export const frames = ['Napfény', 'Lagúna', 'Orchidea', 'Korall', 'Sarki fény', 'Holdfény']
 export const arenaSet = {
   id: 'arena',
   name: 'Aréna',
@@ -116,13 +137,14 @@ export function highestSet(wins) {
   return pieceSets.findLast((set) => set.wins <= wins) || pieceSets[0]
 }
 
-export function chosenSet(id, wins, arena = false) {
+export function chosenSet(id, wins, arena = false, owned = []) {
+  if (owned.includes(id)) return gifts.find((s) => s.id === id)
   if (arena && id === arenaSet.id) return arenaSet
   return pieceSets.find((set) => set.id === id && set.wins <= wins)
 }
 
 export function activeSet(player) {
-  return chosenSet(player?.pieceSet, player?.wins, player?.arena) || highestSet(player?.wins)
+  return chosenSet(player?.pieceSet, player?.wins, player?.arena, player?.owned) || highestSet(player?.wins)
 }
 
 export function boardSets(players, { mode, side }, remote) {

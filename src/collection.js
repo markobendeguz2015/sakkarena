@@ -1,10 +1,11 @@
-import { arenaSet, activeSet, atlas, highestSet, pieceSets } from './piece-sets.js'
+import { gifts, arenaSet, activeSet, atlas, highestSet, pieceSets } from './piece-sets.js'
 
 const $ = (id) => document.getElementById(id)
 const nextSet = (wins) => pieceSets.find((set) => set.wins > wins)
 
 function preview(set) {
-  if (set === arenaSet) return '<span class="arenaPair" aria-hidden="true"><i></i><i></i></span>'
+  if (set === arenaSet || gifts.includes(set))
+    return `<span class="arenaPair" style="--gift:url(assets/sets/${set.id}.webp)" aria-hidden="true"><i></i><i></i></span>`
   const i = pieceSets.indexOf(set)
   return `<span aria-hidden="true" class="pairPreview" style="background-position:${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%"></span>`
 }
@@ -43,7 +44,11 @@ export function collectionButton(button, player, icon, save) {
     heading.textContent = 'Bábukészletek'
     const wins = player.wins
     const next = nextSet(wins)
-    const sets = player.arena ? [arenaSet, ...pieceSets] : pieceSets
+    const sets = [
+      ...(player.arena ? [arenaSet] : []),
+      ...gifts.filter((s) => player.owned?.includes(s.id)),
+      ...pieceSets,
+    ]
     const unlocked = sets.filter((set) => set.wins <= wins).length
     let selected = activeSet(player)
     content.innerHTML = `<section id="collection">
@@ -59,7 +64,7 @@ export function collectionButton(button, player, icon, save) {
             const locked = wins < set.wins
             return `<button type="button" class="setCard" data-set="${set.id}" style="--shine:${set.accent}" ${locked ? 'disabled' : ''}>
             ${icon(locked ? 'lock' : 'check')}${preview(set)}
-            <strong>${set.name}</strong><small>${set === arenaSet ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet'}</small>
+            <strong>${set.name}</strong><small>${set === arenaSet || gifts.includes(set) ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet'}</small>
           </button>`
           })
           .join('')}

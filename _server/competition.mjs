@@ -115,7 +115,16 @@ export function competition({ players, tickets, community, tell, broadcast, now 
       const pair = members.slice(i, i + 2)
       const match = new Match()
       match.options.minutes = pair[0].minutes
-      const game = { seats: pair, match, cup, offered: null, started: 0, done: false }
+      const game = {
+        durations: [[], []],
+        previous: [0, 0],
+        seats: pair,
+        match,
+        cup,
+        offered: null,
+        started: 0,
+        done: false,
+      }
       if (cup) cup.matches.push(game)
       games.add(game)
       for (const [j, s] of pair.entries()) {
@@ -172,6 +181,7 @@ export function competition({ players, tickets, community, tell, broadcast, now 
     const winner = m.winner
     g.winner = winner ? pair[winner === 'w' ? 0 : 1] : null
     if (m.history.length >= 2 && community) {
+      community.review?.(g)
       const awards = community.score(pair[0].player, pair[1].player, winner)
       if (awards) [pair[0].award, pair[1].award] = awards
     }
@@ -228,6 +238,9 @@ export function competition({ players, tickets, community, tell, broadcast, now 
           return state(s)
         const move = m.game.moves({ verbose: true }).find((x) => x.lan === msg.move)
         if (!move) return state(s)
+        const index = side === 'w' ? 0 : 1
+        g.durations[index].push(m.times[side] - g.previous[index])
+        g.previous[index] = m.times[side]
         m.history.push(m.game.move(move))
         g.offered = null
         break

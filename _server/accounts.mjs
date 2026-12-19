@@ -1,3 +1,4 @@
+import { club } from './club.mjs'
 import { createServer } from 'node:http'
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
@@ -178,6 +179,7 @@ export function createAccounts({
     return { token }
   }
 
+  const extras = club(db, now, RequestError)
   function authenticated(req, body) {
     const token = /^Bearer ([\w-]{43})$/.exec(req.headers.authorization || '')?.[1]
     if (!validId(token)) throw new RequestError(401)
@@ -193,17 +195,20 @@ export function createAccounts({
       .get(key, now())
     if (!row) throw new RequestError(401)
     const arena = row.address === arenaOwner
+    if (['/club', '/spin', '/frame', '/reviews', '/dismiss', '/players', '/gift'].includes(req.url))
+      return extras.request(req.url, body, row.id, arena)
+    const { owned, frame } = extras.read(row.id)
     if (req.url === '/me') {
       const data = JSON.parse(row.data)
       if (arena && !data.arena) data.pieceSet = 'arena'
-      return { id: row.id, profile: profile(data, 'n', arena), version: row.version }
+      return { id: row.id, profile: profile(data, 'n', arena, owned), frame, version: row.version }
     }
     if (req.url === '/profile') {
       if (!body.profile || typeof body.profile !== 'object' || !Number.isSafeInteger(body.version))
         throw new RequestError(400)
       if (row.version !== body.version) throw new RequestError(409)
       db.prepare('UPDATE players SET data=?, version=version+1 WHERE id=?').run(
-        JSON.stringify(profile(body.profile, 'n', arena)),
+        JSON.stringify(profile(body.profile, 'n', arena, owned)),
         row.id,
       )
       return { version: row.version + 1 }
@@ -244,6 +249,7 @@ export function createAccounts({
     }
   })
   server.community = createCommunity(db, digest, now)
+  server.community.review = extras.review
   server.on('close', () => db.close())
   return server
 }

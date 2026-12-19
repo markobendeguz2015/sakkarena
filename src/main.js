@@ -1,3 +1,4 @@
+import { decorate, clubButtons } from './club.js'
 import { CompetitionGame, competitionSummary } from './competition.js'
 import { profiles, score, engineRatings } from './profile.js'
 import { restoreAccount, scoped, signedInPlayer, syncPlayer, setupAccount } from './account.js'
@@ -310,6 +311,7 @@ function player(id, color, data, fallback) {
       : 'Második játékos profiljának szerkesztése'
   const picture = root.querySelector('.portrait')
   portrait(picture, data?.avatar || 'q')
+  if (id === 'player') decorate(picture)
   picture.style.setProperty('--pieces', atlas(activeSet(data)))
   root.querySelector('.record').hidden = !data
   root.querySelector('.wins').textContent = data?.wins ?? 0
@@ -609,9 +611,11 @@ function moveSound(move) {
 function enableSound() {
   if (match.options.sound) unlock()
 }
-document.addEventListener('soundblocked', () => notify('A böngésző blokkolta a hangot. Engedélyezd a webhely hangját.'))
+document.addEventListener('soundblocked', () =>
+  notify('A böngésző blokkolta a hangot. Engedélyezd a webhely hangját.'),
+)
 for (const event of ['pointerdown', 'pointerup', 'touchend', 'click'])
-  document.addEventListener(event, enableSound, {capture:true, passive:true})
+  document.addEventListener(event, enableSound, { capture: true, passive: true })
 document.addEventListener('keydown', enableSound, true)
 $('sound').onclick = () => {
   match.options.sound = !match.options.sound
@@ -669,6 +673,7 @@ function showRewards(second = false, back) {
       notify(themes[id].name + ' tábla kiválasztva.')
     },
   })
+  if (!second) clubButtons(modal, () => showRewards(second, back))
   if (back) {
     const button = document.createElement('button')
     button.className = 'secondary'
@@ -886,7 +891,8 @@ function standings() {
 }
 
 async function result(winner) {
-  const celebrate = match.game.isCheckmate() && !match.timeout && match.options.mateEffect && !reducedMotion.matches
+  const celebrate =
+    match.game.isCheckmate() && !match.timeout && match.options.mateEffect && !reducedMotion.matches
   if (celebrate) {
     const finished = match
     const flash = document.createElement('dialog')
@@ -895,8 +901,8 @@ async function result(winner) {
     document.body.append(flash)
     flash.showModal()
     await Promise.race([
-      new Promise(resolve => flash.addEventListener('animationend', resolve, {once:true})),
-      new Promise(resolve => setTimeout(resolve, 750)),
+      new Promise((resolve) => flash.addEventListener('animationend', resolve, { once: true })),
+      new Promise((resolve) => setTimeout(resolve, 750)),
     ])
     flash.close()
     flash.remove()
@@ -1386,9 +1392,10 @@ $('settings').onclick = () => {
     unlock()
     const feedback = $('soundFeedback')
     const ok = await playSound(null, match.options.voice)
-    if (feedback && match.options.sound) feedback.textContent = ok
-      ? 'A lejátszás elindult. Ha nincs hang, ellenőrizd a böngészőlap némítását és a rendszer hangerőkeverőjét.'
-      : 'Nem indult el a hang. Engedélyezd a hangot a böngésző webhelybeállításaiban.'
+    if (feedback && match.options.sound)
+      feedback.textContent = ok
+        ? 'A lejátszás elindult. Ha nincs hang, ellenőrizd a böngészőlap némítását és a rendszer hangerőkeverőjét.'
+        : 'Nem indult el a hang. Engedélyezd a hangot a böngésző webhelybeállításaiban.'
   }
   $('voice').onchange = () => {
     match.options.voice = $('voice').value

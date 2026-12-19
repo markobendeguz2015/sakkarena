@@ -650,3 +650,46 @@ test('Aréna is exclusive to the verified address and remembers selection', asyn
   await post('profile', { version: 1, profile: { name: 'Beni', pieceSet: 'wood' } }, a)
   assert.equal((await post('me', {}, a)).profile.pieceSet, 'wood')
 })
+
+test('only the configured owner may allocate gifts or see reports', async (t) => {
+  const { login, post } = await setup(t, { arenaEmail: address })
+  const admin = await login(address, { name: 'Beni' })
+  const other = await login('other@example.org', {
+    name: 'Beni',
+    arena: true,
+    owned: ['nova'],
+    pieceSet: 'nova',
+  })
+  const { id, profile } = await post('me', {}, other)
+  assert.ok(!profile.owned && !profile.arena && !profile.pieceSet)
+  for (const path of ['players', 'reviews', 'gift', 'dismiss'])
+    assert.equal((await post(path, { id, item: 'nova' }, other)).status, 403)
+  assert.equal((await post('players', { q: 'beni' }, admin)).results.length, 2)
+  assert.equal((await post('gift', { id, item: 'arena' }, admin)).status, 400)
+  for (const item of ['nova', 0]) {
+    assert.equal((await post('gift', { id, item }, admin)).status, 200)
+    assert.equal((await post('gift', { id, item }, admin)).status, 409)
+  }
+  assert.equal((await post('frame', { frame: 0 }, other)).status, 200)
+  assert.equal((await post('frame', { frame: 1 }, other)).status, 403)
+  await post('profile', { version: 0, profile: { pieceSet: 'nova' } }, other)
+  assert.equal((await post('me', {}, other)).profile.pieceSet, 'nova')
+  assert.equal((await post('me', {}, other)).frame, 0)
+})
+test('concurrent spins yield only one frame per Budapest date', async (t) => {
+  const { login, post, tick } = await setup(t)
+  const token = await login()
+  const spin = () => post('spin', {}, token)
+  assert.deepEqual((await Promise.all([spin(), spin()])).map((r) => r.status).sort(), [200, 409])
+  tick(23 * 3600000)
+  const r = await spin()
+  assert.equal(new Set(r.frames).size, 2)
+  assert.equal(r.ready, false)
+})
+test('only long, regular post-opening move times generate a review', async () => {
+  const { pattern } = await import('../_server/club.mjs')
+  assert.equal(pattern(Array(23).fill(2000)), undefined)
+  assert.equal(pattern(Array(30).fill(100)), undefined)
+  assert.equal(pattern(Array.from({ length: 30 }, (_, i) => 200 * i)), undefined)
+  assert.equal(pattern(Array(24).fill(2100)).close, 16)
+})

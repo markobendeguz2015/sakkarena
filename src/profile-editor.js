@@ -29,6 +29,7 @@ export function editProfile(player, second, modal, save, signedIn = false) {
   modal(
     second ? 'Második játékos' : 'Saját profil',
     `<form id="profileEditor">
+       ${player.arena ? '<strong class="devBadge">♛ Fejlesztő</strong>' : ''}
        <div class="summary">
          <span id="preview" class="portrait"></span>
          <span><strong>${player.wins}</strong>Győzelem</span>

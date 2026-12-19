@@ -47,9 +47,10 @@ export async function restoreAccount() {
     if (!token) return
     const saved = await call('me', {}, true)
     account = {
+      frame: saved.frame,
       id: saved.id,
       version: saved.version,
-      player: profile(saved.profile, 'n', saved.profile.arena === true),
+      player: profile(saved.profile, 'n', saved.profile.arena === true, saved.profile.owned),
     }
   } catch (error) {
     if (!token) return
@@ -74,12 +75,14 @@ export function lobbyIdentity() {
   }
   return { guest }
 }
+export const clubCall = (path, body) => call(path, body, true)
+export const currentAccount = () => account
 export const signedInPlayer = () => account?.player
 
 // Serialize writes and reject stale edits from another device.
 export function syncPlayer(player, notify) {
   if (!account) return
-  pending = profile(player, 'n', account.player.arena === true)
+  pending = profile(player, 'n', account.player.arena === true, account.player.owned)
   if (saving) return saving
   saving = (async () => {
     try {

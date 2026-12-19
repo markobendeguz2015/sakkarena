@@ -23,7 +23,7 @@ async function render() {
     const sets = await page.evaluate(async () => {
       const T = await import('/vendor/three.module.min.js')
       const { pieceLibrary } = await import('/src/pieces.js')
-      const { pieceSets, arenaSet } = await import('/src/piece-sets.js')
+      const { pieceSets, arenaSet, gifts } = await import('/src/piece-sets.js')
       const { flatPlane, shadowMap } = await import('/src/table.js')
       const scene = new T.Scene()
       const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
@@ -66,9 +66,11 @@ async function render() {
         ctx.drawImage(src, 4 * 240, 240, 240, 240, x + 82, y + 4, 118, 118)
         if (index) output.push([set.id, src.toDataURL('image/webp', 0.9).split(',')[1]])
       })
-      applySets({ w: arenaSet, b: arenaSet })
-      renderer.render(scene, camera)
-      output.push(['arena', renderer.domElement.toDataURL('image/webp', 0.94).split(',')[1]])
+      for (const special of [arenaSet, ...gifts]) {
+        applySets({ w: special, b: special })
+        renderer.render(scene, camera)
+        output.push([special.id, renderer.domElement.toDataURL('image/webp', 0.94).split(',')[1]])
+      }
       output.push(['collection', sheet.toDataURL('image/webp', 0.93).split(',')[1]])
       return output
     })
