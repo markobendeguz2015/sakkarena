@@ -1,11 +1,18 @@
 // The scenery belongs to this browser, independently of any saved game or room.
-const key = 'sakkarena.background.v1'
+import { cities } from './catalog.js'
+import { currentAccount, scoped } from './account.js'
+const baseKey = 'sakkarena.background.v1'
+let key = baseKey
+const available = (id) =>
+  Object.hasOwn(scenes, id) && (!cities[id] || currentAccount()?.rewards?.items?.includes(id))
 const scenes = {
   alkony: { name: 'Alkony', image: './assets/alkony.png', focus: '34%' },
   kastely: { name: 'Kastély', image: './assets/backgrounds/kastely.webp', focus: '6%' },
   vilagur: { name: 'Világűr', image: './assets/backgrounds/vilagur.webp', focus: '24%' },
   tengerpart: { name: 'Tengerpart', image: './assets/backgrounds/tengerpart.webp', focus: '79%' },
 }
+for (const [id, city] of Object.entries(cities))
+  scenes[id] = { ...city, image: './assets/backgrounds/' + id + '.webp' }
 const root = document.documentElement
 const fallback = 'alkony'
 let selected = fallback
@@ -43,27 +50,38 @@ function show(id, notify) {
 
 try {
   const saved = localStorage.getItem(key)
-  if (Object.hasOwn(scenes, saved)) selected = saved
+  if (available(saved)) selected = saved
 } catch {}
 show(selected)
 
+export function restoreBackground() {
+  key = scoped(baseKey)
+  try {
+    const id = localStorage.getItem(key)
+    if (id !== selected && available(id)) show(id)
+  } catch {}
+}
+export function chooseBackground(id, notify) {
+  if (!available(id)) return
+  show(id, notify)
+  try {
+    localStorage.setItem(key, id)
+  } catch {
+    notify('A háttér csak ezen a lapon változott meg.')
+  }
+}
 export function backgroundPicker(fieldset, checkIcon, notify) {
   for (const [id, scene] of Object.entries(scenes)) {
     const label = document.createElement('label')
+    const locked = !available(id)
+    label.title = locked
+      ? 'Arénabolt · ' + scene.price + ' érme vagy ' + scene.goal + ' győzelem'
+      : scene.landmark || scene.name
     label.innerHTML = `
-      <input type="radio" name="background" value="${id}" ${selected === id ? 'checked' : ''}
+      <input ${locked ? 'disabled' : ''} type="radio"  name="background" value="${id}" ${selected === id ? 'checked' : ''}
         style="background-image:url(./assets/backgrounds/${id}-mini.webp);background-position:${scene.focus} center">
-      ${checkIcon}${scene.name}`
+      ${checkIcon}${scene.name}${locked ? '<small>Arénabolt</small>' : ''}`
     fieldset.append(label)
   }
-  fieldset.onchange = event => {
-    const id = event.target.value
-    if (!Object.hasOwn(scenes, id)) return
-    show(id, notify)
-    try {
-      localStorage.setItem(key, id)
-    } catch {
-      notify('A háttér csak ezen a lapon változott meg. A böngésző nem engedélyezi a mentést.')
-    }
-  }
+  fieldset.onchange = (event) => chooseBackground(event.target.value, notify)
 }

@@ -3814,3 +3814,25 @@ dialog:has(#rewardHub) {
     grid-template-columns: 1fr 1fr;
   }
 }
+#backgrounds small {
+  display: block;
+  font-size: 10px;
+  color: var(--gold);
+}
+#backgrounds input:disabled {
+  filter: saturate(0.6);
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.cities {
+  margin-top: 10px;
+}
+.cities img {
+  width: 100%;
+  border-radius: 8px;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+}
+#shop .cities .secondary {
+  margin-top: auto;
+}

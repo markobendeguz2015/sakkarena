@@ -24,7 +24,7 @@ import { unlock, playSound, stopSounds, voices } from './sound.js?v=5'
 import { latestResult } from './progress.js'
 import { rewardsPanel, matchReward, mateCelebration } from './rewards.js'
 import { themes, unlockedBoard, defaultTheme } from './themes.js'
-import { backgroundPicker } from './backgrounds.js'
+import { backgroundPicker, restoreBackground, chooseBackground } from './backgrounds.js'
 import { OnlineGame } from './online.js'
 import { setupLobby } from './lobby.js'
 import { identity } from './channel.js'
@@ -38,6 +38,7 @@ for (const el of document.querySelectorAll('[data-icon]')) {
   if (el.ariaLabel) el.title = el.ariaLabel
 }
 await restoreAccount()
+restoreBackground()
 const key = scoped('sakkarena.v1')
 const roomKey = scoped('sakkarena.online.v1')
 const profileKey = scoped('sakkarena.profiles.v1')
@@ -698,6 +699,11 @@ function showRewards(second = false, back) {
       : 'Arénabolt · Belépés'
     btn.onclick = () =>
       shop(modal, returnToRewards, (id) => {
+        if (!Object.hasOwn(themes, id)) {
+          chooseBackground(id, notify)
+          $('modal').close()
+          return
+        }
         match.options.theme = id
         draw()
         save()

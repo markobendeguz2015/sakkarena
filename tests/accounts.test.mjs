@@ -761,6 +761,8 @@ test('Budapest season rolls over, retaining earned prizes and excluding guests',
   seats[1].player.identity.registered = false
   c.review(game)
   assert.equal(c.read('a').wins, 25)
+  assert.deepEqual(c.read('a').items, ['paris', 'london', 'madrid', 'niagara'])
+  assert.deepEqual(c.read('b').items, [])
   assert.equal(c.read('a').coins, 275)
   assert.equal(c.read('b').coins, 10)
   db.close()
@@ -793,4 +795,19 @@ test('daily coins, weekly bonus, purchases and effects are account-bound and ato
   assert.equal(fresh.chain, 1)
   assert.equal(fresh.coins, 40)
   assert.ok(fresh.owned.includes('seven'))
+})
+
+test('city scenery can be bought once or earned, independently of editable profile wins', async (t) => {
+  const { login, post, tick } = await setup(t)
+  const token = await login(address, { wins: 100 })
+  assert.deepEqual((await post('me', {}, token)).rewards.items, [])
+  const buy = () => post('buy', { item: 'paris' }, token)
+  assert.equal((await buy()).status, 409)
+  for (let day = 1; day <= 6; day++) {
+    tick(86400000)
+    await post('club', {}, token)
+  }
+  assert.equal((await buy()).coins, 75)
+  assert.equal((await buy()).status, 409)
+  assert.deepEqual((await post('me', {}, token)).rewards.items, ['paris'])
 })

@@ -9,4 +9,10 @@ export const effects = {
   goldRain: { name: 'Aranyeső', price: 60, symbol: '✦' },
   lightning: { name: 'Villámcsapás', price: 80, symbol: 'ϟ' },
 }
-export const catalog = { ...boards, ...effects }
+export const cities = {
+  paris: { name: 'Párizs', landmark: 'Eiffel-torony', price: 60, goal: 3, focus: '16%' },
+  london: { name: 'London', landmark: 'Big Ben', price: 90, goal: 6, focus: '19%' },
+  madrid: { name: 'Madrid', landmark: 'Sagrada Família', price: 120, goal: 10, focus: '16%' },
+  niagara: { name: 'New York', landmark: 'Niagara-vízesés', price: 150, goal: 15, focus: '34%' },
+}
+export const catalog = { ...boards, ...effects, ...cities }

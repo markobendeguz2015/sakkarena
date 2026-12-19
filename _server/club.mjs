@@ -1,5 +1,5 @@
 import { titles, auras, secrets, cups, seasonItems, archive } from '../src/seasons.js'
-import { catalog, effects } from '../src/catalog.js'
+import { catalog, effects, cities } from '../src/catalog.js'
 import { randomInt } from 'node:crypto'
 import { frames, giftableSets } from '../src/piece-sets.js'
 
@@ -32,6 +32,9 @@ export function club(db, now, ErrorType) {
     }
     data.coins ??= 0
     data.items ??= []
+    for (const [key, city] of Object.entries(cities)) {
+      if (data.wins >= city.goal && !data.items.includes(key)) data.items.push(key)
+    }
     if (data.questDate !== date.format(now())) {
       data.questDate = date.format(now())
       data.played = false

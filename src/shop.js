@@ -1,4 +1,4 @@
-import { boards, effects, catalog } from './catalog.js'
+import { cities, boards, effects, catalog } from './catalog.js'
 import { clubCall, currentAccount } from './account.js'
 import { celebrateWin } from './effects.js'
 import { refreshRewards } from './showcase.js'
@@ -14,10 +14,13 @@ export async function shop(modal, back, apply) {
       Object.entries(list)
         .map(([id, item]) => {
           const own = items.includes(id)
-          const art = item.symbol
-            ? `<span>${item.symbol}</span>`
-            : `<i style="--a:${item.light};--b:${item.dark}"></i>`
+          const art = item.landmark
+            ? `<img alt="${item.landmark}" src="./assets/backgrounds/${id}-mini.webp">`
+            : item.symbol
+              ? `<span>${item.symbol}</span>`
+              : `<i style="--a:${item.light};--b:${item.dark}"></i>`
           return `<article>${art}<strong>${item.name}</strong>
+ ${item.landmark ? `<small>${item.landmark}</small>${!own ? `<small>Ingyen · ${data.wins || 0} / ${item.goal} győzelem</small>` : ''}` : ''}
  ${item.symbol ? '<button class="try" data-preview="' + id + '">Előnézet</button>' : ''}
  <button class="secondary" data-item="${id}" ${!own && coins < item.price ? 'disabled' : ''}>${own ? (effect === id ? 'Kikapcsolás' : 'Használat') : item.price + ' érme'}</button></article>`
         })
@@ -29,6 +32,7 @@ export async function shop(modal, back, apply) {
  <div class="taskLine">Fejezz be egy partit <b>${played ? '✓ ' : ''}+10</b></div>
  <div class="taskLine">Nyerj egy partit <b>${victory ? '✓ ' : ''}+15</b></div>
  <small>Minden győzelemért további 10 érme jár. Két bejelentkezett játékos gyors- és versenypartijai számítanak, ha mindketten léptek.</small>
+ <h3>Különleges hátterek</h3><small>Gyűjts győzelmeket vagy váltsd ki a hátteret érmékért.</small><div class="goods boards cities">${cards(cities)}</div>
  <h3>Győzelmi animációk</h3><div class="goods">${cards(effects)}</div>
  <h3>Sakktáblák</h3><div class="goods boards">${cards(boards)}</div>
  <button class="secondary" data-back>Vissza a jutalmakhoz</button>`
@@ -47,7 +51,7 @@ export async function shop(modal, back, apply) {
     button.disabled = true
     try {
       if (buy) account.rewards = await clubCall('buy', { item: id })
-      else if (boards[id]) return apply(id)
+      else if (boards[id] || cities[id]) return apply(id)
       else account.rewards = await clubCall('effect', { item: data.effect === id ? '' : id })
       if (root.isConnected) {
         render(account.rewards)
