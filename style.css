@@ -4127,3 +4127,15 @@ dialog:has(#management) {
 #socialHub select,#socialHub input{min-width:0;width:100%}
 #socialHub[aria-busy=true]{opacity:.65}
 .rankedName {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.arenaRank.founderRank {
+  color: #a4ddff;
+  text-shadow: none;
+  filter: drop-shadow(0 0 4px #a37aff66);
+}
+@supports (background-clip: text) {
+  .arenaRank.founderRank {
+    background: linear-gradient(105deg, #80ecff, #acbfff 50%, #df9aff);
+    background-clip: text;
+    color: transparent;
+  }
+}

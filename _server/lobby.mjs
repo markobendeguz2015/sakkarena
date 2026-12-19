@@ -37,7 +37,8 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       const playing = contest.online(peer) || [...tickets.values()].some((s) => s.owner === peer && s.ws)
       return {
         ...friend,
-        wins: who?.info.wins,
+        wins: who?.stats.wins,
+        founder: who?.info.founder,
         target: who?.id,
         online: !!who || playing,
         busy: who ? busy(who) : playing,
@@ -95,6 +96,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       pieceSet: typeof msg.pieceSet === 'string' ? msg.pieceSet.slice(0, 20) : undefined,
     }
     player.info = {
+      ...(player.founder && { founder: true }),
       id: player.id,
       name: name && !name.includes('@') ? name : player.alias,
       avatar: avatars.includes(msg.avatar) ? msg.avatar : 'n',
@@ -232,6 +234,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
         host: i === 0,
         peer: people[1 - i].key,
         opponent: people[1 - i].info.name,
+        opponentFounder: people[1 - i].info.founder,
         name: p.info.name,
         minutes: offer.minutes,
       })
@@ -325,6 +328,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
           const id = randomBytes(12).toString('hex')
           player = { id, ws, key: msg.key, alias: 'Vendég ' + id.slice(0, 4).toUpperCase(), cooldown: 0 }
           player.identity = community?.identify(msg)
+          player.founder = player.identity?.registered && community?.ops?.isFounder?.(player.identity.id)
           if (ws.denied()) return ws.close(4003)
           players.set(id, player)
           tell(ws, { type: 'joined', id, alias: player.alias })

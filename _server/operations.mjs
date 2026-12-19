@@ -281,6 +281,7 @@ export function operations(db, now, ErrorType, owner, read, write) {
     db.prepare('INSERT INTO sales VALUES(?,1) ON CONFLICT(item) DO UPDATE SET total=total+1').run(item)
   }
   return {
+    isFounder: (id) => !!owner && player(id)?.address === owner,
     handle,
     blocked,
     banned,

@@ -342,7 +342,9 @@ function player(id, color, data, fallback) {
     heading.prepend(crown, ' ')
     heading.title += ' · Tulajdonos'
   }
-  const badge = data !== players.computer && rankBadge(data?.wins)
+  const badge =
+    data !== players.computer &&
+    rankBadge(data?.wins, id === 'player' ? signedInPlayer()?.arena : data?.founder)
   if (badge) {
     const name = document.createElement('span')
     name.className = 'rankedName'

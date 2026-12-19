@@ -132,7 +132,12 @@ export function setupHub(db, read, write, ops, now, ErrorType) {
         ? db
             .prepare('SELECT player,wins FROM members WHERE code=? ORDER BY wins DESC')
             .all(current)
-            .map((m) => ({ name: profile(m.player).name, wins: m.wins, rankWins: profile(m.player).wins }))
+            .map((m) => ({
+              name: profile(m.player).name,
+              wins: m.wins,
+              rankWins: profile(m.player).wins,
+              founder: ops.isFounder(m.player),
+            }))
         : []
       return {
         notice,

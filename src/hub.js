@@ -25,8 +25,8 @@ export function hub(modal, player, back) {
     const titles = ['Fejlődés', 'Postaláda' + (d.unread ? ' · ' + d.unread : ''), 'Ajándékozás', 'Klánok']
     let html = ''
     if (tab === 0) {
-      html = `<article><strong>${escape(player.name)} ${rankBadge(wins)}</strong>
- ${next ? task('Következő rang · ' + next[1], wins, next[0]) : '<p>Elérted a legmagasabb rangot!</p>'}
+      html = `<article><strong>${escape(player.name)} ${rankBadge(wins, account?.player.arena)}</strong>
+ ${account?.player.arena ? '<small>' + wins + ' győzelem</small>' : next ? task('Következő rang · ' + next[1], wins, next[0]) : '<p>Elérted a legmagasabb rangot!</p>'}
  <details><summary>Mind a 11 rang</summary>${ranks.map(([n]) => '<div class="taskLine">' + rankBadge(n) + n + ' győzelem</div>').join('')}</details></article>`
       if (account && state)
         html += `<article><h3>🔥 ${d.run || 0} győzelem zsinórban</h3>
@@ -67,7 +67,7 @@ export function hub(modal, player, back) {
       html += state.clans
         .map(
           (c, i) =>
-            `<article><strong>${escape(c.name)}</strong><small>${c.size}/30 tag · ${c.points} pont</small>${c.code === state.current ? state.members.map((m) => `<div>${escape(m.name)} ${rankBadge(m.rankWins)} · ${m.wins} pont</div>`).join('') + button('leave', 'Kilépés') : !state.current && c.size < 30 ? button('join', 'Csatlakozás').replace('<button', '<button data-index="' + i + '"') : ''}</article>`,
+            `<article><strong>${escape(c.name)}</strong><small>${c.size}/30 tag · ${c.points} pont</small>${c.code === state.current ? state.members.map((m) => `<div>${escape(m.name)} ${rankBadge(m.rankWins, m.founder)} · ${m.wins} pont</div>`).join('') + button('leave', 'Kilépés') : !state.current && c.size < 30 ? button('join', 'Csatlakozás').replace('<button', '<button data-index="' + i + '"') : ''}</article>`,
         )
         .join('')
     }

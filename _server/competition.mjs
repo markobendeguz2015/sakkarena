@@ -11,7 +11,13 @@ const shuffle = (items) => {
 }
 const waitingMs = 60000
 const intermission = 8000
-const info = (p) => ({ name: p.info.name, avatar: p.info.avatar, rating: p.info.rating, ...p.stats })
+const info = (p) => ({
+  name: p.info.name,
+  avatar: p.info.avatar,
+  rating: p.info.rating,
+  ...p.stats,
+  founder: p.info.founder,
+})
 const sideOf = (s) => (s.game.seats[0] === s ? 'w' : 'b')
 
 // Quick games and tournaments are refereed here. The relay for challenges

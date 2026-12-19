@@ -57,3 +57,10 @@ test('weekly rewards, clan membership, gift ownership and mailbox', () => {
   assert.equal(call('b', 'leave', { code: current }).clans.length, 0)
   db.close()
 })
+test('founder badge replaces the normal rank only for the owner', () => {
+  for (const wins of [0, 25, 1000]) {
+    assert.match(rankBadge(wins, true), /Alapító/)
+    assert.doesNotMatch(rankBadge(wins, true), /Bronz|Gyémánt/)
+  }
+  assert.match(rankBadge(25, false), /Bronz/)
+})

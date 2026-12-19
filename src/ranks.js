@@ -11,7 +11,8 @@ export const ranks = [
   [800, 'Ametiszt', '#ce9aff'],
   [1000, 'Gyémánt', '#97f5ff'],
 ]
-export function rankBadge(wins) {
+export function rankBadge(wins, founder = false) {
+  if (founder === true) return '<sup class="arenaRank founderRank">◆ Alapító</sup>'
   const rank = ranks.findLast(([goal]) => wins >= goal)
   return rank
     ? `<sup class="arenaRank" style="color:${rank[2]}" title="${rank[0]} győzelemtől">◆ ${rank[1]}</sup>`

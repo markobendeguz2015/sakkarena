@@ -84,7 +84,7 @@ export function communityView({ send, icon, timeSelection, challenge, allowed })
             ? 'Foglalt'
             : 'Online'
       const row = entry(f.name, status)
-      row.querySelector('strong').insertAdjacentHTML('beforeend', rankBadge(f.wins))
+      row.querySelector('strong').insertAdjacentHTML('beforeend', rankBadge(f.wins, f.founder))
       if (friend && f.online) row.classList.add('present')
       const act = (action) => send({ type: 'friend', action, ref: f.ref })
       if (incoming) row.append(button('Elfogadás', () => act('accept')))

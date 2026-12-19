@@ -86,7 +86,7 @@ export function setupLobby({
     el.innerHTML = '<span class="portrait"></span><div><strong></strong><small></small></div>'
     portrait(el.firstElementChild, p.avatar)
     el.querySelector('strong').textContent = p.name
-    el.querySelector('strong').insertAdjacentHTML('beforeend', rankBadge(p.wins))
+    el.querySelector('strong').insertAdjacentHTML('beforeend', rankBadge(p.wins, p.founder))
     el.querySelector('small').textContent = p.rating + ' Élő-pont'
     return el
   }
@@ -379,6 +379,7 @@ export function setupLobby({
           peer: msg.peer,
           name: msg.name,
           opponent: msg.opponent,
+          opponentFounder: msg.opponentFounder,
         }
         disconnect()
         start(seat, msg.minutes)
