@@ -41,7 +41,7 @@ import { generateCode, parseCode, displayCode } from './room.js'
 
 const $ = (id) => document.getElementById(id)
 const icon = (name) =>
-  '<svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=2#' + name + '"></use></svg>'
+  '<svg class="icon" aria-hidden="true"><use href="./assets/icons.svg?v=3#' + name + '"></use></svg>'
 for (const el of document.querySelectorAll('[data-icon]')) {
   el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon))
   if (el.ariaLabel) el.title = el.ariaLabel

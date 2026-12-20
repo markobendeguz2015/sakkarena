@@ -66,11 +66,13 @@ export function navigation({ icon, player, club, store, statistics, monthly }) {
     if (button.disabled) lobby.dataset.requested = section
     else button.click()
   }
+  const symbols = { arenaMenu: 'trophy', rewardMenu: 'book', shopMenu: 'shopping-bag', adminMenu: 'crown' }
+  const menuLabel = (id, title) => '<span class="menuLabel">' + icon(symbols[id]) + title + '</span>'
   function direct(id, title, action) {
     const button = document.createElement('button')
     button.id = id
     button.className = 'trigger direct'
-    button.textContent = title
+    button.innerHTML = menuLabel(id, title)
     button.setAttribute('aria-haspopup', 'dialog')
     button.onclick = () => {
       close()
@@ -88,7 +90,7 @@ export function navigation({ icon, player, club, store, statistics, monthly }) {
     trigger.setAttribute('aria-expanded', 'false')
     trigger.innerHTML = profileGroup
       ? '<span class="portrait"></span><b hidden class="unread"></b>'
-      : title + icon('chevron-down')
+      : menuLabel(id, title) + icon('chevron-down')
     trigger.onclick = () => toggle(trigger)
     const panel = document.createElement('div')
     panel.className = 'menuPane'

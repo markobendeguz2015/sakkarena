@@ -3957,3 +3957,8 @@ dialog:has(#management) {
 @media(max-width:1000px){
   #categories .trigger.direct { width:100%; justify-content:flex-start; min-height:44px; font-size:16px; padding:0 14px; }
 }
+#categories .menuLabel { display:inline-flex; align-items:center; gap:8px; white-space:nowrap; }
+#categories .menuLabel .icon { width:18px; height:18px; color:var(--gold); }
+@media (min-width:1001px) and (max-width:1120px) {
+  #topbar #categories .trigger { padding-inline:6px; }
+}
