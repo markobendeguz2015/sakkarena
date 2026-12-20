@@ -2201,7 +2201,6 @@ dialog:has(.study) {
 }
 
 /* Live opponents and private rooms */
-#onlineCount,
 #onlineTotal {
   display: inline-grid;
   place-items: center;
@@ -3907,7 +3906,6 @@ dialog:has(#management) {
 #profileMenuList{left:auto;right:-8px}
 #topbar .linkItem{display:flex;width:100%;padding:10px 12px;gap:13px;min-height:43px;justify-content:flex-start;text-align:left;border-radius:10px;font-weight:550}
 #topbar .linkItem .icon{width:18px;height:18px;color:var(--gold);flex:none}
-#topbar #onlineCount{margin-left:auto}
 #topbar #burger{display:none}
 .profileRank{color:var(--gold);font-size:13px;text-align:center}
 .profileRank sup{font-size:14px}

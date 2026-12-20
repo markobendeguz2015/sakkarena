@@ -156,7 +156,6 @@ export function setupLobby({
   }
 
   function renderList() {
-    $('onlineCount').textContent = me ? users.length : '–'
     if (!panel() || offer || watching) return
     social.refresh()
     renderGames()

@@ -10,7 +10,7 @@ function reveal(node) {
     if (node.isConnected) (details || node).scrollIntoView({ block: 'start' })
   })
 }
-export function navigation({ icon, player, play, club, store, statistics, monthly }) {
+export function navigation({ icon, player, club, store, statistics, monthly }) {
   const account = currentAccount()
   const bar = $('topbar'),
     groups = $('categories'),
@@ -101,7 +101,6 @@ export function navigation({ icon, player, play, club, store, statistics, monthl
       button.className = 'linkItem'
       button.innerHTML = icon(symbol) + '<span>' + name + '</span>'
       if (name === 'Üzenetek') button.insertAdjacentHTML('beforeend', '<b hidden class="unread"></b>')
-      if (name === 'Online játékosok') button.append($('onlineCount'))
       button.onclick = () => {
         close()
         trigger.focus({ preventScroll: true })
@@ -112,13 +111,6 @@ export function navigation({ icon, player, play, club, store, statistics, monthl
     wrap.append(trigger, panel)
     ;(profileGroup ? bar : groups).append(wrap)
   }
-  group('gameMenu', 'Játék', [
-    ['Gép elleni játék', 'bot', () => play('computer')],
-    ['Két játékos', 'chess-pawn', () => play('local')],
-    ['Gyors játék', 'shuffle', online('quick')],
-    ['Online játékosok', 'users-round', click('playersOnline')],
-    ['Online privát játék', 'lock', click('online')],
-  ])
   group('arenaMenu', 'Aréna', [
     ['Versenyek', 'trophy', online('cup')],
     ['Tanulás és fejlődés', 'book', click('learn')],

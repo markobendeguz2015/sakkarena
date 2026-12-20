@@ -1641,13 +1641,6 @@ navigation({
     modal('2026/27-es havi kihívások', '<section id="monthTasks"></section>')
     seasonPanel($('monthTasks'), true)
   },
-  play(mode) {
-    if (online) return showRoom()
-    newGame()
-    const select = $('setup').elements.mode
-    select.value = mode
-    select.onchange()
-  },
   club: (tab, section) => hub(modal, players.player, () => $('modal').close(), tab, section),
   async store(selector) {
     const opening = openStore()
