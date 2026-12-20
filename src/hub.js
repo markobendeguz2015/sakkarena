@@ -7,16 +7,19 @@ function escape(value) {
   el.textContent = value || 'Játékos'
   return el.innerHTML
 }
-export function hub(modal, player, back, initialTab = 0, section) {
+export function hub(modal, player, back, tab = 0, section) {
   modal(
-    ['Arénaklub', 'Üzenetek', 'Ajándékozás', 'Klánok'][initialTab],
+    section === 'weekly'
+      ? 'Heti kihívások'
+      : section === 'rankLevels'
+        ? 'Rangtáblázat'
+        : ['Fejlődés', 'Üzenetek', 'Ajándékozás', 'Klánok'][tab],
     '<section id="socialHub"></section>',
   )
   const root = document.getElementById('socialHub')
   const account = currentAccount()
   let state,
-    busy = false,
-    tab = initialTab
+    busy = false
   const button = (action, label) => `<button class="secondary" data-action="${action}">${label}</button>`
   function render() {
     const d = state?.rewards || {}
@@ -25,24 +28,28 @@ export function hub(modal, player, back, initialTab = 0, section) {
     const next = ranks.find(([goal]) => goal > wins)
     const task = (label, n, goal) =>
       `<div class="taskLine">${label} <b>${n >= goal ? '✓' : (n || 0) + ' / ' + goal}</b></div><progress value="${n || 0}" max="${goal}"></progress>`
-    const titles = ['Fejlődés', 'Üzenetek' + (d.unread ? ' · ' + d.unread : ''), 'Ajándékozás', 'Klánok']
     let html = ''
-    if (tab === 0) {
+    if (section === 'rankLevels') {
+      root.innerHTML = `<table class="rankTable"><thead><tr><th>Rang</th><th>Győzelem</th></tr></thead><tbody>${ranks.map(([n]) => '<tr><td>' + rankBadge(n) + '</td><td>' + n + '</td></tr>').join('')}</tbody></table>${button('back', 'Vissza')}`
+      return
+    }
+    if (tab === 0 && !section) {
       html = `<article><strong>${escape(player.name)} ${rankBadge(wins, account?.player.arena, d.rank)}</strong>
  ${account?.player.arena ? '<small>' + wins + ' győzelem</small>' : next ? task('Következő rang · ' + next[1], wins, next[0]) : '<p>Elérted a legmagasabb rangot!</p>'}
  <details id="rankLevels"><summary>Mind a 11 rang</summary>${ranks.map(([n]) => '<div class="taskLine">' + rankBadge(n) + n + ' győzelem</div>').join('')}</details></article>`
       if (account && state)
         html += `<article id="runs"><h3>🔥 ${d.run || 0} győzelem zsinórban</h3>
  <small>Rekordod ${d.best || 0} · 3, 5 és 10 egymást követő győzelemért rendre 1, 2 és 3 láda jár. A döntetlen és a vereség megszakítja a sorozatot.</small>
- <h3 id="weekly">Heti kihívások</h3>${task('Lejátszott partik', w.games, 5)}${task('Győzelmek', w.wins, 3)}
- <small>Célonként egy láda jár. Hétfőn budapesti idő szerint éjfélkor újraindul. A sorozatba és a kihívásokba két bejelentkezett játékos gyors- és versenypartijai számítanak, ha mindketten léptek.</small></article>
- <article id="chests"><h3>🎁 Kincsesládák · ${d.chests || 0}</h3><small>25% eséllyel új bolti tárgy, egyébként 20–60 érme. Ha már mindened megvan, érmét kapsz.</small>${d.chests ? button('open', 'Láda kinyitása') : ''}</article>`
+ </article><article id="chests"><h3>🎁 Kincsesládák · ${d.chests || 0}</h3><small>25% eséllyel új bolti tárgy, egyébként 20–60 érme. Ha már mindened megvan, érmét kapsz.</small>${d.chests ? button('open', 'Láda kinyitása') : ''}</article>`
     }
+    if (tab === 0 && account && state)
+      html += `<article id="weekly"><h3>Heti kihívások</h3>${task('Lejátszott partik', w.games, 5)}${task('Győzelmek', w.wins, 3)}
+ <small>Célonként egy láda jár. Hétfőn budapesti idő szerint éjfélkor újraindul. A sorozatba és a kihívásokba két bejelentkezett játékos gyors- és versenypartijai számítanak, ha mindketten léptek.</small></article>`
     if (tab === 0 && d.weekly) {
       const q = d.weekly
       html += `<article><h3>${escape(q.name)}</h3>${task(q.metric === 'games' ? 'Heti partik' : 'Heti győzelmek', w[q.metric], q.goal)}<small>${w.claimed ? 'Átvéve' : 'Jutalom'} · ${q.count} láda · hetente egyszer</small></article>`
     }
-    if (tab === 0 && d.limited) {
+    if (tab === 0 && !section && d.limited) {
       const e = d.limited
       html =
         `<article><h3>${escape(e.name)}</h3>${escape(e.prize.label)}<strong id="remaining"></strong>${d.claimedEvent === e.id ? 'Átvéve' : d[e.prize.key]?.includes(e.prize.item) ? 'Már megvan' : button('claim', 'Ajándék átvétele')}</article>` +
@@ -84,15 +91,7 @@ export function hub(modal, player, back, initialTab = 0, section) {
         )
         .join('')
     }
-    root.innerHTML = `${tab === 1 ? '' : `<nav>${titles.map((t, i) => (i === 1 ? '' : `<button class="secondary" data-tab="${i}" aria-pressed="${tab === i}">${t}</button>`)).join('')}</nav>`}<output role="status"></output>${html}${button('back', 'Vissza')}`
-    if (section && (!account || state)) {
-      const node = root.querySelector('#' + section)
-      if (node?.matches('details')) node.open = true
-      node?.scrollIntoView({ block: 'start' })
-      section = null
-    }
-    if (tab !== 1)
-      document.getElementById('modalHeading').textContent = tab === 0 ? 'Arénaklub' : titles[tab]
+    root.innerHTML = `<output role="status"></output>${html}${button('back', 'Vissza')}`
   }
   function tick() {
     if (!root.isConnected || !document.getElementById('modal').open) return clearInterval(timer)
@@ -140,11 +139,6 @@ export function hub(modal, player, back, initialTab = 0, section) {
   root.onclick = (e) => {
     const b = e.target.closest('button')
     if (!b || busy) return
-    if (b.dataset.tab !== undefined) {
-      tab = Number(b.dataset.tab)
-      render()
-      return
-    }
     const { action } = b.dataset
     if (action === 'back') return back()
     if (action === 'login') return document.getElementById('account').click()
@@ -166,5 +160,5 @@ export function hub(modal, player, back, initialTab = 0, section) {
     load(body)
   }
   render()
-  if (account) load()
+  if (account && section !== 'rankLevels') load()
 }

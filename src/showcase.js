@@ -79,10 +79,13 @@ export function showcase(player, icon, second) {
     if (form.isConnected) save(e)
   }
 }
-export function seasonPanel(bar) {
+export function seasonPanel(bar, monthlyOnly = false) {
   const panel = document.createElement('details')
   panel.className = 'displayCase season'
-  bar.after(panel)
+  if (monthlyOnly) {
+    bar.append(panel)
+    panel.open = true
+  } else bar.after(panel)
   const account = currentAccount()
   if (!account) {
     panel.innerHTML = `<summary>${seasonLabel}</summary>Jelentkezz be a szezonjutalmakért.`
@@ -100,8 +103,12 @@ export function seasonPanel(bar) {
     panel.innerHTML = `<summary>${seasonLabel} · ${data.monthly} havi győzelem</summary>
  <p>Két bejelentkezett játékos gyorspartija és versenypartija számít. A hónap budapesti idő szerint vált. A jutalmaid megmaradnak.</p>
  ${rows(seasonItems(data.month))}
- <h3>Összesített kihívások</h3>${rows([...titles, ...auras, ...secrets])}
+ ${
+   monthlyOnly
+     ? ''
+     : `<h3>Összesített kihívások</h3>${rows([...titles, ...auras, ...secrets])}
  <small>A címeket és kereteket a profilodon választhatod ki. A titkos bábuk a készleteid közé kerülnek.</small>`
+ }`
   }
   if (account.rewards) render(account.rewards)
   refreshRewards()

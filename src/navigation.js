@@ -10,7 +10,7 @@ function reveal(node) {
     if (node.isConnected) (details || node).scrollIntoView({ block: 'start' })
   })
 }
-export function navigation({ icon, player, play, club, store, profile }) {
+export function navigation({ icon, player, play, club, store, statistics, monthly }) {
   const account = currentAccount()
   const bar = $('topbar'),
     groups = $('categories'),
@@ -66,20 +66,17 @@ export function navigation({ icon, player, play, club, store, profile }) {
     if (button.disabled) lobby.dataset.requested = section
     else button.click()
   }
-  const rewards = (selector) => () => {
-    $('rewards').click()
-    const node = document.querySelector(selector)
-    if (node?.matches('button')) node.click()
-    else reveal(node)
-  }
-  const edit = (selector) => () => {
-    profile()
-    if (selector === '#openSets') $('openSets').click()
-    else if (selector) reveal(document.querySelector(selector))
-  }
-  const admin = (selector) => () => {
-    $('admin').click()
-    if (selector) reveal(document.querySelector(selector))
+  function direct(id, title, action) {
+    const button = document.createElement('button')
+    button.id = id
+    button.className = 'trigger direct'
+    button.textContent = title
+    button.setAttribute('aria-haspopup', 'dialog')
+    button.onclick = () => {
+      close()
+      action()
+    }
+    groups.append(button)
   }
   function group(id, title, items, profileGroup = false) {
     const wrap = document.createElement('div')
@@ -121,63 +118,30 @@ export function navigation({ icon, player, play, club, store, profile }) {
     ['Gyors játék', 'shuffle', online('quick')],
     ['Online játékosok', 'users-round', click('playersOnline')],
     ['Online privát játék', 'lock', click('online')],
-    ['Versenyek', 'trophy', online('cup')],
-    ['Tanulás és fejlődés', 'book', click('learn')],
   ])
   group('arenaMenu', 'Aréna', [
-    ['ArénaLista', 'list-ordered', online('leaders')],
+    ['Versenyek', 'trophy', online('cup')],
+    ['Tanulás és fejlődés', 'book', click('learn')],
+    ['Arénalista', 'list-ordered', online('leaders')],
     ['Barátlista', 'users-round', online('friends')],
     ['Klánok', 'flag', () => club(3)],
     ['Élő partik', 'eye', online('live')],
   ])
   group('rewardMenu', 'Jutalmak', [
-    ['Jutalmak és fejlődés', 'star', click('rewards')],
-    ['Napi szerencsekerék', 'rotate-ccw', rewards('.clubBar .primary')],
-    ['Napi jutalom', 'star', () => store('.wallet')],
+    ['Jutalmak', 'trophy', click('rewards')],
+    ['Fejlődés', 'star', () => club(0)],
     ['Heti kihívások', 'flag', () => club(0, 'weekly')],
-    ['Kincsesládák', 'box', () => club(0, 'chests')],
-    ['Győzelmi sorozatok', 'history', () => club(0, 'runs')],
-    ['Rangok', 'crown', () => club(0, 'rankLevels')],
-    ['Trófeavitrin', 'trophy', edit('.displayCase:has(.prizes)')],
-    ['Szezonok', 'clock-3', rewards('.season')],
+    ['Rangtáblázat', 'crown', () => club(0, 'rankLevels')],
+    ['2026/27-es havi kihívások', 'clock-3', monthly],
   ])
-  group('shopMenu', 'Bolt', [
-    ['Arénabolt', 'star', click('arenaShop')],
-    ['Bábukészletek', 'chess-knight', edit('#openSets')],
-    ['Sakktáblák', 'box', () => store('#shopBoards')],
-    ['Hátterek', 'eye', () => store('#shopScenes')],
-    ['Animációk', 'play', () => store('#shopEffects')],
-    ['Ajándékozás', 'users-round', () => club(2)],
-    ['Ajándékkód beváltása', 'scroll-text', account ? () => store('.redeem') : click('account')],
-  ])
-  if (account?.player.arena)
-    group('adminMenu', 'Admin', [
-      ['Vezérlőpult', 'crown', admin('#metrics')],
-      ['Játékoskezelés', 'users-round', admin('#record')],
-      ['Ajándékozás', 'box', admin('#bulk')],
-      ['Moderáció', 'flag', admin('#inspect')],
-      ['Klánkezelés', 'users-round', admin('#teams')],
-      ['Események', 'clock-3', admin('#limited')],
-      ['Közlemények', 'scroll-text', admin('#publish')],
-      ['Műveleti napló', 'history', admin('#audit')],
-      ['Alapítói eszközök', 'star', admin('#sandbox')],
-    ])
+  direct('shopMenu', 'ArénaBolt', click('arenaShop'))
+  if (account?.player.arena) direct('adminMenu', 'Admin', click('admin'))
   group(
     'profileMenu',
     'Profil',
     [
-      ['Profil szerkesztése', 'pencil', edit()],
+      ['Statisztikák', 'history', statistics],
       ['Üzenetek', 'scroll-text', () => club(1)],
-      ['Statisztikák', 'history', rewards('[data-panel=rating]')],
-      ['Saját gyűjtemény', 'box', edit('#openSets')],
-      [
-        'Saját rang és cím',
-        'crown',
-        () => {
-          profile()
-          reveal(document.querySelector('.displayCase:has(select)'))
-        },
-      ],
       [account ? 'Fiókom' : 'Bejelentkezés', 'user-round', click('account')],
       ['Súgó', 'circle-question-mark', click('help')],
       ...(account
@@ -236,7 +200,7 @@ export function navigation({ icon, player, play, club, store, profile }) {
       close()
       target.focus()
     }
-    if (e.key === 'ArrowDown' && e.target.matches('.trigger')) {
+    if (e.key === 'ArrowDown' && e.target.matches('.trigger[aria-controls]')) {
       e.preventDefault()
       if (active !== e.target) toggle(e.target)
       $(e.target.getAttribute('aria-controls')).firstChild.focus()

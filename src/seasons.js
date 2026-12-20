@@ -1,5 +1,5 @@
 import { trophies } from './progress.js'
-export const seasonLabel = 'Szezon · 2026 27'
+export const seasonLabel = 'Szezon · 2026/27'
 export const titles = [
   { id: 'bolt', name: 'Villámkirály', goal: 3, key: 'fast', hint: 'Győzelem 1 vagy 3 perces partiban' },
   { id: 'mate', name: 'Mattmester', goal: 5, key: 'mates', hint: 'Győzelem mattal' },

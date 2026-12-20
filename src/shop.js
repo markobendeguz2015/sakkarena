@@ -6,7 +6,7 @@ import { refreshRewards } from './showcase.js'
 
 export async function shop(modal, back, player, apply) {
   const account = currentAccount()
-  modal('Arénabolt', '<section id="shop">Egyenleg betöltése…</section>')
+  modal('ArénaBolt', '<section id="shop">Egyenleg betöltése…</section>')
   const root = document.getElementById('shop')
   function render(data) {
     const { coins, chain, bonus, played, victory, effect } = data
@@ -35,7 +35,7 @@ export async function shop(modal, back, player, apply) {
  <div class="taskLine">Nyerj egy partit <b>${victory ? '✓ ' : ''}+15</b></div>
  <small>Minden győzelemért további 10 érme jár. Két bejelentkezett játékos gyors- és versenypartijai számítanak, ha mindketten léptek.</small>`
       : '<div class="wallet">Az érmegyűjtéshez és a vásárláshoz jelentkezz be.<button class="primary" data-login>Bejelentkezés</button></div>'
-    root.innerHTML = `<button class="secondary" data-hub>Arénaklub · Kincsesládák</button>${account ? '<div class="redeem"><input aria-label="Ajándékkód" placeholder="Ajándékkód" maxlength="32"><button class="secondary" data-redeem>Beváltás</button></div><output role="status"></output>' : ''}
+    root.innerHTML = `<button class="secondary" data-hub>Ajándékozás barátnak</button>${account ? '<div class="redeem"><input aria-label="Ajándékkód" placeholder="Ajándékkód" maxlength="32"><button class="secondary" data-redeem>Beváltás</button></div><output role="status"></output>' : ''}
  ${data.double ? '<p>Dupla érme esemény · a feltüntetett alapjutalmak kétszerese jár!</p>' : ''}
  ${data.sale ? '<p>Akció · −' + data.sale.percent + '% · ' + new Date(data.sale.until).toLocaleString('hu-HU') + '-ig</p>' : ''}
  ${wallet}
@@ -48,7 +48,8 @@ export async function shop(modal, back, player, apply) {
   root.onclick = async (e) => {
     const button = e.target.closest('button')
     if (!button || busy) return
-    if (button.hasAttribute('data-hub')) return hub(modal, player, () => shop(modal, back, player, apply))
+    if (button.hasAttribute('data-hub'))
+      return hub(modal, player, () => shop(modal, back, player, apply), 2)
     if (button.hasAttribute('data-back')) return back ? back() : document.getElementById('modal').close()
     if (button.dataset.preview) return celebrateWin(button.dataset.preview)
     const id = button.dataset.item

@@ -55,6 +55,21 @@ function connectChart(player, p) {
   range.oninput()
 }
 
+export function statisticsPanel(player, modal) {
+  const p = progress(player.progress)
+  const rows = [
+    ['Élő-pontszám', player.rating],
+    ['Győzelmek', player.wins],
+    ['Vereségek', player.losses],
+    ['Győzelmi sorozat', p.streak],
+    ['Csillagok', p.stars],
+  ]
+  modal(
+    'Statisztikák',
+    `<table class="rankTable" id="statistics"><tbody>${rows.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${value}</td></tr>`).join('')}</tbody></table>`,
+  )
+}
+
 export function rewardsPanel({ player, icon, modal, theme, apply, puzzle, second }) {
   const p = progress(player.progress)
   const tasks = missions(player)

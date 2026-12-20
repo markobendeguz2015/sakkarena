@@ -3831,7 +3831,6 @@ dialog:has(#management) {
 .identity h2:has(.arenaRank){display:flex;align-items:flex-start}
 .identity h2 .arenaRank{flex:none}
 #socialHub, #socialHub article, #socialHub label {display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}
-#socialHub nav {display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #socialHub .secondary,#shop [data-hub]{margin:0;min-width:0;padding:8px;font-size:14px}
 #socialHub [aria-pressed=true]{color:#241835;background:#ffda90}
 #socialHub article {padding:16px;border:1px solid #ffffff26;border-radius:16px;background:linear-gradient(125deg,#58426a55,#221a3480)}
@@ -3913,8 +3912,6 @@ dialog:has(#management) {
 .profileRank{color:var(--gold);font-size:13px;text-align:center}
 .profileRank sup{font-size:14px}
 .board-view #topbar{display:none}
-#socialHub nav {grid-template-columns:repeat(auto-fit,minmax(94px,1fr))}
-#socialHub nav button{width:auto;height:auto;min-height:40px}
 @media(prefers-reduced-motion:no-preference){
  .menuPane,#topbar.expanded #categories{animation:unfold .16s ease-out}
  @keyframes unfold{from{opacity:0;transform:translateY(-5px)}}
@@ -3951,4 +3948,14 @@ dialog:has(#management) {
  :root:has(#topbar){--head:50px}
  #topbar::before{inset:2px 0}
  #topbar h1{font-size:21px}
+}
+
+#topbar #settings .icon { color: white; width: 24px; height: 24px; }
+#topbar #shopMenu { background: #ffda9214; color: var(--gold); }
+.rankTable { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+.rankTable th, .rankTable td { text-align:left; padding:11px 6px; border-bottom:1px solid var(--line); }
+.rankTable tr > :last-child { text-align:right; color:var(--gold); font-weight:700; }
+.rankTable .arenaRank { font-size:14px; vertical-align:baseline; }
+@media(max-width:1000px){
+  #categories .trigger.direct { width:100%; justify-content:flex-start; min-height:44px; font-size:16px; padding:0 14px; }
 }

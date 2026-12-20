@@ -4,7 +4,7 @@ import { hub } from './hub.js'
 import { startNotices } from './notices.js'
 import { shop } from './shop.js'
 import { rareMove, celebrateWin } from './effects.js'
-import { showcase, titleName, refreshRewards } from './showcase.js'
+import { seasonPanel, showcase, titleName, refreshRewards } from './showcase.js'
 import { decorate, clubPanels } from './club.js'
 import { CompetitionGame, competitionSummary } from './competition.js'
 import { profiles, score, engineRatings } from './profile.js'
@@ -26,7 +26,7 @@ import { Match, defaults, colorName, pieceName, other, timeControls } from './ga
 import { input, flatBoard, sprite } from './controls.js'
 import { unlock, playSound, stopSounds, voices } from './sound.js?v=5'
 import { latestResult } from './progress.js'
-import { rewardsPanel, matchReward, mateCelebration } from './rewards.js'
+import { statisticsPanel, rewardsPanel, matchReward, mateCelebration } from './rewards.js'
 import { themes, unlockedBoard, defaultTheme } from './themes.js'
 import {
   backgroundPicker,
@@ -763,7 +763,7 @@ function showRewards(second = false, back) {
     document.querySelector('.clubBar').append(btn)
     const social = btn.cloneNode(false)
     social.id = 'openHub'
-    social.textContent = 'Arénaklub · Kincsesládák'
+    social.textContent = 'Fejlődés'
     social.onclick = () => hub(modal, players.player, returnToRewards)
     btn.after(social)
   }
@@ -781,7 +781,11 @@ if (signedInPlayer()?.arena) {
   const button = document.createElement('button')
   button.id = 'admin'
   button.textContent = 'Admin'
-  button.onclick = clubPanels(modal, () => showRewards()).admin
+  button.onclick = () => {
+    clubPanels(modal, () => $('modal').close()).admin()
+    $('metrics').closest('details').open = true
+    $('modalHeading').textContent = 'Admin · Vezérlőpult'
+  }
   $('actions').append(button)
 }
 $('learn').onclick = () =>
@@ -1632,7 +1636,11 @@ if (!resumeRoom()) {
 navigation({
   icon,
   player: players.player,
-  profile: showProfile,
+  statistics: () => statisticsPanel(players.player, modal),
+  monthly: () => {
+    modal('2026/27-es havi kihívások', '<section id="monthTasks"></section>')
+    seasonPanel($('monthTasks'), true)
+  },
   play(mode) {
     if (online) return showRoom()
     newGame()
