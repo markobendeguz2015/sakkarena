@@ -6,7 +6,7 @@ import { refreshRewards } from './showcase.js'
 
 export async function shop(modal, back, player, apply) {
   const account = currentAccount()
-  modal('ArénaBolt', '<section id="shop">Egyenleg betöltése…</section>')
+  modal('ChessShop', '<section id="shop">Egyenleg betöltése…</section>')
   const root = document.getElementById('shop')
   function render(data) {
     const { coins, chain, bonus, played, victory, effect } = data

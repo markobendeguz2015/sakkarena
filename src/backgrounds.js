@@ -77,12 +77,12 @@ export function backgroundPicker(fieldset, checkIcon, notify) {
     const label = document.createElement('label')
     const locked = !available(id)
     label.title = locked
-      ? 'Arénabolt · ' + scene.price + ' érme vagy ' + scene.goal + ' győzelem'
+      ? 'ChessShop · ' + scene.price + ' érme vagy ' + scene.goal + ' győzelem'
       : scene.landmark || scene.name
     label.innerHTML = `
       <input ${locked ? 'disabled' : ''} type="radio"  name="background" value="${id}" ${selected === id ? 'checked' : ''}
         style="background-image:url(./assets/backgrounds/${id}-mini.webp);background-position:${scene.focus} center">
-      ${checkIcon}${scene.name}${locked ? '<small>Arénabolt</small>' : ''}`
+      ${checkIcon}${scene.name}${locked ? '<small>ChessShop</small>' : ''}`
     fieldset.append(label)
   }
   fieldset.onchange = (event) => chooseBackground(event.target.value, notify)

@@ -757,8 +757,8 @@ function showRewards(second = false, back) {
     btn.className = 'secondary'
     btn.id = 'openShop'
     btn.textContent = signedInPlayer()
-      ? 'Arénabolt · ' + (currentAccount().rewards?.coins || 0) + ' ◈'
-      : 'Arénabolt'
+      ? 'ChessShop · ' + (currentAccount().rewards?.coins || 0) + ' ◈'
+      : 'ChessShop'
     btn.onclick = () => openStore(returnToRewards)
     document.querySelector('.clubBar').append(btn)
     const social = btn.cloneNode(false)
@@ -1439,7 +1439,7 @@ $('settings').onclick = () => {
     <label>
       <input type="radio" name="theme" value="${id}" ${match.options.theme === id ? 'checked' : ''}
         style="--light:${theme.light}; --dark:${theme.dark}" ${unlockedBoard(id, boardStars(), currentAccount()?.rewards?.items, signedInPlayer()?.arena) ? '' : 'disabled'}>
-      <span>${theme.name}${theme.price ? '<small>Arénabolt</small>' : theme.stars ? '<small>' + theme.stars + ' ★</small>' : ''}</span>${icon('check')}
+      <span>${theme.name}${theme.price ? '<small>ChessShop</small>' : theme.stars ? '<small>' + theme.stars + ' ★</small>' : ''}</span>${icon('check')}
     </label>`,
     )
     .join('')

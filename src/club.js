@@ -153,7 +153,7 @@ export function clubPanels(modal, back) {
     frames.forEach((name, i) => gift.children[1].append(new Option(name + ' · keret', i)))
     const month = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' }).format().slice(0, 7)
     for (const [label, items] of [
-      ['Arénabolt', Object.entries(catalog).map(([id, item]) => ({ id, name: item.name }))],
+      ['ChessShop', Object.entries(catalog).map(([id, item]) => ({ id, name: item.name }))],
       ['Címek', titles],
       ['Animált keretek', auras],
       [seasonLabel, seasonItems(month)],

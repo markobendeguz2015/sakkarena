@@ -126,7 +126,7 @@ export function navigation({ icon, player, club, store, statistics, monthly }) {
     ['Rangtáblázat', 'crown', () => club(0, 'rankLevels')],
     ['2026/27-es havi kihívások', 'clock-3', monthly],
   ])
-  direct('shopMenu', 'ArénaBolt', click('arenaShop'))
+  direct('shopMenu', 'ChessShop', click('arenaShop'))
   if (account?.player.arena) direct('adminMenu', 'Admin', click('admin'))
   group(
     'profileMenu',
