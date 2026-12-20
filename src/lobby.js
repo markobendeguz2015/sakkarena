@@ -152,6 +152,7 @@ export function setupLobby({
       list.append(row)
     }
     $('liveSection').hidden = games.length === 0
+    if (games.length) $('noLive')?.remove()
   }
 
   function renderList() {

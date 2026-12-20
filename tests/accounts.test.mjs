@@ -967,3 +967,20 @@ test('studio access, gifts, ranks, timed claims, clan moderation and audit', asy
   assert.equal((await run('teams')).teams.length, 0)
   assert.ok((await run('audit')).rows.some((x) => x.kind === 'kick'))
 })
+
+test('header balance and mailbox counts are private and follow gifts and read status', async (t) => {
+  const { login, post } = await setup(t, { arenaEmail: address })
+  const owner = await login(address),
+    token = await login('reader@example.org')
+  const { id } = await post('me', {}, token)
+  const initial = await post('pulse', {}, token)
+  assert.equal(initial.unread, 0)
+  await post('gift', { id, item: 'coins', amount: 17 }, owner)
+  const fresh = await post('pulse', {}, token)
+  assert.equal(fresh.coins, initial.coins + 17)
+  assert.equal(fresh.unread, 1)
+  assert.equal((await post('pulse', {}, owner)).unread, 0)
+  assert.equal((await post('pulse')).coins, undefined)
+  await post('hub', { action: 'read' }, token)
+  assert.equal((await post('pulse', {}, token)).unread, 0)
+})

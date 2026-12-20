@@ -35,13 +35,13 @@ export async function shop(modal, back, player, apply) {
  <div class="taskLine">Nyerj egy partit <b>${victory ? '✓ ' : ''}+15</b></div>
  <small>Minden győzelemért további 10 érme jár. Két bejelentkezett játékos gyors- és versenypartijai számítanak, ha mindketten léptek.</small>`
       : '<div class="wallet">Az érmegyűjtéshez és a vásárláshoz jelentkezz be.<button class="primary" data-login>Bejelentkezés</button></div>'
-    root.innerHTML = `<button class="secondary" data-hub>Arénaklub · Ládák és postaláda ${data.unread || ''}</button>${account ? '<div class="redeem"><input aria-label="Ajándékkód" placeholder="Ajándékkód" maxlength="32"><button class="secondary" data-redeem>Beváltás</button></div><output role="status"></output>' : ''}
+    root.innerHTML = `<button class="secondary" data-hub>Arénaklub · Kincsesládák</button>${account ? '<div class="redeem"><input aria-label="Ajándékkód" placeholder="Ajándékkód" maxlength="32"><button class="secondary" data-redeem>Beváltás</button></div><output role="status"></output>' : ''}
  ${data.double ? '<p>Dupla érme esemény · a feltüntetett alapjutalmak kétszerese jár!</p>' : ''}
  ${data.sale ? '<p>Akció · −' + data.sale.percent + '% · ' + new Date(data.sale.until).toLocaleString('hu-HU') + '-ig</p>' : ''}
  ${wallet}
- <h3>Különleges hátterek</h3><small>A profilod minden győzelme számít. A háttereket érmékért is megveheted.</small><div class="goods boards cities">${cards(cities)}</div>
- <h3>Győzelmi animációk</h3><div class="goods">${cards(effects)}</div>
- <h3>Sakktáblák</h3><div class="goods boards">${cards(boards)}</div>
+ <h3 id="shopScenes">Különleges hátterek</h3><small>A profilod minden győzelme számít. A háttereket érmékért is megveheted.</small><div class="goods boards cities">${cards(cities)}</div>
+ <h3 id="shopEffects">Győzelmi animációk</h3><div class="goods">${cards(effects)}</div>
+ <h3 id="shopBoards">Sakktáblák</h3><div class="goods boards">${cards(boards)}</div>
  <button class="secondary" data-back>${back ? 'Vissza a jutalmakhoz' : 'Vissza a játékhoz'}</button>`
   }
   let busy = false

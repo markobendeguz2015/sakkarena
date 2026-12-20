@@ -1,3 +1,4 @@
+import { navigation } from './navigation.js'
 import { rankBadge } from './ranks.js'
 import { hub } from './hub.js'
 import { startNotices } from './notices.js'
@@ -67,6 +68,7 @@ function saveProfiles(sync = true) {
     notify('A profil mentését a böngésző nem engedélyezi.')
   }
   if (sync) syncPlayer(players.player, notify)
+  document.dispatchEvent(new Event('arena:refresh'))
   online?.setProfile(players.player)
 }
 function updateScores() {
@@ -309,6 +311,11 @@ function showProfile(second = false) {
   )
   setupCollection(second)
   showcase(who, icon, second)
+  const badge = rankBadge(who.wins, who.arena, second ? null : currentAccount()?.rewards?.rank)
+  $('preview').parentElement.insertAdjacentHTML(
+    'afterend',
+    '<div class="profileRank">' + (badge || 'Réz rang · még ' + (10 - who.wins) + ' győzelem') + '</div>',
+  )
   $('profileRewards').onclick = () => {
     // Restore the same form so even unsaved names and photos survive a visit.
     const form = $('profileEditor')
@@ -687,6 +694,7 @@ function modal(title, html) {
   closePopups()
   $('modalHeading').textContent = title
   $('modalContent').innerHTML = html
+  $('modal').scrollTop = 0
   $('modal').showModal()
   lobby?.sync()
 }
@@ -755,7 +763,7 @@ function showRewards(second = false, back) {
     document.querySelector('.clubBar').append(btn)
     const social = btn.cloneNode(false)
     social.id = 'openHub'
-    social.textContent = 'Arénaklub · Postaláda'
+    social.textContent = 'Arénaklub · Kincsesládák'
     social.onclick = () => hub(modal, players.player, returnToRewards)
     btn.after(social)
   }
@@ -774,7 +782,7 @@ if (signedInPlayer()?.arena) {
   button.id = 'admin'
   button.textContent = 'Admin'
   button.onclick = clubPanels(modal, () => showRewards()).admin
-  document.querySelector('.playNav').append(button)
+  $('actions').append(button)
 }
 $('learn').onclick = () =>
   learningMenu(
@@ -1621,4 +1629,25 @@ if (!resumeRoom()) {
   computerMove()
 }
 
+navigation({
+  icon,
+  player: players.player,
+  profile: showProfile,
+  play(mode) {
+    if (online) return showRoom()
+    newGame()
+    const select = $('setup').elements.mode
+    select.value = mode
+    select.onchange()
+  },
+  club: (tab, section) => hub(modal, players.player, () => $('modal').close(), tab, section),
+  async store(selector) {
+    const opening = openStore()
+    const root = $('shop')
+    await opening
+    if (!root?.isConnected) return
+    root.querySelector(selector)?.scrollIntoView({ block: 'start' })
+    if (selector === '.redeem') root.querySelector('.redeem input')?.focus()
+  },
+})
 startNotices(() => match.options.sound)

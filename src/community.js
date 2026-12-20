@@ -205,6 +205,12 @@ export function communityView({ send, icon, timeSelection, challenge, allowed })
       button.disabled = !details
       button.onclick = () => open(button.dataset.section)
     }
+    const lobby = $('onlineLobby')
+    if (details && lobby?.dataset.requested) {
+      const id = lobby.dataset.requested
+      delete lobby.dataset.requested
+      open(id)
+    }
     const pending = contacts().filter((f) => f.state === 'incoming').length
     $('pending').hidden = !pending
     $('pending').textContent = pending

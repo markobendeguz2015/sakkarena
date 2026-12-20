@@ -6,30 +6,25 @@
     <meta name="theme-color" content="#201a39" />
     <title>SakkArena</title>
     <link rel="icon" type="image/svg+xml" href="./assets/knight.svg" />
-    <link rel="stylesheet" href="./style.css?v=3" />
+    <link rel="stylesheet" href="./style.css?v=4" />
     <script type="module" src="./src/backgrounds.js"></script>
   </head>
   <body>
-    <header>
+    <header id="topbar">
+      <button id="burger" aria-controls="categories" aria-label="Menü" aria-expanded="false"><i></i></button>
       <h1><img src="./assets/knight.svg" alt="" />Sakk<span>Arena</span></h1>
-      <nav class="playNav" aria-label="Játék és bolt">
-        <button id="playersOnline" aria-label="Online játékosok" data-icon="users-round">
-          <span>Online játékosok</span><b id="onlineCount">–</b>
-        </button>
-        <button id="online" data-icon="lock" aria-label="Online privát játék">
-          <span>Online privát játék</span>
-        </button>
-        <button id="arenaShop" aria-haspopup="dialog">Arénabolt</button>
-      </nav>
-      <nav aria-label="Eszközök">
-        <button id="rewards" data-icon="trophy" aria-label="Jutalmak és fejlődés"></button>
-        <button id="learn" data-icon="book" aria-label="Tanulás és fejlődés"><span>Tanulás</span></button>
-        <button id="sound" data-icon="volume-2" aria-label="Hang kikapcsolása"></button>
-        <button id="settings" data-icon="settings" aria-label="Beállítások"></button>
-        <button id="help" data-icon="circle-question-mark" aria-label="Súgó"></button>
-        <button id="account" data-icon="user-round" aria-label="Bejelentkezés"><span>Bejelentkezés</span></button>
-      </nav>
+      <nav id="categories" aria-label="Főmenü"></nav>
+      <button id="balanceButton" title="Arénaérmék" aria-label="Arénaérmék és napi jutalom"><span aria-hidden="true">◈</span><b id="balance">0</b></button>
+      <button id="sound" data-icon="volume-2" aria-label="Hang kikapcsolása"></button>
+      <button id="settings" data-icon="settings" aria-label="Beállítások"></button>
     </header>
+    <div id="actions" hidden>
+      <button id="playersOnline">Online játékosok</button><b id="onlineCount">–</b>
+      <button id="online">Online privát játék</button>
+      <button id="arenaShop">Arénabolt</button><button id="rewards">Jutalmak</button>
+      <button id="learn">Tanulás</button><button id="help">Súgó</button>
+      <button id="account"><span>Bejelentkezés</span></button>
+    </div>
     <main>
       <section class="stage" aria-label="Játéktér">
         <div class="clocks glass" role="group" aria-label="Sakkóra">
@@ -153,6 +148,6 @@
       <div id="modalContent"></div>
     </dialog>
     <div id="toast" role="status" hidden></div>
-    <script type="module" src="./src/main.js?v=5"></script>
+    <script type="module" src="./src/main.js?v=6"></script>
   </body>
 </html>

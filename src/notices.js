@@ -32,7 +32,12 @@ export function startNotices(sound) {
     if (active || document.hidden) return
     active = true
     try {
+      const account = currentAccount()
+      const before = account?.rewards
       const data = await pulse()
+      if (account && account.rewards === before && Number.isSafeInteger(data.coins)) {
+        account.rewards = { ...before, coins: data.coins, unread: data.unread }
+      }
       if (data.maintenance && !owner) {
         document.documentElement.classList.add('servicePause')
         if (!document.getElementById('pauseGate')) {

@@ -49,7 +49,13 @@ export async function restoreAccount() {
     const saved = await call('me', {}, true)
     account = {
       frame: saved.frame,
-      rewards: saved.rewards,
+      get rewards() {
+        return saved.rewards
+      },
+      set rewards(value) {
+        saved.rewards = value
+        document.dispatchEvent(new Event('arena:refresh'))
+      },
       id: saved.id,
       version: saved.version,
       player: profile(saved.profile, 'n', saved.profile.arena === true, saved.profile.owned),

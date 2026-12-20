@@ -77,7 +77,13 @@ export function operations(db, now, ErrorType, owner, read, write) {
           )
           .get(id)
       : null
-    return { notice: get('notice'), maintenance: !!get('maintenance'), warning }
+    const wallet = id ? read(id) : null
+    return {
+      notice: get('notice'),
+      maintenance: !!get('maintenance'),
+      warning,
+      ...(wallet && { coins: wallet.coins, unread: wallet.unread || 0 }),
+    }
   }
   function reward(body) {
     const item = body.item

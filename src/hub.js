@@ -7,13 +7,16 @@ function escape(value) {
   el.textContent = value || 'Játékos'
   return el.innerHTML
 }
-export function hub(modal, player, back) {
-  modal('Arénaklub', '<section id="socialHub"></section>')
+export function hub(modal, player, back, initialTab = 0, section) {
+  modal(
+    ['Arénaklub', 'Üzenetek', 'Ajándékozás', 'Klánok'][initialTab],
+    '<section id="socialHub"></section>',
+  )
   const root = document.getElementById('socialHub')
   const account = currentAccount()
   let state,
     busy = false,
-    tab = 0
+    tab = initialTab
   const button = (action, label) => `<button class="secondary" data-action="${action}">${label}</button>`
   function render() {
     const d = state?.rewards || {}
@@ -22,18 +25,18 @@ export function hub(modal, player, back) {
     const next = ranks.find(([goal]) => goal > wins)
     const task = (label, n, goal) =>
       `<div class="taskLine">${label} <b>${n >= goal ? '✓' : (n || 0) + ' / ' + goal}</b></div><progress value="${n || 0}" max="${goal}"></progress>`
-    const titles = ['Fejlődés', 'Postaláda' + (d.unread ? ' · ' + d.unread : ''), 'Ajándékozás', 'Klánok']
+    const titles = ['Fejlődés', 'Üzenetek' + (d.unread ? ' · ' + d.unread : ''), 'Ajándékozás', 'Klánok']
     let html = ''
     if (tab === 0) {
       html = `<article><strong>${escape(player.name)} ${rankBadge(wins, account?.player.arena, d.rank)}</strong>
  ${account?.player.arena ? '<small>' + wins + ' győzelem</small>' : next ? task('Következő rang · ' + next[1], wins, next[0]) : '<p>Elérted a legmagasabb rangot!</p>'}
- <details><summary>Mind a 11 rang</summary>${ranks.map(([n]) => '<div class="taskLine">' + rankBadge(n) + n + ' győzelem</div>').join('')}</details></article>`
+ <details id="rankLevels"><summary>Mind a 11 rang</summary>${ranks.map(([n]) => '<div class="taskLine">' + rankBadge(n) + n + ' győzelem</div>').join('')}</details></article>`
       if (account && state)
-        html += `<article><h3>🔥 ${d.run || 0} győzelem zsinórban</h3>
+        html += `<article id="runs"><h3>🔥 ${d.run || 0} győzelem zsinórban</h3>
  <small>Rekordod ${d.best || 0} · 3, 5 és 10 egymást követő győzelemért rendre 1, 2 és 3 láda jár. A döntetlen és a vereség megszakítja a sorozatot.</small>
- <h3>Heti kihívások</h3>${task('Lejátszott partik', w.games, 5)}${task('Győzelmek', w.wins, 3)}
+ <h3 id="weekly">Heti kihívások</h3>${task('Lejátszott partik', w.games, 5)}${task('Győzelmek', w.wins, 3)}
  <small>Célonként egy láda jár. Hétfőn budapesti idő szerint éjfélkor újraindul. A sorozatba és a kihívásokba két bejelentkezett játékos gyors- és versenypartijai számítanak, ha mindketten léptek.</small></article>
- <article><h3>🎁 Kincsesládák · ${d.chests || 0}</h3><small>25% eséllyel új bolti tárgy, egyébként 20–60 érme. Ha már mindened megvan, érmét kapsz.</small>${d.chests ? button('open', 'Láda kinyitása') : ''}</article>`
+ <article id="chests"><h3>🎁 Kincsesládák · ${d.chests || 0}</h3><small>25% eséllyel új bolti tárgy, egyébként 20–60 érme. Ha már mindened megvan, érmét kapsz.</small>${d.chests ? button('open', 'Láda kinyitása') : ''}</article>`
     }
     if (tab === 0 && d.weekly) {
       const q = d.weekly
@@ -81,7 +84,15 @@ export function hub(modal, player, back) {
         )
         .join('')
     }
-    root.innerHTML = `<nav>${titles.map((t, i) => `<button class="secondary" data-tab="${i}" aria-pressed="${tab === i}">${t}</button>`).join('')}</nav><output role="status"></output>${html}${button('back', 'Vissza')}`
+    root.innerHTML = `${tab === 1 ? '' : `<nav>${titles.map((t, i) => (i === 1 ? '' : `<button class="secondary" data-tab="${i}" aria-pressed="${tab === i}">${t}</button>`)).join('')}</nav>`}<output role="status"></output>${html}${button('back', 'Vissza')}`
+    if (section && (!account || state)) {
+      const node = root.querySelector('#' + section)
+      if (node?.matches('details')) node.open = true
+      node?.scrollIntoView({ block: 'start' })
+      section = null
+    }
+    if (tab !== 1)
+      document.getElementById('modalHeading').textContent = tab === 0 ? 'Arénaklub' : titles[tab]
   }
   function tick() {
     if (!root.isConnected || !document.getElementById('modal').open) return clearInterval(timer)
