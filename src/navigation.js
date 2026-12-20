@@ -113,13 +113,13 @@ export function navigation({ icon, player, club, store, statistics, monthly }) {
   }
   group('arenaMenu', 'Aréna', [
     ['Versenyek', 'trophy', online('cup')],
-    ['Tanulás és fejlődés', 'book', click('learn')],
-    ['Arénalista', 'list-ordered', online('leaders')],
+    ['Toplista', 'list-ordered', online('leaders')],
     ['Barátlista', 'users-round', online('friends')],
     ['Klánok', 'flag', () => club(3)],
     ['Élő partik', 'eye', online('live')],
   ])
   group('rewardMenu', 'Jutalmak', [
+    ['Tanulás és fejlődés', 'book', click('learn')],
     ['Jutalmak', 'trophy', click('rewards')],
     ['Fejlődés', 'star', () => club(0)],
     ['Heti kihívások', 'flag', () => club(0, 'weekly')],

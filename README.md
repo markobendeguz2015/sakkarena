@@ -78,13 +78,13 @@ Amíg fogadsz kihívásokat, a listán látszik a választott figurád és az É
 
 A nyilvános lista és a párosítás a játékszerver `/lobby` WebSocket-kapcsolatát használja. A két böngésző külön belépőkulcsot kap és a lépéseket ECDH-val egyeztetett AES-GCM kulccsal titkosítja. Kapcsolatvesztés után két percig visszatérhetsz ugyanabban a böngészőben. A szerver a párosításokat memóriában tartja, ezért újraindításkor a folyamatban lévő nyilvános kapcsolatok megszűnnek.
 
-### Gyors játék, Barátlista, ArénaLista és Versenyek
+### Gyors játék, Barátlista, Toplista és Versenyek
 
 Az **Online játékosok** menüben négy lehetőség közül választhatsz.
 
 - **Gyors játék** · Válassz időt, majd indítsd el a keresést. A szerver azonos időkeretre váró ellenfelet keres, először 100 pontos eltéréssel, majd tíz másodpercenként további 100 ponttal tágítja a keresést.
 - **Barátlista** · A játékos neve melletti + gombbal küldhetsz jelölést. Elfogadás után láthatod, hogy a barátod elérhető vagy foglalt, és kihívhatod. A vendég barátlistája az adott böngészőhöz kötődik.
-- **ArénaLista** · Csak két bejelentkezett SakkArena-játékos gyors és versenypartijai számítanak, ha mindketten léptek. A szerver külön, 350-ről induló online Élő-pontszámot vezet. A nyilvános listán a játékosnév, a pontszám, a partik és a győzelmek száma szerepel.
+- **Toplista** · Csak két bejelentkezett SakkArena-játékos gyors és versenypartijai számítanak, ha mindketten léptek. A szerver külön, 350-ről induló online Élő-pontszámot vezet. A nyilvános listán a játékosnév, a pontszám, a partik és a győzelmek száma szerepel.
 - **Versenyek** · A 4, 8 vagy 16 fős mezőny beteltével automatikusan indul az ötperces kieséses verseny. Döntetlennél színcsere és újrajátszás következik. A következő forduló az összes párosítás befejezése után nyolc másodperccel indul.
 
 A gyors és versenypartik lépéseit a szerver fogadja és ellenőrzi. Az óra a két fél csatlakozásakor elindul, kapcsolatvesztéskor tovább jár. Egy perc után a távollévő játékos elveszíti a partit. A folyamatban lévő versenyek és játszmák szerverújraindításkor megszakadnak. A barátlisták és a ranglista megmaradnak.

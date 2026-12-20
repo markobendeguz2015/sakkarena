@@ -1,6 +1,6 @@
 import { rankBadge } from './ranks.js'
 const $ = (id) => document.getElementById(id)
-const labels = { quick: 'Gyors játék', friends: 'Barátlista', leaders: 'ArénaLista', cup: 'Versenyek' }
+const labels = { quick: 'Gyors játék', friends: 'Barátlista', leaders: 'Toplista', cup: 'Versenyek' }
 const icons = { quick: 'shuffle', friends: 'users-round', leaders: 'list-ordered', cup: 'trophy' }
 
 export function communityMenu(icon) {
