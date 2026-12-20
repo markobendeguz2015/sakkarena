@@ -118,7 +118,7 @@ export function navigation({ icon, player, club, store, statistics, monthly }) {
     ['Klánok', 'flag', () => club(3)],
     ['Élő partik', 'eye', online('live')],
   ])
-  group('rewardMenu', 'Jutalmak', [
+  group('rewardMenu', 'Akadémia', [
     ['Tanulás és fejlődés', 'book', click('learn')],
     ['Jutalmak', 'trophy', click('rewards')],
     ['Fejlődés', 'star', () => club(0)],
