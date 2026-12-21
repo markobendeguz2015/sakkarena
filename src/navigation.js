@@ -104,6 +104,7 @@ export function navigation({ icon, player, live, club, store, statistics, monthl
     ['Fejlődés', 'book', click('learn')],
     ['Jutalmak', 'trophy', click('rewards')],
     ['Ládák és sorozatok', 'box', () => club(0)],
+    ['Heti kihívások', 'flag', () => club(4)],
     ['2026/27-es havi kihívások', 'clock-3', monthly],
   ])
   direct('shopMenu', 'ChessShop', click('arenaShop'))

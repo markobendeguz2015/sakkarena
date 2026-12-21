@@ -9,7 +9,7 @@ function escape(value) {
 }
 export function hub(modal, player, back, tab = 0) {
   modal(
-    ['Ládák és sorozatok', 'Üzenetek', 'Ajándékozás', 'Klánok'][tab],
+    ['Ládák és sorozatok', 'Üzenetek', 'Ajándékozás', 'Klánok', 'Heti kihívások'][tab],
     '<section id="socialHub"></section>',
   )
   const root = document.getElementById('socialHub')
@@ -41,7 +41,7 @@ export function hub(modal, player, back, tab = 0) {
     }
     if (!account)
       html +=
-        '<p>A ládákhoz és közösségi funkciókhoz jelentkezz be.</p>' +
+        (tab === 4 ? '<p>A heti kihívásokhoz jelentkezz be.</p>' : '<p>A ládákhoz és közösségi funkciókhoz jelentkezz be.</p>') +
         button('login', 'Bejelentkezés')
     else if (!state) html += '<p>Betöltés…</p>'
     else if (tab === 1)
@@ -74,6 +74,14 @@ export function hub(modal, player, back, tab = 0) {
             `<article><strong>${escape(c.name)}</strong><small>${c.size}/30 tag · ${c.points} pont</small>${c.code === state.current ? state.members.map((m) => `<div>${escape(m.name)} ${rankBadge(m.rankWins, m.founder, m.rank)} · ${m.wins} pont</div>`).join('') + button('leave', 'Kilépés') : !state.current && c.size < 30 ? button('join', 'Csatlakozás').replace('<button', '<button data-index="' + i + '"') : ''}</article>`,
         )
         .join('')
+    } else if (tab === 4) {
+      const w = d.week || {}
+      html = `<article id="weekly">${task('Lejátszott partik', w.games, 5)}${task('Győzelmek', w.wins, 3)}
+        <strong>Minden teljesített célért egy kincsesláda jár.</strong>
+        <small>Csak a két bejelentkezett játékos közötti gyors- és versenypartik számítanak, ha mindketten léptek. A számlálók hétfőn 0 órakor indulnak újra budapesti idő szerint.</small></article>`
+      const q = d.weekly
+      if (q)
+        html += `<article><h3>${escape(q.name)}</h3>${task(q.metric === 'games' ? 'Heti partik' : 'Heti győzelmek', w[q.metric], q.goal)}<small>${w.claimed ? 'Átvéve' : 'Jutalom'} · ${q.count} láda · hetente egyszer</small></article>`
     }
     root.innerHTML = `<output role="status"></output>${html}${button('back', 'Vissza')}`
   }
