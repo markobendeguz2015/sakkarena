@@ -108,7 +108,7 @@ test('a protected streak never grants a second milestone on a loss', async () =>
 })
 
 import { dailyTasks } from '../src/daily.js'
-import { exoticDrop } from '../_server/prizes.mjs'
+import { exoticDrop, drawChest } from '../_server/prizes.mjs'
 import { exoticSets, chosenSet, giftableSets } from '../src/piece-sets.js'
 import { access } from 'node:fs/promises'
 test('daily challenges rotate at Budapest midnight and replay legal computer moves only once', (t) => {
@@ -122,11 +122,11 @@ test('daily challenges rotate at Budapest midnight and replay legal computer mov
   assert.equal(submit(moves.slice(0, 2)).count, 0)
   assert.equal(request().rewards.chests, 2)
   const first = dailyTasks('2026-03-29')
-  assert.equal(first.length, 6)
+  assert.equal(first.length, 12)
   monday()
   assert.throws(() => submit(moves))
   const next = dailyTasks('2026-03-30')
-  assert.equal(next.length, 6)
+  assert.equal(next.length, 12)
   assert.ok(next.every(([name], i) => name !== first[i][0]))
   assert.equal(submit(['e2e4'], 'w', '2026-03-30').progress.date, '2026-03-30')
   assert.equal(request().rewards.chests, 2)
@@ -146,4 +146,41 @@ test('only exotic rolls unlock four distinct exclusive sets with playable artwor
   }
   assert.equal(new Set(data.owned).size, 4)
   assert.equal(exoticDrop(data, 5), undefined)
+})
+
+test('exactly 15 percent of non-guaranteed draws are exotic for normal and keyed chests', () => {
+  for (const key of [false, true]) {
+    let exotic = 0
+    for (let a = 0; a < 5; a++)
+      for (let b = 0; b < 4; b++)
+        for (let c = 0; c < 3; c++)
+          for (let coin = 0; coin < 4; coin++) {
+            const steps = [a, b, c, coin, 0]
+            const { options, winner } = drawChest({}, key, () => steps.shift())
+            assert.ok(options.includes(winner))
+            if (key) assert.ok(winner >= 2)
+            if (winner === 5) exotic++
+          }
+    assert.equal(exotic / (5 * 4 * 3 * 4), 0.15)
+  }
+})
+test('40 misses guarantee mystic on the next opening, then restart', (t) => {
+  const d = {}
+  for (let i = 1; i <= 40; i++) {
+    assert.equal(drawChest(d, false, () => 0).winner, 0)
+    assert.equal(d.sinceMystic, i)
+  }
+  const forced = drawChest(d, true, () => 0)
+  assert.equal(forced.winner, 4)
+  assert.ok(forced.options.includes(4))
+  assert.equal(d.sinceMystic, 0)
+  const { patch, request, monday } = setup(t)
+  patch({ sinceMystic: 40, chests: 1 })
+  monday()
+  assert.equal(request({ action: 'open' }).reveal.winner, 4)
+  assert.equal(request().rewards.sinceMystic, 0)
+  const rng = [3, 0, 0, 0, 0]
+  d.sinceMystic = 15
+  assert.equal(drawChest(d, true, () => rng.shift()).winner, 4)
+  assert.equal(d.sinceMystic, 0)
 })

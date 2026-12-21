@@ -13,12 +13,16 @@ export function chestView(d) {
 <article id="chests"><h3>Saját ládák · ${d.chests || 0}</h3>
 ${d.chests ? '<button class="primary" data-action="open">Láda kinyitása</button>' : ''}
 ${d.keys ? `<button class="secondary" data-action="key">Kulcsos láda · ${d.keys} kulcs</button>` : ''}
-<strong>Napi kihívások</strong>
+<small>Exotikus esély · 15% a nem garantált nyitásoknál</small>
+<strong>${d.sinceMystic >= 40 ? 'A következő láda garantáltan Misztikus!' : 'Misztikus nélkül · ' + (d.sinceMystic || 0) + ' / 40'}</strong>
+<small>40 egymást követő, Misztikus nélküli nyitás után a 41. biztosan Misztikus.</small>
+<strong>Napi kihívások · 12 feladat</strong>
 <small>Gép ellen, gyors- és versenypartikban is teljesíthetők. A legjobb egy partiban elért eredményed számít. Naponta új feladatok várnak.</small>
 <div class="dailyTasks">${dailyTasks(d.questDate)
     .map(([name, goal], i) => {
-      const n = d.dailyTasks?.date === d.questDate ? d.dailyTasks.scores[i] : 0
-      return `<div class="taskLine"><span>${name}${goal > 1 ? `<small>${n} / ${goal}</small>` : ''}</span><b>${n === goal ? '✓ Kész' : '+1 láda'}</b></div>`
+      const n = d.dailyTasks?.date === d.questDate ? (d.dailyTasks.scores[i] ?? 0) : 0
+      const heading = i === 0 ? 'Egyszerű feladatok' : i === 6 ? 'Nehezebb feladatok' : ''
+      return `${heading ? '<h3>' + heading + '</h3>' : ''}<div class="taskLine"><span>${name}${goal > 1 ? `<small>${n} / ${goal}</small>` : ''}</span><b>${n === goal ? '✓ Kész' : '+1 láda'}</b></div>`
     })
     .join('')}</div>
 <details><summary>Exotikus bábukészletek · ${exoticSets.filter((s) => d.owned.includes(s.id)).length}/4</summary>

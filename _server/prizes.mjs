@@ -51,13 +51,27 @@ export function exoticDrop(d, winner) {
   d.owned.push(set.id)
   return set
 }
-function roll(d, player, key) {
+export function drawChest(d, key, random = randomInt) {
   const options = [0],
     pool = [1, 2, 3, 4, 5]
-  while (options.length < 4) options.push(...pool.splice(randomInt(pool.length), 1))
-  const weights = [55, 25, 12, 5, 2, 1]
-  const choices = options.flatMap((i) => Array(key ? (i >= 2 ? 1 : 0) : weights[i]).fill(i))
-  const winner = choices[randomInt(choices.length)]
+  while (options.length < 4) options.push(...pool.splice(random(pool.length), 1))
+  let winner
+  if ((d.sinceMystic || 0) >= 40) {
+    winner = 4
+    if (!options.includes(4)) options[1 + random(3)] = 4
+  } else if (random(4) === 0 && options.includes(5)) {
+    // Three of five non-wood chests appear. 3/5 × 1/4 = 15% overall.
+    winner = 5
+  } else {
+    const weights = key ? [0, 0, 1, 1, 1, 0] : [55, 25, 12, 5, 2, 0]
+    const choices = options.flatMap((i) => Array(weights[i]).fill(i))
+    winner = choices[random(choices.length)]
+  }
+  d.sinceMystic = winner === 4 ? 0 : (d.sinceMystic || 0) + 1
+  return { options, winner }
+}
+function roll(d, player, key) {
+  const { options, winner } = drawChest(d, key)
   const [name, , min, max, tier] = chests[winner]
   let coins = randomInt(min, max + 1),
     item
