@@ -753,19 +753,6 @@ function showRewards(second = false, back) {
   if (!second) {
     const returnToRewards = () => showRewards(second, back)
     clubPanels(modal, returnToRewards).rewards()
-    const btn = document.createElement('button')
-    btn.className = 'secondary'
-    btn.id = 'openShop'
-    btn.textContent = signedInPlayer()
-      ? 'ChessShop · ' + (currentAccount().rewards?.coins || 0) + ' ◈'
-      : 'ChessShop'
-    btn.onclick = () => openStore(returnToRewards)
-    document.querySelector('.clubBar').append(btn)
-    const social = btn.cloneNode(false)
-    social.id = 'openHub'
-    social.textContent = 'Fejlődés'
-    social.onclick = () => hub(modal, players.player, returnToRewards)
-    btn.after(social)
   }
   if (back) {
     const button = document.createElement('button')
@@ -795,7 +782,6 @@ $('learn').onclick = () =>
     lastFinished(),
     match.options.theme,
     !!match.history.length && !!match.limit && !match.over && (!online || online.ready),
-    () => showRewards(),
     () => saveProfiles(),
   )
 $('modal').onclick = (e) => {
@@ -1637,6 +1623,7 @@ navigation({
   icon,
   player: players.player,
   statistics: () => statisticsPanel(players.player, modal),
+  live: () => lobby.showLive(),
   monthly: () => {
     modal('2026/27-es havi kihívások', '<section id="monthTasks"></section>')
     seasonPanel($('monthTasks'), true)

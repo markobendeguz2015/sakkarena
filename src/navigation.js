@@ -2,15 +2,7 @@ import { currentAccount } from './account.js'
 import { portrait } from './profile-editor.js'
 
 const $ = (id) => document.getElementById(id)
-function reveal(node) {
-  if (!node) return
-  const details = node.closest('details')
-  if (details) details.open = true
-  requestAnimationFrame(() => {
-    if (node.isConnected) (details || node).scrollIntoView({ block: 'start' })
-  })
-}
-export function navigation({ icon, player, club, store, statistics, monthly }) {
+export function navigation({ icon, player, live, club, store, statistics, monthly }) {
   const account = currentAccount()
   const bar = $('topbar'),
     groups = $('categories'),
@@ -50,18 +42,6 @@ export function navigation({ icon, player, club, store, statistics, monthly }) {
     $('playersOnline').click()
     const lobby = $('onlineLobby')
     if (!lobby) return
-    if (section === 'live') {
-      const live = $('liveSection')
-      if (live.hidden) {
-        const note = document.createElement('p')
-        note.className = 'note'
-        note.textContent = 'Most nincs nézhető parti.'
-        live.before(note)
-        note.id = 'noLive'
-      }
-      reveal(live.hidden ? live.previousElementSibling : live)
-      return
-    }
     const button = lobby.querySelector('[data-section="' + section + '"]')
     if (button.disabled) lobby.dataset.requested = section
     else button.click()
@@ -118,13 +98,12 @@ export function navigation({ icon, player, club, store, statistics, monthly }) {
     ['Toplista', 'list-ordered', online('leaders')],
     ['Barátlista', 'users-round', online('friends')],
     ['Klánok', 'flag', () => club(3)],
-    ['Élő partik', 'eye', online('live')],
+    ['Élő partik', 'eye', live],
   ])
   group('rewardMenu', 'Akadémia', [
-    ['Tanulás és fejlődés', 'book', click('learn')],
+    ['Fejlődés', 'book', click('learn')],
     ['Jutalmak', 'trophy', click('rewards')],
-    ['Fejlődés', 'star', () => club(0)],
-    ['Heti kihívások', 'flag', () => club(0, 'weekly')],
+    ['Ládák és sorozatok', 'box', () => club(0)],
     ['Rangtáblázat', 'crown', () => club(0, 'rankLevels')],
     ['2026/27-es havi kihívások', 'clock-3', monthly],
   ])

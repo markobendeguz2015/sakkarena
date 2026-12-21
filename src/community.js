@@ -146,8 +146,8 @@ export function communityView({ send, icon, timeSelection, challenge, allowed })
     const root = $('community')
     if (!root || !section || !details) return
     const saved = root.querySelector('select')?.value
-    root.innerHTML = `<div class="sectionHead"><button id="backList" aria-label="Vissza a listához">${icon('chevron-left')}</button><h3>${labels[section]}</h3></div><div id="communityBody"></div>`
-    $('backList').onclick = back
+    root.innerHTML = `<div class="sectionHead">${section === 'quick' ? '<button id="backList" aria-label="Vissza a listához">' + icon('chevron-left') + '</button>' : ''}<h3>${labels[section]}</h3></div><div id="communityBody"></div>`
+    if ($('backList')) $('backList').onclick = back
     const body = $('communityBody')
     if (section === 'friends') return renderFriends(body)
     if (section === 'leaders') return renderLeaders(body)

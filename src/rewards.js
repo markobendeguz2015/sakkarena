@@ -75,7 +75,7 @@ export function rewardsPanel({ player, icon, modal, theme, apply, puzzle, second
   const tasks = missions(player)
   const medals = trophies(player)
   modal(
-    second ? 'Második játékos jutalmai' : 'Jutalmak és fejlődés',
+    second ? 'Második játékos jutalmai' : 'Jutalmak',
     `
     <div id="rewardHub">
       <div class="rewardStats">

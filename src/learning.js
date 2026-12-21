@@ -10,17 +10,15 @@ import { analyze, notation } from './analysis.js'
 export { dayNumber }
 
 const $ = (id) => document.getElementById(id)
-export function learningMenu(modal, player, last, theme, running, rewards, save) {
+export function learningMenu(modal, player, last, theme, running, save) {
   const solved = player.progress?.puzzleDay === dayNumber()
   modal(
-    'Tanulás és fejlődés',
+    'Fejlődés',
     `
     <div id="learnMenu">
       <div class="ratingCard"><div><span>Saját Élő-pontszám</span><strong>${player.rating}</strong></div>
         <p>${initialRating} pontról indulsz. A pontszámodat a parti eredménye és az ellenfél erőssége alapján számoljuk. Ez játékbeli becslés.</p>
       </div>
-      <button id="learnRewards" class="lesson"><span class="puzzleBadge"><svg class="icon"><use href="./assets/icons.svg?v=2#trophy"></use></svg></span>
-        <span>Jutalmak és fejlődés<small>${player.progress?.stars || 0} csillag · Küldetések és trófeák</small></span><b>›</b></button>
       <button id="daily" class="lesson"><span class="puzzleBadge">${sprite({ type: 'n', color: 'w' })}</span>
         <span>Napi feladvány<small>${solved ? 'Ma már megoldottad' : 'Adj mattot egy lépésben!'}</small></span><b>›</b></button>
       <button id="analyzeLast" class="lesson" ${last ? '' : 'disabled'}>
@@ -29,7 +27,6 @@ export function learningMenu(modal, player, last, theme, running, rewards, save)
       ${running ? '<p class="note">A folyamatban lévő parti órája közben is jár.</p>' : ''}
     </div>`,
   )
-  $('learnRewards').onclick = rewards
   $('daily').onclick = () => dailyPuzzle(modal, theme, player, save)
   if (last) $('analyzeLast').onclick = () => requestAnalysis(modal, last, theme)
 }

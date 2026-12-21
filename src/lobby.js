@@ -45,6 +45,7 @@ export function setupLobby({
   try {
     allowed = localStorage.getItem(preference) !== 'off'
   } catch {}
+  const liveOnly = () => !!$('liveOnly')
   const panel = () => $('modal').open && $('onlineLobby')
   const send = (data) => {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data))
@@ -67,7 +68,7 @@ export function setupLobby({
   function presence() {
     if (!allowed) return { visible: false, busy: true }
     const current = player()
-    const listed = panel() && !autoOpened
+    const listed = panel() && !autoOpened && !liveOnly()
     return {
       visible: allowed,
       busy: !!watching || (!listed && !offer && (busy() || $('modal').open)),
@@ -152,13 +153,14 @@ export function setupLobby({
       list.append(row)
     }
     $('liveSection').hidden = games.length === 0
-    if (games.length) $('noLive')?.remove()
+    if (liveOnly()) $('onlineEmpty').textContent = games.length ? '' : 'Most nincs élő parti'
   }
 
   function renderList() {
     if (!panel() || offer || watching) return
-    social.refresh()
     renderGames()
+    if (liveOnly()) return
+    social.refresh()
     const others = users.filter((p) => p.id !== me?.id).sort((a, b) => a.busy - b.busy)
     const self = users.find((p) => p.id === me?.id)
     $('onlineStatus').textContent = !me ? 'Kapcsolódás…' : self ? self.name + ' · Te' : 'Rejtett mód'
@@ -201,13 +203,14 @@ export function setupLobby({
       : 'Rejtett módban nem látnak a többiek. Kapcsold be a kihívásokat a játékhoz.'
   }
 
-  function show(automatic = false) {
+  function show(automatic = false, live = false) {
     autoOpened = automatic
     modal(
-      'Online játék',
+      live ? 'Élő partik' : 'Online játék',
       `<div id="onlineLobby">
       <div id="onlineNotice" role="status"></div>
       <div id="publicPlayers">
+        ${live ? '<div id="liveOnly"><div id="liveSection" hidden><div id="liveGames"></div></div><p id="onlineEmpty" role="status"></p></div>' : `
         <div class="lobbyTop"><strong>Online játékosok <b id="onlineTotal">–</b></strong><span id="onlineStatus"></span></div>
         ${communityMenu(icon)}
         <label class="switch">Kihívásokat fogadok<input type="checkbox" id="invites" ${allowed ? 'checked' : ''}></label>
@@ -218,9 +221,9 @@ export function setupLobby({
         <p id="onlineEmpty"></p>
         <p class="note" id="onlineDetails"></p>
         <p class="note watchHelp">Ha mindketten engeditek, mások élőben láthatják a neveteket és az állást a visszavágókon is. A parti alatt az Online játék gombbal leállíthatod a közvetítést.</p>
-        <button id="openPrivate" class="secondary">${icon('lock')}Online privát játék</button>
+        <button id="openPrivate" class="secondary">${icon('lock')}Online privát játék</button>`}
       </div>
-      <div id="community" hidden></div>
+      ${live ? '' : '<div id="community" hidden></div>'}
       <div id="liveView" hidden>
         <h3>Néző mód</h3><div id="watchBlack"></div>
         <div id="watchBoard" role="img" aria-label="Élő játszma"></div>
@@ -229,6 +232,12 @@ export function setupLobby({
       </div>
       <div id="invitation" hidden></div></div>`,
     )
+    $('leaveWatch').onclick = () => leaveWatch()
+    if (live) {
+      renderList()
+      sync()
+      return
+    }
     $('invites').onchange = (event) => {
       allowed = event.target.checked
       try {
@@ -237,7 +246,6 @@ export function setupLobby({
       sync()
       renderList()
     }
-    $('leaveWatch').onclick = () => leaveWatch()
     $('openPrivate').onclick = privateGame
     renderList()
     sync()
@@ -246,6 +254,7 @@ export function setupLobby({
   function showOffer(data) {
     if (
       watching ||
+      (panel() && liveOnly()) ||
       !allowed ||
       inGame() ||
       (!panel() && ($('modal').open || busy())) ||
@@ -434,5 +443,5 @@ export function setupLobby({
   document.addEventListener('visibilitychange', visibility)
   window.addEventListener('pagehide', suspend)
   window.addEventListener('pageshow', visibility)
-  return { show: () => show(), sync }
+  return { show: () => show(), showLive: () => show(false, true), sync }
 }
