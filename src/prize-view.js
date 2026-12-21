@@ -1,3 +1,5 @@
+import { dailyTasks } from './daily.js'
+import { exoticSets } from './piece-sets.js'
 import { chests, achievements, levelPrize, road } from './prizes.js'
 const chest = (i) =>
   `<span class="treasure" style="--metal:${chests[i][1]}" aria-hidden="true"><i>◆</i></span>`
@@ -12,19 +14,21 @@ export function chestView(d) {
 ${d.chests ? '<button class="primary" data-action="open">Láda kinyitása</button>' : ''}
 ${d.keys ? `<button class="secondary" data-action="key">Kulcsos láda · ${d.keys} kulcs</button>` : ''}
 <strong>Napi kihívások</strong>
-${[
-  ['Parti befejezése', d.played],
-  ['Győzelem', d.victory],
-  ['Napi feladvány', d.puzzle === d.questDate],
-]
-  .map(([name, done]) => `<div class="taskLine">${name}<b>${done ? '✓' : '+1 láda'}</b></div>`)
-  .join('')}
-${rules}
+<small>Gép ellen, gyors- és versenypartikban is teljesíthetők. A legjobb egy partiban elért eredményed számít. Naponta új feladatok várnak.</small>
+<div class="dailyTasks">${dailyTasks(d.questDate)
+    .map(([name, goal], i) => {
+      const n = d.dailyTasks?.date === d.questDate ? d.dailyTasks.scores[i] : 0
+      return `<div class="taskLine"><span>${name}${goal > 1 ? `<small>${n} / ${goal}</small>` : ''}</span><b>${n === goal ? '✓ Kész' : '+1 láda'}</b></div>`
+    })
+    .join('')}</div>
+<details><summary>Exotikus bábukészletek · ${exoticSets.filter((s) => d.owned.includes(s.id)).length}/4</summary>
+<small>Csak Exotikus ládából szerezhetők meg. Minden ilyen nyitásnál kapsz egy hiányzó készletet a többi jutalom mellé.</small>
+${exoticSets.map((s) => `<div class="chestLine"><span class="arenaPair" style="--gift:url(assets/sets/${s.id}.webp)"><i></i><i></i></span>${s.name} ${d.owned.includes(s.id) ? '✓' : '🔒'}</div>`).join('')}</details>
 <details><summary>A hat ládatípus</summary>
 <small>A Faláda mellé három különböző típus kerül. A szerver súlyozottan sorsol közülük. Kulccsal legalább Aranyláda jár. Ha már minden tárgyad megvan az adott kategóriából, érmét kapsz helyette.</small>
 ${chests.map(([name, color, min, max, item], i) => `<div class="chestLine">${chest(i)}<div><strong>${name}</strong><small>${[max && min + '–' + max + ' érme', item && item + ' tárgy'].filter(Boolean).join(' + ')}</small></div></div>`).join('')}</details></article>`
 }
-export async function revealChest(root, { options, winner, notice }) {
+export async function revealChest(root, { options, winner, notice, set }) {
   const speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 510
   const stage = document.createElement('article')
   stage.className = 'opening'
@@ -36,8 +40,13 @@ export async function revealChest(root, { options, winner, notice }) {
     stage.innerHTML = chest(i) + '<h3>' + chests[i][0] + '</h3>'
     await new Promise((resolve) => setTimeout(resolve, speed))
   }
+  if (set)
+    stage.insertAdjacentHTML(
+      'beforeend',
+      `<span class="arenaPair" style="--gift:url(assets/sets/${set}.webp)"><i></i><i></i></span>`,
+    )
   stage.insertAdjacentHTML('beforeend', `<strong>${notice}</strong>`)
-  await new Promise((resolve) => setTimeout(resolve, 950))
+  await new Promise((resolve) => setTimeout(resolve, set ? 2500 : 950))
 }
 export function prizeView(tab, d) {
   const today = d.questDate

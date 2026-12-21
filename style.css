@@ -4014,3 +4014,4 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 #designer canvas {display:block;width:100%;max-width:480px;touch-action:none;border-radius:10px;cursor:crosshair;background:#151128}
 #designer article {padding:12px;border-top:1px solid var(--line);margin-top:12px}
 #shop .goods img {width:100%;max-height:120px;object-fit:contain}
+.dailyTasks .taskLine small {display:block;margin-top:3px;color:#d9cbe9;font-variant-numeric:tabular-nums}

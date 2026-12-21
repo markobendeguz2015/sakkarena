@@ -1,0 +1,43 @@
+import { Chess } from '../vendor/chess.js'
+import { dailyTasks, dailyScores } from '../src/daily.js'
+
+export function advanceDaily(data, moves, side) {
+  const tasks = dailyTasks(data.questDate)
+  const previous = data.dailyTasks?.date === data.questDate ? data.dailyTasks.scores : []
+  let count = 0
+  const scores = dailyScores(data.questDate, moves, side).map((value, i) => {
+    const best = previous[i] || 0
+    if (value === tasks[i][1] && best < value) count++
+    return Math.max(value, best)
+  })
+  data.dailyTasks = { date: data.questDate, scores }
+  data.chests = (data.chests || 0) + count
+  return count
+}
+
+// Reconstruct the computer game from moves. Never accept counters or prize amounts.
+export function computerProgress(data, body, ErrorType) {
+  const { moves, side, date } = body
+  if (
+    date !== data.questDate ||
+    !['w', 'b'].includes(side) ||
+    !Array.isArray(moves) ||
+    !moves.length ||
+    moves.length > 512
+  )
+    throw new ErrorType(400)
+  const game = new Chess()
+  const history = []
+  try {
+    for (const lan of moves) {
+      if (typeof lan !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(lan) || game.isGameOver())
+        throw new Error()
+      const move = game.move({ from: lan.slice(0, 2), to: lan.slice(2, 4), promotion: lan[4] })
+      if (move.lan !== lan) throw new Error()
+      history.push(move)
+    }
+  } catch {
+    throw new ErrorType(400)
+  }
+  return advanceDaily(data, history, side)
+}

@@ -1,3 +1,4 @@
+import { recordComputerMove } from './daily-sync.js'
 import { cityWins } from './catalog.js'
 import { cosmetics, selectedMate } from './cosmetics.js'
 import { navigation } from './navigation.js'
@@ -241,6 +242,7 @@ function timeExpired() {
   result(winner)
 }
 function afterMove(played) {
+  recordComputerMove(match, played, notify)
   if ($('modal').open && $('decision')) $('modal').close()
   const winner = match.over ? updateScores() : null
   moveSound(played)

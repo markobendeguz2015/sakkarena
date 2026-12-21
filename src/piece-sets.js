@@ -102,8 +102,55 @@ export const pieceSets = [
   },
 ]
 
+export const exoticSets = [
+  {
+    id: 'sunforge',
+    name: 'Napkovács',
+    wins: 0,
+    finish: 'royal',
+    light: '#ffde8a',
+    dark: '#7c1324',
+    accent: '#ff6418',
+  },
+  {
+    id: 'tidal',
+    name: 'Árapály',
+    wins: 0,
+    finish: 'gem',
+    light: '#a4ffea',
+    dark: '#002457',
+    accent: '#15e4ff',
+  },
+  {
+    id: 'orchid',
+    name: 'Éjvirág',
+    wins: 0,
+    finish: 'gem',
+    light: '#ffd0fc',
+    dark: '#420f64',
+    accent: '#ff3999',
+  },
+  {
+    id: 'phantom',
+    name: 'Fantom',
+    wins: 0,
+    finish: 'royal',
+    light: '#dcffd9',
+    dark: '#11191e',
+    accent: '#89ff35',
+  },
+]
 export const gifts = [
-  { id: 'zenith', name: 'Zenit', wins: 0, finish: 'gem', light: '#fff3cd', dark: '#281458', accent: '#20ffd1' },
+  ...exoticSets,
+  {
+    id: 'zenith',
+    name: 'Zenit',
+    wins: 0,
+    finish: 'gem',
+    light: '#fff3cd',
+    dark: '#281458',
+    accent: '#20ffd1',
+  },
   {
     id: 'eclipse',
     name: 'Napfogyatkozás',
@@ -141,7 +188,10 @@ export const gifts = [
     accent: '#76bbff',
   },
 ]
-export const giftableSets = [...gifts.filter(s=>s.id !== 'zenith'), ...pieceSets.filter((set) => set.wins > 0)]
+export const giftableSets = [
+  ...gifts.filter((s) => s.id !== 'zenith' && !exoticSets.includes(s)),
+  ...pieceSets.filter((set) => set.wins > 0),
+]
 export const frames = ['Napfény', 'Lagúna', 'Orchidea', 'Korall', 'Sarki fény', 'Holdfény']
 export const founderSet = {
   id: 'founder',
@@ -167,7 +217,7 @@ export function highestSet(wins) {
 }
 
 export function chosenSet(id, wins, arena = false, owned = []) {
-  if (id === 'zenith' && owned.includes(id)) return gifts.find(s=>s.id === id)
+  if (owned.includes(id) && gifts.some((s) => s.id === id)) return gifts.find((s) => s.id === id)
   if (owned.includes(id)) return giftableSets.find((s) => s.id === id)
   if (arena && id === founderSet.id) return founderSet
   if (arena && id === arenaSet.id) return arenaSet

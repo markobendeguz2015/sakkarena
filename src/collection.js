@@ -1,4 +1,13 @@
-import { gifts, founderSet, arenaSet, activeSet, atlas, highestSet, pieceSets } from './piece-sets.js'
+import {
+  exoticSets,
+  gifts,
+  founderSet,
+  arenaSet,
+  activeSet,
+  atlas,
+  highestSet,
+  pieceSets,
+} from './piece-sets.js'
 
 const $ = (id) => document.getElementById(id)
 const lockedFor = (player, set) => set.wins > player.wins && !player.owned?.includes(set.id)
@@ -66,7 +75,7 @@ export function collectionButton(button, player, icon, save) {
             const locked = lockedFor(player, set)
             return `<button type="button" class="setCard" data-set="${set.id}" style="--shine:${set.accent}" ${locked ? 'disabled' : ''}>
             ${icon(locked ? 'lock' : 'check')}${preview(set)}
-            <strong>${set.name}</strong><small>${['eclipse', 'nebula'].includes(set.id) ? 'Titkos' : player.owned?.includes(set.id) ? 'Ajándék' : [arenaSet, founderSet].includes(set) ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet'}</small>
+            <strong>${set.name}</strong><small>${exoticSets.includes(set) ? 'Exotikus' : ['eclipse', 'nebula'].includes(set.id) ? 'Titkos' : player.owned?.includes(set.id) ? 'Ajándék' : [arenaSet, founderSet].includes(set) ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet'}</small>
           </button>`
           })
           .join('')}

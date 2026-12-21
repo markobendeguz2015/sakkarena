@@ -1,3 +1,4 @@
+import { advanceDaily, computerProgress } from './daily.mjs'
 import { designer } from './designer.mjs'
 import { prepare, gameRewards } from './prizes.mjs'
 import { setupHub, week, finish, mail } from './hub.mjs'
@@ -74,11 +75,8 @@ export function club(db, now, ErrorType, owner) {
         finish(record, won, now())
         if (g.match?.history?.length >= 2) {
           gameRewards(record, g, ids.indexOf(player), won, g.points || [350, 350])
-          const count = Number(!record.played) + Number(won && !record.victory)
-          if (count) {
-            record.chests = (record.chests || 0) + count
-            mail(record, 'Napi kihívás · +' + count + ' kincsesláda', now())
-          }
+          const count = advanceDaily(record, g.match.history, player === ids[0] ? 'w' : 'b')
+          if (count) mail(record, 'Napi kihívás · +' + count + ' kincsesláda', now())
         }
         ops.challenge(record)
         if (won) db.prepare('UPDATE members SET wins=wins+1 WHERE player=?').run(player)
@@ -128,6 +126,12 @@ export function club(db, now, ErrorType, owner) {
     }
     const data = visit(id),
       today = date.format(now())
+    if (path === '/computerProgress') {
+      const count = computerProgress(data, body, ErrorType)
+      if (count) mail(data, 'Napi kihívás · +' + count + ' kincsesláda', now())
+      write(id, data)
+      return { count, progress: data.dailyTasks }
+    }
     if (path === '/club')
       return { ...data, ready: data.day !== today, ...ops.campaign(), double: ops.multiplier() === 2 }
     if (path === '/buy') {

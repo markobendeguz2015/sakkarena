@@ -1,3 +1,4 @@
+import { exoticSets } from '../src/piece-sets.js'
 import { randomInt } from 'node:crypto'
 import { catalog, hasItem } from '../src/catalog.js'
 import { chests, achievements, road, levelPrize, merchant } from '../src/prizes.js'
@@ -42,6 +43,14 @@ export function gameRewards(d, g, i, won, points) {
   if (won && side === 'b' && moves.length <= 12 && mate) d.darkSecret = true
 }
 
+export function exoticDrop(d, winner) {
+  if (winner !== 5) return
+  const pool = exoticSets.filter((s) => !d.owned.includes(s.id))
+  if (!pool.length) return
+  const set = pool[randomInt(pool.length)]
+  d.owned.push(set.id)
+  return set
+}
 function roll(d, player, key) {
   const options = [0],
     pool = [1, 2, 3, 4, 5]
@@ -68,11 +77,17 @@ function roll(d, player, key) {
     } else coins += low
   }
   d.coins += coins
+  const set = exoticDrop(d, winner)
   return {
+    set: set?.id,
     options,
     winner,
     notice:
-      name + ' · ' + [coins && coins + ' Arénaérme', item && catalog[item].name].filter(Boolean).join(' + '),
+      name +
+      ' · ' +
+      [coins && coins + ' Arénaérme', item && catalog[item].name, set && set.name + ' bábukészlet']
+        .filter(Boolean)
+        .join(' + '),
   }
 }
 

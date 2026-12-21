@@ -1,3 +1,4 @@
+import { waitForDaily } from './daily-sync.js'
 import { chestView, prizeView, revealChest } from './prize-view.js'
 import { clubCall, currentAccount } from './account.js'
 import { catalog, cost } from './catalog.js'
@@ -120,6 +121,7 @@ export function hub(modal, player, back, tab = 0) {
         await clubCall('claimEvent', { event: state.rewards.limited.id })
         body = undefined
       }
+      if (tab === 0) await waitForDaily()
       state = await clubCall('hub', body)
       account.player.owned = state.rewards.owned
       account.rewards = state.rewards

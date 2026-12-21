@@ -106,3 +106,44 @@ test('a protected streak never grants a second milestone on a loss', async () =>
   finish(d, false, 2)
   assert.equal(d.run, 0)
 })
+
+import { dailyTasks } from '../src/daily.js'
+import { exoticDrop } from '../_server/prizes.mjs'
+import { exoticSets, chosenSet, giftableSets } from '../src/piece-sets.js'
+import { access } from 'node:fs/promises'
+test('daily challenges rotate at Budapest midnight and replay legal computer moves only once', (t) => {
+  const { c, request, monday } = setup(t)
+  const submit = (moves, side = 'b', date = '2026-03-29') =>
+    c.request('/computerProgress', { moves, side, date }, 'a')
+  const moves = ['f2f3', 'e7e5', 'g2g4', 'd8h4']
+  assert.throws(() => submit(['a1a8']))
+  assert.equal(submit(moves).count, 2)
+  assert.equal(submit(moves).count, 0)
+  assert.equal(submit(moves.slice(0, 2)).count, 0)
+  assert.equal(request().rewards.chests, 2)
+  const first = dailyTasks('2026-03-29')
+  assert.equal(first.length, 6)
+  monday()
+  assert.throws(() => submit(moves))
+  const next = dailyTasks('2026-03-30')
+  assert.equal(next.length, 6)
+  assert.ok(next.every(([name], i) => name !== first[i][0]))
+  assert.equal(submit(['e2e4'], 'w', '2026-03-30').progress.date, '2026-03-30')
+  assert.equal(request().rewards.chests, 2)
+})
+test('only exotic rolls unlock four distinct exclusive sets with playable artwork', async () => {
+  const data = { owned: [] }
+  for (let i = 0; i < 5; i++) assert.equal(exoticDrop(data, i), undefined)
+  for (const set of exoticSets) {
+    assert.equal(giftableSets.includes(set), false)
+    assert.equal(chosenSet(set.id, 10000, true, []), undefined)
+    assert.equal(catalog[set.id], undefined)
+    await access(new URL('../assets/sets/' + set.id + '.webp', import.meta.url))
+  }
+  for (let i = 0; i < 4; i++) {
+    const set = exoticDrop(data, 5)
+    assert.equal(chosenSet(set.id, 0, false, data.owned), set)
+  }
+  assert.equal(new Set(data.owned).size, 4)
+  assert.equal(exoticDrop(data, 5), undefined)
+})

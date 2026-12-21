@@ -218,6 +218,7 @@ export function createAccounts({
         '/effect',
         '/club',
         '/hub',
+        '/computerProgress',
         '/design',
         '/style',
         '/spin',
