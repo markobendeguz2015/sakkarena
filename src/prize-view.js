@@ -1,0 +1,79 @@
+import { chests, achievements, levelPrize, road } from './prizes.js'
+const chest = (i) =>
+  `<span class="treasure" style="--metal:${chests[i][1]}" aria-hidden="true"><i>◆</i></span>`
+const rules =
+  '<small>Két bejelentkezett játékos gyors- és versenypartijai számítanak, ha mindketten léptek.</small>'
+export function chestView(d) {
+  const opened = d.dailyOpened === d.questDate
+  return `<article class="dailyVault"><h3>Napi láda</h3>
+<button class="dailyBox" data-action="daily" ${opened ? 'disabled' : ''}>${chest(0)}<strong>${opened ? 'Ma már kinyitottad' : 'Kinyitom'}</strong></button>
+<small>Naponta egy ingyenes nyitás. Éjfélkor frissül budapesti idő szerint.</small></article>
+<article id="chests"><h3>Saját ládák · ${d.chests || 0}</h3>
+${d.chests ? '<button class="primary" data-action="open">Láda kinyitása</button>' : ''}
+${d.keys ? `<button class="secondary" data-action="key">Kulcsos láda · ${d.keys} kulcs</button>` : ''}
+<strong>Napi kihívások</strong>
+${[
+  ['Parti befejezése', d.played],
+  ['Győzelem', d.victory],
+  ['Napi feladvány', d.puzzle === d.questDate],
+]
+  .map(([name, done]) => `<div class="taskLine">${name}<b>${done ? '✓' : '+1 láda'}</b></div>`)
+  .join('')}
+${rules}
+<details><summary>A hat ládatípus</summary>
+<small>A Faláda mellé három különböző típus kerül. A szerver súlyozottan sorsol közülük. Kulccsal legalább Aranyláda jár. Ha már minden tárgyad megvan az adott kategóriából, érmét kapsz helyette.</small>
+${chests.map(([name, color, min, max, item], i) => `<div class="chestLine">${chest(i)}<div><strong>${name}</strong><small>${[max && min + '–' + max + ' érme', item && item + ' tárgy'].filter(Boolean).join(' + ')}</small></div></div>`).join('')}</details></article>`
+}
+export async function revealChest(root, { options, winner, notice }) {
+  const speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 510
+  const stage = document.createElement('article')
+  stage.className = 'opening'
+  stage.setAttribute('role', 'status')
+  root.replaceChildren(stage)
+  document.getElementById('modal').scrollTop = 0
+  for (const i of [...options, winner]) {
+    if (!stage.isConnected) return
+    stage.innerHTML = chest(i) + '<h3>' + chests[i][0] + '</h3>'
+    await new Promise((resolve) => setTimeout(resolve, speed))
+  }
+  stage.insertAdjacentHTML('beforeend', `<strong>${notice}</strong>`)
+  await new Promise((resolve) => setTimeout(resolve, 950))
+}
+export function prizeView(tab, d) {
+  const today = d.questDate
+  const claim = (key, ready) =>
+    d.claims.includes(key)
+      ? '✓ Átvéve'
+      : ready
+        ? `<button class="secondary" data-action="bonus" data-key="${key}">Átvétel</button>`
+        : ''
+  if (tab === 5) {
+    const { year, level, xp } = d.pass
+    const next = level + 1
+    return `<article class="passHero"><small>${year}/${year + 1} · Július 1. – június 30.</small>
+ <h3>${level} / 50. szint · ${xp} XP</h3>
+ <progress value="${Math.min(xp, 5000)}" max="5000"></progress>
+ ${level === 50 ? 'Zenit megszerezve' : xp >= next * 100 ? `<button class="primary" data-action="pass" data-level="${next}">Átvétel · ${levelPrize(next)}</button>` : `${next * 100 - xp} XP a következő szintig · ${levelPrize(next)}`}
+ <small>Győzelem +30, döntetlen +15, vereség +5, napi feladvány +20, heti kihívás +100 XP.</small>${rules}</article>
+ <article><h3>50. szint · Zenit</h3><span class="arenaPair" style="--gift:url(assets/sets/zenith.webp)"><i></i><i></i></span>
+ <details><summary>Az 50 szint jutalmai</summary>${Array.from({ length: 50 }, (_, i) => `<div class="taskLine">${i + 1}. ${levelPrize(i + 1)}<b>${i < level ? '✓' : (i + 1) * 100 + ' XP'}</b></div>`).join('')}</details></article>`
+  }
+  if (tab === 7)
+    return (
+      rules +
+      achievements
+        .map(
+          ([name, goal, n], i) =>
+            `<article><h3>${name}</h3>${goal}<strong>${n} ◈</strong>${claim('achievement' + i, d.earned.includes(i))}</article>`,
+        )
+        .join('')
+    )
+  const anniversary = d.joinedOn !== today && d.joinedOn.slice(5) === today.slice(5)
+  return `<article><h3>Szerencsekártyák</h3>${d.card === today ? 'Ma már húztál.' : `Válassz egy lapot!<div class="luck">${[0, 1, 2].map((n) => `<button data-action="card" data-choice="${n}" aria-label="${n + 1}. lap">♞</button>`).join('')}</div>`}</article>
+ <article><h3>Kincseskulcsok · ${d.keys}</h3>A Kincsesládák menüben különleges ládát nyithatsz velük.
+ <h3>Aranyalma · ${d.apples}</h3><small>Bekapcsolva egyszer megvédi a győzelmi sorozatodat egy vereségnél vagy döntetlennél.</small>
+ ${d.apples ? `<button class="secondary" data-action="apple">${d.protectNext ? 'Védelem kikapcsolása' : 'Védelem bekapcsolása'}</button>` : ''}</article>
+ <article><h3>Jutalomút · ${d.playCount} parti</h3>${rules}${road.map((n) => `<div>${n} parti · ${n * 2} ◈ ${claim('road' + n, d.playCount >= n)}</div>`).join('')}</article>
+ <article><h3>Évfordulós ajándék</h3>${d.joinedOn.slice(5).replace('-', '. ')}. · 500 ◈ ${claim('year' + today, anniversary)}</article>
+ <article><h3>Titkos küldetések</h3>${d.knightSecret ? 'Matt huszárral · 100 ◈ ' + claim('knightSecret', true) : '🔒 Rejtett küldetés I.'}<br>${d.darkSecret ? 'Gyors matt sötéttel · 150 ◈ ' + claim('darkSecret', true) : '🔒 Rejtett küldetés II.'}</article>`
+}

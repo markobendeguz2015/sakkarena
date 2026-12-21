@@ -5,8 +5,9 @@ const baseKey = 'sakkarena.background.v1'
 let key = baseKey
 let player
 const available = (id) =>
-  Object.hasOwn(scenes, id) && (!cities[id] || hasItem(id, player, currentAccount()?.rewards))
-const scenes = {
+  Object.hasOwn(scenes, id) &&
+  ((!cities[id] && !scenes[id].art) || hasItem(id, player, currentAccount()?.rewards))
+export const scenes = {
   alkony: { name: 'Alkony', image: './assets/alkony.png', focus: '34%' },
   kastely: { name: 'Kastély', image: './assets/backgrounds/kastely.webp', focus: '6%' },
   vilagur: { name: 'Világűr', image: './assets/backgrounds/vilagur.webp', focus: '24%' },
@@ -77,11 +78,11 @@ export function backgroundPicker(fieldset, checkIcon, notify) {
     const label = document.createElement('label')
     const locked = !available(id)
     label.title = locked
-      ? 'ChessShop · ' + scene.price + ' érme vagy ' + scene.goal + ' győzelem'
+      ? 'ChessShop · ' + scene.price + ' érme' + (scene.goal ? ' vagy ' + scene.goal + ' győzelem' : '')
       : scene.landmark || scene.name
     label.innerHTML = `
       <input ${locked ? 'disabled' : ''} type="radio"  name="background" value="${id}" ${selected === id ? 'checked' : ''}
-        style="background-image:url(./assets/backgrounds/${id}-mini.webp);background-position:${scene.focus} center">
+        style="background-image:url(${scene.thumb || './assets/backgrounds/' + id + '-mini.webp'});background-position:${scene.focus} center">
       ${checkIcon}${scene.name}${locked ? '<small>ChessShop</small>' : ''}`
     fieldset.append(label)
   }

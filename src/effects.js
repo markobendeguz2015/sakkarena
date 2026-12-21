@@ -1,3 +1,4 @@
+import {mates} from './catalog.js'
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 function layer(parent, duration, paint) {
   const canvas = document.createElement('canvas')
@@ -153,6 +154,12 @@ export async function playMate(id, origin) {
     )
     c.scale(unit, unit)
     c.globalAlpha = Math.min(1, t * 9, (1 - t) * 6)
+    if (mates[id]?.texture) {
+      c.rotate(Math.sin(t*6.28)*.24)
+      const size=.32+.65*Math.sin(Math.PI*t)
+      c.drawImage(mates[id].texture,-size/2,-size/2,size,size)
+      return
+    }
     function glow(x, y, r, color) {
       const g = c.createRadialGradient(x, y, 0, x, y, r)
       g.addColorStop(0, color)

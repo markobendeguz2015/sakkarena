@@ -1,3 +1,5 @@
+import { designPanel } from './designer.js'
+import { tiers } from './shop.js'
 import { dashboard } from './admin.js'
 import { catalog } from './catalog.js'
 import { glow, seasonPanel } from './showcase.js'
@@ -158,6 +160,10 @@ export function clubPanels(modal, back) {
       amount: Number(find('#amount').value),
     })
     dashboard(find, reward)
+    designPanel(
+      find('.overview'),
+      tiers.map((t) => t[1]),
+    )
     give.after(status)
     input.oninput = () => {
       give.disabled = target.disabled = true
@@ -176,9 +182,7 @@ export function clubPanels(modal, back) {
         status.textContent = 'Nincs ilyen játékos.'
         return
       }
-      results.forEach((r) =>
-        target.add(new Option((r.name || 'Játékos') + ' · ' + r.id.slice(0, 10), r.id)),
-      )
+      results.forEach((r) => target.add(new Option((r.name || 'Játékos') + ' · ' + r.id.slice(0, 10), r.id)))
       target.disabled = give.disabled = false
     })
     action(give, status, async () => {

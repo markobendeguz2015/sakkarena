@@ -1,4 +1,5 @@
-import { randomInt, randomUUID } from 'node:crypto'
+import { prizeAction } from './prizes.mjs'
+import { randomUUID } from 'node:crypto'
 import { catalog, cost, hasItem } from '../src/catalog.js'
 export function mail(data, text, at) {
   data.mail = [{ text, at }, ...(data.mail || [])].slice(0, 40)
@@ -13,7 +14,11 @@ export function finish(data, won, at) {
   const w = week(data)
   w.games++
   if (won) w.wins++
-  data.run = won ? (data.run || 0) + 1 : 0
+  if (!won && data.apples && data.run && data.protectNext) {
+    data.apples--
+    data.protectNext = false
+    mail(data, 'Az aranyalma megvédte a sorozatodat.', at)
+  } else data.run = won ? (data.run || 0) + 1 : 0
   data.best = Math.max(data.best || 0, data.run)
   const award = (label, n) => {
     data.chests = (data.chests || 0) + n
@@ -21,7 +26,7 @@ export function finish(data, won, at) {
   }
   if (w.games === 5) award('Heti 5 parti', 1)
   if (won && w.wins === 3) award('Heti 3 győzelem', 1)
-  if ([3, 5, 10].includes(data.run))
+  if (won && [3, 5, 10].includes(data.run))
     award(data.run + ' győzelem zsinórban', data.run === 10 ? 3 : data.run === 5 ? 2 : 1)
 }
 export function setupHub(db, read, write, ops, now, ErrorType) {
@@ -31,8 +36,8 @@ export function setupHub(db, read, write, ops, now, ErrorType) {
   let lookup
   const profile = (id) => {
     lookup ??= db.prepare('SELECT data FROM players WHERE id=?')
-    const { name, wins } = JSON.parse(lookup.get(id).data)
-    return { name: name && !name.includes('@') ? name : 'Játékos', wins }
+    const { name, wins, progress } = JSON.parse(lookup.get(id).data)
+    return { name: name && !name.includes('@') ? name : 'Játékos', wins, progress }
   }
   const member = (id) => db.prepare('SELECT code FROM members WHERE player=?').get(id)?.code
   const fail = () => {
@@ -48,25 +53,9 @@ export function setupHub(db, read, write, ops, now, ErrorType) {
         .filter((f) => f.peer !== id && db.prepare('SELECT 1 FROM players WHERE id=?').get(f.peer))
       const sale = ops.campaign().sale
       const code = member(id)
-      let notice = ''
+      let notice = '',
+        reveal
       switch (b.action) {
-        case 'open': {
-          if (!(data.chests > 0)) fail()
-          data.chests--
-          const player = profile(id)
-          const pool = Object.keys(catalog).filter((k) => !hasItem(k, player, data))
-          if (pool.length && randomInt(4) === 0) {
-            const item = pool[randomInt(pool.length)]
-            data.items.push(item)
-            notice = 'A ládában találtad · ' + catalog[item].name
-          } else {
-            const coins = randomInt(20, 61)
-            data.coins += coins
-            notice = 'A ládában találtad · ' + coins + ' Arénaérme'
-          }
-          mail(data, notice, now())
-          break
-        }
         case 'send': {
           const peer = friends.find((f) => f.ref === b.ref)?.peer
           if (!peer || typeof b.item !== 'string' || !Object.hasOwn(catalog, b.item)) fail()
@@ -109,17 +98,24 @@ export function setupHub(db, read, write, ops, now, ErrorType) {
         case 'leave':
           if (!code || code !== b.code) fail()
           db.prepare('DELETE FROM members WHERE player=?').run(id)
-          db.prepare(
-            'DELETE FROM clans WHERE code=? AND NOT EXISTS(SELECT 1 FROM members WHERE code=?)',
-          ).run(code, code)
+          db.prepare('DELETE FROM clans WHERE code=? AND NOT EXISTS(SELECT 1 FROM members WHERE code=?)').run(
+            code,
+            code,
+          )
           break
         case 'read':
           data.unread = 0
           break
         case undefined:
           break
+        case 'apple':
+          if (!data.apples) fail()
+          data.protectNext = !data.protectNext
+          break
         default:
-          fail()
+          reveal = prizeAction(data, b, profile(id), fail)
+          notice = reveal.notice
+          mail(data, notice, now())
       }
       if (b.action) write(id, data)
       const current = member(id)
@@ -142,6 +138,7 @@ export function setupHub(db, read, write, ops, now, ErrorType) {
         : []
       return {
         notice,
+        reveal,
         rewards: { ...data, sale, ...ops.events() },
         friends: friends.map((f) => ({ ref: f.ref, name: profile(f.peer).name })),
         clans,

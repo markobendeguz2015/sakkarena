@@ -49,6 +49,7 @@ for (const el of document.querySelectorAll('[data-icon]')) {
   if (el.ariaLabel) el.title = el.ariaLabel
 }
 await restoreAccount()
+if(currentAccount()) await import('./designer.js').then(m=>m.loadDesigns()).catch(()=>{})
 const key = scoped('sakkarena.v1')
 const roomKey = scoped('sakkarena.online.v1')
 const profileKey = scoped('sakkarena.profiles.v1')

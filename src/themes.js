@@ -11,7 +11,7 @@ export const rewardBoards = Object.entries(themes).filter(([, theme]) => theme.s
 export const unlockedBoard = (id, stars, items = [], owner = false, wins = 0) =>
   Object.hasOwn(themes, id) &&
   (!themes[id].owner || owner) &&
-  (!themes[id].price || items.includes(id) || wins >= themes[id].goal) &&
+  ((!themes[id].price && !themes[id].art) || items.includes(id) || wins >= themes[id].goal) &&
   (!themes[id].stars || stars >= themes[id].stars)
 export const defaultTheme = 'classic'
 
@@ -61,6 +61,10 @@ export function boardSurface(onLoad) {
         ctx.fillStyle = (row + col) % 2 ? dark : light
         ctx.fillRect(col * size, row * size, size, size)
       }
+    }
+    if(themes[current].texture){
+      ctx.drawImage(themes[current].texture,0,0,canvas.width,canvas.height)
+      return
     }
     if (!marble.naturalWidth) return
     ctx.save()

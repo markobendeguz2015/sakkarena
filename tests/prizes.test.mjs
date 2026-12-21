@@ -1,0 +1,108 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
+import { club } from '../_server/club.mjs'
+import { createCommunity } from '../_server/community.mjs'
+import { Match } from '../src/game.js'
+import { merchant } from '../src/prizes.js'
+import { puzzles } from '../src/puzzles.js'
+import { Chess } from '../vendor/chess.js'
+import { catalog } from '../src/catalog.js'
+function setup(t) {
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  db.exec(
+    "CREATE TABLE players(id TEXT PRIMARY KEY,data TEXT,address TEXT);INSERT INTO players VALUES('a','{}','owner'),('b','{}','user');CREATE TABLE sessions(player,digest,expires)",
+  )
+  createCommunity(db)
+  let now = Date.parse('2026-03-29T21:59Z')
+  const c = club(db, () => now, Error, 'owner')
+  const request = (body = {}, id = 'a') => c.request('/hub', body, id)
+  const patch = (d) =>
+    db
+      .prepare('UPDATE cosmetics SET data=? WHERE player=?')
+      .run(JSON.stringify({ ...c.visit('a'), ...d }), 'a')
+  return { c, request, patch, monday: () => (now += 120000) }
+}
+test('daily and earned chests reveal wood plus three distinct types, with one server payout', (t) => {
+  const { request, patch, monday } = setup(t)
+  patch({ chests: 1 })
+  for (const action of ['daily', 'open']) {
+    const { reveal } = request({ action, winner: 5 })
+    assert.equal(reveal.options[0], 0)
+    assert.equal(new Set(reveal.options).size, 4)
+    assert.ok(reveal.options.includes(reveal.winner))
+    assert.throws(() => request({ action }))
+  }
+  monday()
+  assert.equal(request({ action: 'daily' }).rewards.dailyOpened, '2026-03-30')
+})
+test('real mate, daily tasks, pass and achievements are credited once', (t) => {
+  const { c, request, patch } = setup(t)
+  const seats = ['b', 'a'].map((id) => ({ player: { identity: { id, registered: true } } }))
+  const match = new Match()
+  for (const move of ['f3', 'e5', 'g4', 'Qh4#']) match.play(move)
+  c.review({ seats, match, winner: seats[1], durations: [[], []], points: [700, 350] })
+  const d = request().rewards
+  assert.equal(d.chests, 2)
+  assert.equal(d.pass.xp, 30)
+  assert.deepEqual(d.earned, [0, 1])
+  assert.equal(request({ action: 'bonus', key: 'achievement0' }).rewards.coins, d.coins + 100)
+  assert.throws(() => request({ action: 'bonus', key: 'achievement0' }))
+  assert.throws(() => request({ action: 'pass', level: 1 }))
+  patch({ pass: { ...d.pass, xp: 5000, level: 49 } })
+  assert.ok(request({ action: 'pass', level: 50 }).rewards.owned.includes('zenith'))
+  assert.throws(() => request({ action: 'pass', level: 50 }))
+})
+test('puzzle validates the move and merchant only sells Monday at the exact price', (t) => {
+  const { request, monday, patch } = setup(t)
+  const day = Date.parse('2026-03-29') / 86400000
+  const move = new Chess(puzzles[day % puzzles.length])
+    .moves({ verbose: true })
+    .find((m) => m.san.endsWith('#')).lan
+  assert.throws(() => request({ action: 'puzzle', day, move: 'bad' }))
+  assert.equal(request({ action: 'puzzle', day, move }).rewards.pass.xp, 20)
+  assert.throws(() => request({ action: 'puzzle', day, move }))
+  patch({ coins: 5000 })
+  const item = merchant('2026-03-30'),
+    price = Math.ceil(catalog[item].price / 2)
+  const deal = { action: 'merchant', item, price }
+  assert.throws(() => request(deal))
+  monday()
+  assert.throws(() => request({ ...deal, price: 0 }))
+  assert.ok(request(deal).rewards.items.includes(item))
+  assert.throws(() => request(deal))
+})
+test('designer requires owner, validates colors, hides drafts and sells published work once', (t) => {
+  const { c } = setup(t)
+  const call = (b, owner = false) => c.request('/design', b, owner ? 'a' : 'b', owner)
+  const draft = {
+    name: 'Teszt',
+    price: 2,
+    kind: 'board',
+    tier: 2,
+    light: '#ffee55',
+    dark: '#334455',
+    paths: [],
+  }
+  assert.throws(() => call({ action: 'save', draft }))
+  assert.throws(() => call({ action: 'save', draft: { ...draft, dark: 'invalid' } }, true))
+  const id = call({ action: 'save', draft }, true).designs[0].id
+  assert.equal(call({}).designs.length, 0)
+  assert.throws(() => call({ action: 'publish', id }))
+  call({ action: 'publish', id }, true)
+  assert.throws(() => call({ action: 'buy', id, price: 0 }))
+  call({ action: 'buy', id, price: 2 })
+  assert.equal(c.read('b').coins, 3)
+  assert.throws(() => call({ action: 'buy', id, price: 2 }))
+})
+test('a protected streak never grants a second milestone on a loss', async () => {
+  const { finish } = await import('../_server/hub.mjs')
+  const d = { questDate: '2026-03-30', run: 3, apples: 1, protectNext: true }
+  finish(d, false, 1)
+  assert.equal(d.run, 3)
+  assert.equal(d.chests, undefined)
+  assert.equal(d.apples, 0)
+  finish(d, false, 2)
+  assert.equal(d.run, 0)
+})

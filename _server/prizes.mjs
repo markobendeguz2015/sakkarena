@@ -1,0 +1,160 @@
+import { randomInt } from 'node:crypto'
+import { catalog, hasItem } from '../src/catalog.js'
+import { chests, achievements, road, levelPrize, merchant } from '../src/prizes.js'
+import { Chess } from '../vendor/chess.js'
+import { puzzles } from '../src/puzzles.js'
+
+export function prepare(d) {
+  const year = Number(d.questDate.slice(0, 4)) - (d.questDate.slice(5, 7) < '07' ? 1 : 0)
+  if (d.pass?.year !== year) d.pass = { year, xp: 0, level: 0 }
+  d.joinedOn ??= d.questDate
+  d.earned ??= []
+  d.claims ??= []
+  d.keys ??= 0
+  d.apples ??= 0
+  d.playCount ??= 0
+}
+export function gameRewards(d, g, i, won, points) {
+  const mate = won && g.match.game.isCheckmate()
+  const moves = g.match?.history || []
+  const side = i ? 'b' : 'w'
+  const queenLost = moves.some((m) => {
+    const pieces = m.after?.split(' ')[0] || ''
+    return !pieces.includes(i ? 'q' : 'Q') && pieces.includes(i ? 'Q' : 'q')
+  })
+  d.playCount++
+  d.unbeaten = won || !g.winner ? (d.unbeaten || 0) + 1 : 0
+  d.pass.xp += won ? 30 : g.winner ? 5 : 15
+  if (d.week.games === 5 || (won && d.week.wins === 3)) d.pass.xp += 100
+  const goals = [
+    mate && moves.length && g.match.times.w + g.match.times.b <= 30000,
+    won && points[1 - i] - points[i] >= 300,
+    (d.mates || 0) + Number(mate) >= 50,
+    d.unbeaten >= 10,
+    mate && moves.at(-1)?.piece === 'p' && !moves.at(-1).promotion,
+    won && queenLost,
+    d.run >= 20,
+  ]
+  goals.forEach((ok, j) => {
+    if (ok && !d.earned.includes(j)) d.earned.push(j)
+  })
+  if (mate && moves.at(-1)?.piece === 'n') d.knightSecret = true
+  if (won && side === 'b' && moves.length <= 12 && mate) d.darkSecret = true
+}
+
+function roll(d, player, key) {
+  const options = [0],
+    pool = [1, 2, 3, 4, 5]
+  while (options.length < 4) options.push(...pool.splice(randomInt(pool.length), 1))
+  const weights = [55, 25, 12, 5, 2, 1]
+  const choices = options.flatMap((i) => Array(key ? (i >= 2 ? 1 : 0) : weights[i]).fill(i))
+  const winner = choices[randomInt(choices.length)]
+  const [name, , min, max, tier] = chests[winner]
+  let coins = randomInt(min, max + 1),
+    item
+  if (tier) {
+    const [low, high] = [
+      [500, 1000],
+      [1000, 2000],
+      [2000, 5000],
+      [5000, Infinity],
+    ][winner - 2]
+    const available = Object.keys(catalog).filter(
+      (k) => catalog[k].price > low && catalog[k].price <= high && !hasItem(k, player, d),
+    )
+    if (available.length) {
+      item = available[randomInt(available.length)]
+      d.items.push(item)
+    } else coins += low
+  }
+  d.coins += coins
+  return {
+    options,
+    winner,
+    notice:
+      name + ' · ' + [coins && coins + ' Arénaérme', item && catalog[item].name].filter(Boolean).join(' + '),
+  }
+}
+
+export function prizeAction(d, b, player, fail) {
+  const today = d.questDate
+  switch (b.action) {
+    case 'daily':
+    case 'open':
+    case 'key':
+      if (b.action === 'daily') {
+        if (d.dailyOpened === today) fail()
+        d.dailyOpened = today
+      } else if (b.action === 'key') {
+        if (!d.keys) fail()
+        d.keys--
+      } else {
+        if (!d.chests) fail()
+        d.chests--
+      }
+      return roll(d, player, b.action === 'key')
+    case 'puzzle': {
+      const day = Math.floor(Date.parse(today) / 86400000)
+      if (d.puzzle === today || !Number.isInteger(b.day) || Math.abs(b.day - day) > 1) fail()
+      const game = new Chess(puzzles[b.day % puzzles.length])
+      if (!game.moves({ verbose: true }).some((m) => m.lan === b.move && m.san.endsWith('#'))) fail()
+      d.puzzle = today
+      d.pass.xp += 20
+      d.chests = (d.chests || 0) + 1
+      return { notice: '+20 XP · +1 kincsesláda' }
+    }
+    case 'pass': {
+      const n = d.pass.level + 1
+      if (n > 50 || d.pass.xp < n * 100 || b.level !== n) fail()
+      d.pass.level = n
+      if (n === 50) {
+        if (!d.owned.includes('zenith')) d.owned.push('zenith')
+        else d.keys += 5
+      } else if (n % 10 === 0) d.apples++
+      else if (n % 5 === 0) d.keys++
+      else if (n % 3 === 0) d.chests = (d.chests || 0) + 1
+      else d.coins += 25
+      return { notice: n + '. szint · ' + levelPrize(n) }
+    }
+    case 'card': {
+      if (d.card === today || ![0, 1, 2].includes(b.choice)) fail()
+      d.card = today
+      const reward = (randomInt(5) + b.choice) % 5
+      if (reward === 0) {
+        d.keys++
+        return { notice: '+1 kincseskulcs' }
+      }
+      if (reward === 1) {
+        d.apples++
+        return { notice: '+1 aranyalma' }
+      }
+      d.coins += reward * 10
+      return { notice: '+' + reward * 10 + ' érme' }
+    }
+    case 'bonus': {
+      if (d.claims.includes(b.key)) fail()
+      let amount = 0
+      for (const i of d.earned) if (b.key === 'achievement' + i) amount = achievements[i][2]
+      for (const n of road) if (b.key === 'road' + n && d.playCount >= n) amount = n * 2
+      if (b.key === 'knightSecret' && d.knightSecret) amount = 100
+      if (b.key === 'darkSecret' && d.darkSecret) amount = 150
+      if (b.key === 'year' + today && d.joinedOn !== today && d.joinedOn.slice(5) === today.slice(5))
+        amount = 500
+      if (!amount) fail()
+      d.claims.push(b.key)
+      d.coins += amount
+      return { notice: '+' + amount + ' érme' }
+    }
+    case 'merchant': {
+      const id = merchant(today)
+      if (!id || b.item !== id || hasItem(id, player, d)) fail()
+      const price = Math.ceil(catalog[id].price / 2)
+      if (d.coins < price || b.price !== price) fail()
+      d.coins -= price
+      d.items.push(id)
+      return { notice: 'Megszerezted · ' + catalog[id].name }
+    }
+    default:
+      fail()
+  }
+}

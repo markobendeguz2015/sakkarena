@@ -198,6 +198,7 @@ export function competition({ players, tickets, community, tell, broadcast, now 
     const winner = m.winner
     g.winner = winner ? pair[winner === 'w' ? 0 : 1] : null
     if (m.history.length >= 2 && community) {
+      g.points = pair.map(s => points(s.player))
       community.review?.(g)
       const awards = community.score(pair[0].player, pair[1].player, winner)
       if (awards) [pair[0].award, pair[1].award] = awards

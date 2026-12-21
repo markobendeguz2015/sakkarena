@@ -1,10 +1,12 @@
+import { merchant } from './prizes.js'
 import { hub } from './hub.js'
 import { progressFor, mates, hasItem, cost, cities, boards, effects, catalog } from './catalog.js'
 import { clubCall, currentAccount } from './account.js'
 import { celebrateWin, playMate } from './effects.js'
 import { refreshRewards } from './showcase.js'
 
-const tiers = [
+import { designs, loadDesigns } from './designer.js'
+export const tiers = [
   [100, 'Gyakori', 'Fehér', '#dce3f0'],
   [500, 'Nem mindennapi', 'Zöld', '#61e29a'],
   [1000, 'Ritka', 'Kék', '#5aabff'],
@@ -27,19 +29,21 @@ export async function shop(modal, back, player, apply) {
       Object.entries(list)
         .map(([id, item]) => {
           const own = hasItem(id, player, data)
-          const price = cost(id, data.sale)
-          const art = item.landmark
-            ? `<img alt="${item.landmark}" src="./assets/backgrounds/${id}-mini.webp">`
-            : item.symbol
-              ? `<span>${item.symbol}</span>`
-              : `<i style="--a:${item.light};--b:${item.dark}"></i>`
-          const tier = tiers.find(([limit]) => item.price <= limit)
+          const price = item.kind ? item.price : cost(id, data.sale)
+          const art = item.thumb
+            ? `<img alt="" src="${item.thumb}">`
+            : item.landmark
+              ? `<img alt="${item.landmark}" src="./assets/backgrounds/${id}-mini.webp">`
+              : item.symbol
+                ? `<span>${item.symbol}</span>`
+                : `<i style="--a:${item.light};--b:${item.dark}"></i>`
+          const tier = tiers[item.tier] || tiers.find(([limit]) => item.price <= limit)
           const mate = Object.hasOwn(mates, id)
           const action = mate ? 'Huszár · Beállítások' : effect === id ? 'Kikapcsolás' : 'Használat'
           return `<article style="${tint(tier)}"><div class="rarity">${tier[1]}</div>${art}<strong>${item.name}</strong>
  ${item.landmark ? `<small>${item.landmark}</small>` : ''}
  ${item.goal && !own ? `<small>${progressFor(id, player, data)} / ${item.goal} ${mate ? 'matt' : 'győzelem'}</small>` : ''}
- ${item.symbol ? '<button class="try" data-preview="' + id + '">Előnézet</button>' : ''}
+ ${item.symbol || item.kind === 'mate' ? '<button class="try" data-preview="' + id + '">Előnézet</button>' : ''}
  <button class="secondary" data-item="${id}" ${!own && coins < price ? 'disabled' : ''}>${own ? action : (price < item.price ? '<s>' + item.price + '</s> ' : '') + price + ' érme'}</button></article>`
         })
         .join('')
@@ -55,10 +59,19 @@ export async function shop(modal, back, player, apply) {
     const row = (title, id, list) => `<div class="shelfTitle"><h3 id="${id}">${title}</h3>
       <button data-step="-1" aria-label="${title} balra">‹</button><button data-step="1" aria-label="${title} jobbra">›</button></div>
       <div tabindex="0" aria-labelledby="${id}" class="goods boards ${list === cities ? 'cities' : ''}">${cards(list)}</div>`
-    root.innerHTML = `<div class="shopBalance">${account ? '◈ ' + coins + ' Arénaérme' : 'Vendég'}</div><details class="legend"><summary>Ritkasági sorrend</summary><ol>${legend}</ol></details>
+    const deal = merchant(
+      data.questDate || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' }).format(),
+    )
+    const price = deal ? Math.ceil(catalog[deal].price / 2) : 0
+    const trader = deal
+      ? `<article class="passHero"><h3>Titokzatos kereskedő</h3><strong>${catalog[deal].name} · −50%</strong><small>Csak hétfőn, budapesti éjfélig.</small>
+    <button class="secondary" data-deal="${deal}" data-price="${price}" ${coins < price || hasItem(deal, player, data) ? 'disabled' : ''}>${hasItem(deal, player, data) ? 'Már megvan' : price + ' érme'}</button></article>`
+      : ''
+    root.innerHTML = `${trader}<div class="shopBalance">${account ? '◈ ' + coins + ' Arénaérme' : 'Vendég'}</div><details class="legend"><summary>Ritkasági sorrend</summary><ol>${legend}</ol></details>
  <div class="shopViews"><button data-layout="row" aria-pressed="${!grid}">Vízszintes</button><button data-layout="grid" aria-pressed="${grid}">Rácsnézet</button></div>
+ ${Object.keys(designs).length ? row('Saját tervezésű tárgyak', 'shopDesigns', designs) : ''}
  ${row('Különleges hátterek', 'shopScenes', cities)}
- ${row('Mattanimációk', 'shopMates', mates)}
+ ${row('Mattanimációk', 'shopMates', Object.fromEntries(Object.entries(mates).filter(([, m]) => !m.kind)))}
  ${row('Sakktáblák', 'shopBoards', boards)}
  ${row('Győzelmi animációk', 'shopEffects', effects)}
  <button class="secondary" data-hub>Ajándékozás barátnak</button>${account ? '<div class="redeem"><input aria-label="Ajándékkód" placeholder="Ajándékkód" maxlength="32"><button class="secondary" data-redeem>Beváltás</button></div><output role="status"></output>' : ''}
@@ -71,6 +84,23 @@ export async function shop(modal, back, player, apply) {
   root.onclick = async (e) => {
     const button = e.target.closest('button')
     if (!button || busy) return
+    if (button.dataset.deal) {
+      if (!confirm('Megveszed a kereskedő ajánlatát ' + button.dataset.price + ' érméért?')) return
+      busy = true
+      try {
+        await clubCall('hub', {
+          action: 'merchant',
+          item: button.dataset.deal,
+          price: Number(button.dataset.price),
+        })
+        render(await refreshRewards())
+      } catch {
+        alert('Az ajánlat már nem elérhető.')
+      } finally {
+        busy = false
+      }
+      return
+    }
     if (button.dataset.layout) {
       grid = button.dataset.layout === 'grid'
       root.classList.toggle('gridView', grid)
@@ -94,7 +124,7 @@ export async function shop(modal, back, player, apply) {
     const id = button.dataset.item
     if (hasItem(id, player, account?.rewards)) {
       if (mates[id]) return document.getElementById('settings').click()
-      if (boards[id] || cities[id]) return apply(id)
+      if (boards[id] || cities[id] || designs[id]) return apply(id)
     }
     if (!account) return document.getElementById('account').click()
     if (button.hasAttribute('data-redeem')) {
@@ -112,6 +142,20 @@ export async function shop(modal, back, player, apply) {
     }
     const data = account.rewards
     const buy = !hasItem(id, player, data)
+    if (designs[id]) {
+      const item = designs[id]
+      if (!confirm(item.name + ' · Megveszed ' + item.price + ' érméért?')) return
+      busy = true
+      try {
+        await loadDesigns({ action: 'buy', id, price: item.price })
+        render(await refreshRewards())
+      } catch {
+        alert('Nem sikerült a vásárlás.')
+      } finally {
+        busy = false
+      }
+      return
+    }
     if (buy && !confirm(catalog[id].name + ' · Megveszed ' + cost(id, data.sale) + ' Arénaérméért?')) return
     busy = true
     button.disabled = true
@@ -132,6 +176,7 @@ export async function shop(modal, back, player, apply) {
     }
   }
   try {
+    if (account) await loadDesigns()
     render(account ? await refreshRewards() : { items: [], coins: 0 })
   } catch {
     root.textContent = 'A bolt most nem érhető el. Próbáld újra.'

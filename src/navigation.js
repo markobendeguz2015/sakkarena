@@ -103,11 +103,16 @@ export function navigation({ icon, player, live, club, store, statistics, monthl
   group('rewardMenu', 'Akadémia', [
     ['Fejlődés', 'book', click('learn')],
     ['Jutalmak', 'trophy', click('rewards')],
-    ['Ládák és sorozatok', 'box', () => club(0)],
+    ['Különleges teljesítmények', 'star', () => club(7)],
     ['Heti kihívások', 'flag', () => club(4)],
     ['2026/27-es havi kihívások', 'clock-3', monthly],
   ])
-  direct('shopMenu', 'ChessShop', click('arenaShop'))
+  group('shopMenu', 'ChessShop', [
+    ['Arénabolt', 'shopping-bag', click('arenaShop')],
+    ['ArénaPass', 'crown', () => club(5)],
+    ['Kincsesládák', 'box', () => club(0)],
+    ['Jutalmazási rendszer', 'trophy', () => club(6)],
+  ])
   if (account?.player.arena) direct('adminMenu', 'Admin', click('admin'))
   group(
     'profileMenu',

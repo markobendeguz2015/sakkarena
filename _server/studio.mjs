@@ -34,6 +34,7 @@ export function studio({
     const w = d.week
     if (w[q.metric] >= q.goal && !w.claimed) {
       w.claimed = true
+      d.pass.xp+=100
       d.chests = (d.chests || 0) + q.count
       mail(d, q.name + ' · +' + q.count + ' kincsesláda', now())
     }

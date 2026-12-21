@@ -1,4 +1,6 @@
-import { setupHub, week, finish } from './hub.mjs'
+import { designer } from './designer.mjs'
+import { prepare, gameRewards } from './prizes.mjs'
+import { setupHub, week, finish, mail } from './hub.mjs'
 import { titles, auras, secrets, seasonItems, archive } from '../src/seasons.js'
 import { operations } from './operations.mjs'
 import { catalog, effects, hasItem, cost } from '../src/catalog.js'
@@ -27,6 +29,7 @@ export function club(db, now, ErrorType, owner) {
     db.prepare('INSERT OR REPLACE INTO cosmetics VALUES(?,?)').run(id, JSON.stringify(data))
   const ops = operations(db, now, ErrorType, owner, snapshot, write)
   const hub = setupHub(db, snapshot, write, ops, now, ErrorType)
+  const design = designer(db, visit, write, ErrorType)
   function snapshot(id) {
     const data = read(id)
     const month = date.format(now()).slice(0, 7)
@@ -45,6 +48,7 @@ export function club(db, now, ErrorType, owner) {
       data.victory = false
     }
     week(data)
+    prepare(data)
     return data
   }
   function visit(id) {
@@ -68,6 +72,14 @@ export function club(db, now, ErrorType, owner) {
         const record = snapshot(player)
         const won = g.winner?.player.identity.id === player
         finish(record, won, now())
+        if (g.match?.history?.length >= 2) {
+          gameRewards(record, g, ids.indexOf(player), won, g.points || [350, 350])
+          const count = Number(!record.played) + Number(won && !record.victory)
+          if (count) {
+            record.chests = (record.chests || 0) + count
+            mail(record, 'Napi kihívás · +' + count + ' kincsesláda', now())
+          }
+        }
         ops.challenge(record)
         if (won) db.prepare('UPDATE members SET wins=wins+1 WHERE player=?').run(player)
         if (!record.played) {
@@ -107,6 +119,7 @@ export function club(db, now, ErrorType, owner) {
     }
   }
   function request(path, body, id, admin) {
+    if (path === '/design') return design(body, id, admin)
     if (['/claimEvent', '/admin', '/gift', '/redeem', '/report', '/pulse'].includes(path))
       return ops.handle(path, body, id, admin)
     if (path === '/hub') {

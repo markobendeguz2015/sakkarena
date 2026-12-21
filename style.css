@@ -3988,3 +3988,29 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 #cosmetics label {display:grid;gap:5px}
 #cosmetics select {width:100%;min-width:0}
 .shopBalance {color:var(--gold);font-weight:700;margin-bottom:12px}
+
+#socialHub .dailyVault, #socialHub .opening, .passHero {
+  background:radial-gradient(ellipse at 50% 35%,#604298,#271834 80%);
+  text-align:center; border-radius:18px; padding:18px; margin-bottom:10px;
+}
+.dailyBox,.opening {display:grid;place-items:center;gap:14px;color:var(--gold)}
+.dailyBox:disabled {opacity:.55}
+.treasure {display:inline-block;position:relative;font-size:16px;width:7em;height:5em;background:linear-gradient(90deg,#271927,var(--metal) 9%,#251723 16%,var(--metal) 26%,var(--metal) 74%,#251723 84%,var(--metal) 91%,#271927);border:3px solid #ffc873;border-radius:1.55em 1.55em .6em .6em;box-shadow:inset 0 -12px 25px #0f001f99,0 0 34px var(--metal);margin:12px auto}
+.treasure:before {content:'';position:absolute;inset:40% 0 auto;height:9%;background:#ffdf91;box-shadow:0 4px #331525}
+.treasure i {position:absolute;top:31%;left:37%;width:26%;background:#452849;border:2px solid #ffdb78;color:gold;border-radius:7px;text-align:center}
+.chestLine {display:flex;align-items:center;gap:14px;margin:12px 0}
+.chestLine .treasure {font-size:7px;margin:0;flex:none;box-shadow:none}
+.luck {display:flex;gap:10px}
+.luck button {flex:1;background:repeating-linear-gradient(45deg,#552b82,#321950 9px);border:2px solid #ffd587;border-radius:12px;min-height:110px;font-size:38px;color:#ffe5a0}
+.passHero strong,.passHero small {display:block}
+@media(prefers-reduced-motion:no-preference){
+ .opening .treasure,.dailyBox:hover .treasure {animation:popChest .42s ease-out}
+ @keyframes popChest {from{transform:scale(.62) rotate(-8deg)}70%{transform:scale(1.09) rotate(4deg)}}
+}
+#designer {margin:14px 0;min-width:0}
+#designer .palette {display:flex;gap:12px;flex-wrap:wrap}
+#designer label {display:grid;gap:6px;margin-block:12px}
+#designer input[type=color] {min-width:55px;height:40px;padding:3px}
+#designer canvas {display:block;width:100%;max-width:480px;touch-action:none;border-radius:10px;cursor:crosshair;background:#151128}
+#designer article {padding:12px;border-top:1px solid var(--line);margin-top:12px}
+#shop .goods img {width:100%;max-height:120px;object-fit:contain}

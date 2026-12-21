@@ -1,3 +1,4 @@
+import { chestView, prizeView, revealChest } from './prize-view.js'
 import { clubCall, currentAccount } from './account.js'
 import { catalog, cost } from './catalog.js'
 import { rankBadge, ranks } from './ranks.js'
@@ -9,7 +10,16 @@ function escape(value) {
 }
 export function hub(modal, player, back, tab = 0) {
   modal(
-    ['Ládák és sorozatok', 'Üzenetek', 'Ajándékozás', 'Klánok', 'Heti kihívások'][tab],
+    [
+      'Kincsesládák',
+      'Üzenetek',
+      'Ajándékozás',
+      'Klánok',
+      'Heti kihívások',
+      'ArénaPass',
+      'Jutalmazási rendszer',
+      'Különleges teljesítmények',
+    ][tab],
     '<section id="socialHub"></section>',
   )
   const root = document.getElementById('socialHub')
@@ -30,8 +40,9 @@ export function hub(modal, player, back, tab = 0) {
  <details id="rankLevels"><summary>Rangtáblázat</summary><table class="rankTable"><thead><tr><th>Rang</th><th>Győzelem</th></tr></thead><tbody>${ranks.map(([n]) => '<tr><td>' + rankBadge(n) + '</td><td>' + n + '</td></tr>').join('')}</tbody></table></details></article>`
       if (account && state)
         html += `<article id="runs"><h3>🔥 ${d.run || 0} győzelem zsinórban</h3>
- <small>Rekordod ${d.best || 0} · 3, 5 és 10 egymást követő győzelemért rendre 1, 2 és 3 láda jár. A döntetlen és a vereség megszakítja a sorozatot.</small>
- </article><article id="chests"><h3>🎁 Kincsesládák · ${d.chests || 0}</h3><small>25% eséllyel új bolti tárgy, egyébként 20–60 érme. Ha már mindened megvan, érmét kapsz.</small>${d.chests ? button('open', 'Láda kinyitása') : ''}</article>`
+ <small>Rekordod ${d.best || 0} · 3, 5 és 10 egymást követő győzelemért rendre 1, 2 és 3 láda jár. Aranyalma nélkül a döntetlen és a vereség megszakítja a sorozatot.</small>
+ </article>`
+      if (account && state) html = chestView(d) + html
     }
     if (tab === 0 && d.limited) {
       const e = d.limited
@@ -41,9 +52,11 @@ export function hub(modal, player, back, tab = 0) {
     }
     if (!account)
       html +=
-        (tab === 4 ? '<p>A heti kihívásokhoz jelentkezz be.</p>' : '<p>A ládákhoz és közösségi funkciókhoz jelentkezz be.</p>') +
-        button('login', 'Bejelentkezés')
+        (tab === 4
+          ? '<p>A heti kihívásokhoz jelentkezz be.</p>'
+          : '<p>A ládákhoz és közösségi funkciókhoz jelentkezz be.</p>') + button('login', 'Bejelentkezés')
     else if (!state) html += '<p>Betöltés…</p>'
+    else if (tab >= 5) html = prizeView(tab, d)
     else if (tab === 1)
       html =
         (d.unread ? button('read', 'Összes megjelölése olvasottként') : '') +
@@ -110,6 +123,7 @@ export function hub(modal, player, back, tab = 0) {
       state = await clubCall('hub', body)
       account.player.owned = state.rewards.owned
       account.rewards = state.rewards
+      if (state.reveal?.options) await revealChest(root, state.reveal)
       render()
       root.querySelector('output').textContent = state.notice
     } catch {
@@ -136,6 +150,9 @@ export function hub(modal, player, back, tab = 0) {
     if (action === 'login') return document.getElementById('account').click()
     if (action === 'retry') return load()
     const body = { action }
+    if (action === 'bonus') body.key = b.dataset.key
+    if (action === 'pass') body.level = Number(b.dataset.level)
+    if (action === 'card') body.choice = Number(b.dataset.choice)
     if (action === 'send') {
       const friend = state.friends[root.querySelector('#recipient').value]
       const item = root.querySelector('#present').value

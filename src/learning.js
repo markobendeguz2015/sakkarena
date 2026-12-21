@@ -111,7 +111,20 @@ export function dailyPuzzle(modal, theme, player, save, back, practice = 0) {
     $('more').hidden = false
     if (!practice && !reveal && day === dayNumber() && solveDaily(player, day)) {
       save()
-      $('feedback').textContent += ' +1 csillag ★'
+      const feedback = $('feedback')
+      feedback.textContent += ' +1 csillag ★'
+      import('./account.js').then(({ currentAccount, clubCall }) => {
+        const account = currentAccount()
+        if (account?.player === player)
+          clubCall('hub', { action: 'puzzle', day, move: mate.lan })
+            .then((result) => {
+              account.rewards = result.rewards
+              feedback.textContent += ' · ' + result.notice
+            })
+            .catch(() => {
+              feedback.textContent += ' · A ládát nem sikerült jóváírni, vagy ma már megkaptad.'
+            })
+      })
     }
   }
   $('studyBoard').onclick = (event) => {
