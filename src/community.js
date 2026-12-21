@@ -32,6 +32,7 @@ export function communityView({ send, icon, timeSelection, challenge, allowed })
     if (queue) send({ type: 'unqueue' })
     queue = section = null
     if (!$('community')) return
+    if ($('modalHeading').textContent === labels.friends) $('modalHeading').textContent = 'Online játék'
     $('community').hidden = true
     $('community').replaceChildren()
     $('publicPlayers').hidden = false
@@ -146,10 +147,14 @@ export function communityView({ send, icon, timeSelection, challenge, allowed })
     const root = $('community')
     if (!root || !section || !details) return
     const saved = root.querySelector('select')?.value
+    if (section === 'friends') {
+      $('modalHeading').textContent = labels.friends
+      root.innerHTML = '<div id="communityBody"></div>'
+      return renderFriends($('communityBody'))
+    }
     root.innerHTML = `<div class="sectionHead">${section === 'quick' ? '<button id="backList" aria-label="Vissza a listához">' + icon('chevron-left') + '</button>' : ''}<h3>${labels[section]}</h3></div><div id="communityBody"></div>`
     if ($('backList')) $('backList').onclick = back
     const body = $('communityBody')
-    if (section === 'friends') return renderFriends(body)
     if (section === 'leaders') return renderLeaders(body)
     const cup = section === 'cup'
     const sizes = [4, 8, 16]
