@@ -164,23 +164,63 @@ test('exactly 15 percent of non-guaranteed draws are exotic for normal and keyed
     assert.equal(exotic / (5 * 4 * 3 * 4), 0.15)
   }
 })
-test('40 misses guarantee mystic on the next opening, then restart', (t) => {
+test('40 misses guarantee exotic on the next opening, then restart', (t) => {
   const d = {}
   for (let i = 1; i <= 40; i++) {
     assert.equal(drawChest(d, false, () => 0).winner, 0)
-    assert.equal(d.sinceMystic, i)
+    assert.equal(d.sinceExotic, i)
   }
   const forced = drawChest(d, true, () => 0)
-  assert.equal(forced.winner, 4)
-  assert.ok(forced.options.includes(4))
-  assert.equal(d.sinceMystic, 0)
+  assert.equal(forced.winner, 5)
+  assert.ok(forced.options.includes(5))
+  assert.equal(d.sinceExotic, 0)
   const { patch, request, monday } = setup(t)
-  patch({ sinceMystic: 40, chests: 1 })
+  patch({ sinceExotic: 40, chests: 1 })
   monday()
-  assert.equal(request({ action: 'open' }).reveal.winner, 4)
-  assert.equal(request().rewards.sinceMystic, 0)
+  assert.equal(request({ action: 'open' }).reveal.winner, 5)
+  assert.equal(request().rewards.sinceExotic, 0)
   const rng = [3, 0, 0, 0, 0]
-  d.sinceMystic = 15
+  d.sinceExotic = 15
   assert.equal(drawChest(d, true, () => rng.shift()).winner, 4)
-  assert.equal(d.sinceMystic, 0)
+  assert.equal(d.sinceExotic, 16)
+})
+test('paid chests have exact 10% exotic and 20% mystic chances and share the guarantee', () => {
+  const counts = Array(6).fill(0)
+  for (let n = 0; n < 100; n++) {
+    const seq = [0, 0, 0, n, 0]
+    const { winner, options } = drawChest({}, false, () => seq.shift(), true)
+    assert.ok(options.includes(winner))
+    assert.equal(new Set(options).size, 4)
+    counts[winner]++
+  }
+  assert.equal(counts[5], 10)
+  assert.equal(counts[4], 20)
+  assert.equal(drawChest({ sinceExotic: 40 }, false, () => 0, true).winner, 5)
+})
+test('bundles use server prices and independent inventory', (t) => {
+  const { patch, request } = setup(t)
+  const buy = (quantity, price) => request({ action: 'bundle', quantity, price }).rewards
+  assert.throws(() => buy(1, 10))
+  patch({ coins: 30000, chests: 1 })
+  assert.throws(() => buy(3, 30))
+  assert.throws(() => buy(200, 10))
+  let coins = 30000,
+    total = 0
+  for (const [quantity, price] of [
+    [1, 10],
+    [5, 50],
+    [8, 80],
+    [10, 100],
+    [50, 1500],
+    [100, 3500],
+    [200, 16900],
+  ]) {
+    const d = buy(quantity, price)
+    assert.equal(d.coins, (coins -= price))
+    assert.equal(d.purchasedChests, (total += quantity))
+    assert.equal(d.chests, 1)
+  }
+  assert.equal(request({ action: 'open' }).rewards.purchasedChests, total)
+  assert.throws(() => request({ action: 'open' }))
+  assert.equal(request({ action: 'purchased' }).rewards.purchasedChests, total - 1)
 })

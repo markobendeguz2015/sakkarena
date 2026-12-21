@@ -1,3 +1,12 @@
+export const chestBundles = new Map([
+  [1, 10],
+  [5, 50],
+  [8, 80],
+  [10, 100],
+  [50, 1500],
+  [100, 3500],
+  [200, 16900],
+])
 export const chests = [
   ['Faláda', '#cf8952', 20, 50],
   ['Ezüstláda', '#d5e0fa', 50, 150],

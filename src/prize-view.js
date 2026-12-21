@@ -10,12 +10,13 @@ export function chestView(d) {
   return `<article class="dailyVault"><h3>Napi láda</h3>
 <button class="dailyBox" data-action="daily" ${opened ? 'disabled' : ''}>${chest(0)}<strong>${opened ? 'Ma már kinyitottad' : 'Kinyitom'}</strong></button>
 <small>Naponta egy ingyenes nyitás. Éjfélkor frissül budapesti idő szerint.</small></article>
-<article id="chests"><h3>Saját ládák · ${d.chests || 0}</h3>
-${d.chests ? '<button class="primary" data-action="open">Láda kinyitása</button>' : ''}
+<article id="chests"><h3>Saját ládák · ${(d.chests || 0) + (d.purchasedChests || 0)}</h3>
+${d.chests ? '<button class="primary" data-action="open">Jutalomláda nyitása</button>' : ''}
+${d.purchasedChests ? `<button class="secondary" data-action="purchased">Vásárolt láda nyitása · ${d.purchasedChests} db</button>` : ''}
 ${d.keys ? `<button class="secondary" data-action="key">Kulcsos láda · ${d.keys} kulcs</button>` : ''}
-<small>Exotikus esély · 15% a nem garantált nyitásoknál</small>
-<strong>${d.sinceMystic >= 40 ? 'A következő láda garantáltan Misztikus!' : 'Misztikus nélkül · ' + (d.sinceMystic || 0) + ' / 40'}</strong>
-<small>40 egymást követő, Misztikus nélküli nyitás után a 41. biztosan Misztikus.</small>
+<small>Vásárolt láda · 10% Exotikus, 20% Misztikus. Egyéb ládák · 15% Exotikus. Az esélyek a nem garantált nyitásokra vonatkoznak.</small>
+<strong>${d.sinceExotic >= 40 ? 'A következő láda garantáltan Exotikus!' : 'Exotikus nélkül · ' + (d.sinceExotic || 0) + ' / 40'}</strong>
+<small>40 egymást követő, Exotikus nélküli nyitás után a 41. biztosan Exotikus.</small>
 <strong>Napi kihívások · 12 feladat</strong>
 <small>Gép ellen, gyors- és versenypartikban is teljesíthetők. A legjobb egy partiban elért eredményed számít. Naponta új feladatok várnak.</small>
 <div class="dailyTasks">${dailyTasks(d.questDate)

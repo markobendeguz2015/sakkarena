@@ -1,4 +1,4 @@
-import { merchant } from './prizes.js'
+import { chestBundles, merchant } from './prizes.js'
 import { hub } from './hub.js'
 import { progressFor, mates, hasItem, cost, cities, boards, effects, catalog } from './catalog.js'
 import { clubCall, currentAccount } from './account.js'
@@ -56,9 +56,22 @@ export async function shop(modal, back, player, apply) {
  <div class="taskLine">Nyerj egy partit <b>${victory ? '✓ ' : ''}+15</b></div>
  <small>Minden győzelemért további 10 érme jár. Két bejelentkezett játékos gyors- és versenypartijai számítanak, ha mindketten léptek.</small>`
       : '<div class="wallet">Az érmegyűjtéshez és a vásárláshoz jelentkezz be.<button class="primary" data-login>Bejelentkezés</button></div>'
-    const row = (title, id, list) => `<div class="shelfTitle"><h3 id="${id}">${title}</h3>
+    const row = (
+      title,
+      id,
+      list,
+      content = cards(list),
+    ) => `<div class="shelfTitle"><h3 id="${id}">${title}</h3>
       <button data-step="-1" aria-label="${title} balra">‹</button><button data-step="1" aria-label="${title} jobbra">›</button></div>
-      <div tabindex="0" aria-labelledby="${id}" class="goods boards ${list === cities ? 'cities' : ''}">${cards(list)}</div>`
+      <div tabindex="0" aria-labelledby="${id}" class="goods boards ${list === cities ? 'cities' : ''}">${content}</div>`
+    const packs = [...chestBundles]
+      .map(
+        ([n, price]) => `<article style="--start:#ffcf80;--end:#f5a364">
+      <strong>${n} láda</strong><span class="treasure" style="--metal:#bc8046;font-size:12px" aria-hidden="true"><i style="background:#452849;height:auto;width:26%">◆</i></span>
+      <small>${(price / n).toLocaleString('hu-HU')} érme / láda</small>
+      <button class="secondary" data-pack="${n}" ${account && coins < price ? 'disabled' : ''}>${price} érme</button></article>`,
+      )
+      .join('')
     const deal = merchant(
       data.questDate || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' }).format(),
     )
@@ -69,6 +82,10 @@ export async function shop(modal, back, player, apply) {
       : ''
     root.innerHTML = `${trader}<div class="shopBalance">${account ? '◈ ' + coins + ' Arénaérme' : 'Vendég'}</div><details class="legend"><summary>Ritkasági sorrend</summary><ol>${legend}</ol></details>
  <div class="shopViews"><button data-layout="row" aria-pressed="${!grid}">Vízszintes</button><button data-layout="grid" aria-pressed="${grid}">Rácsnézet</button></div>
+ ${row('Ládacsomagok', 'shopBundles', null, packs)}
+ <small>10% Exotikus · 20% Misztikus. 40 Exotikus nélküli nyitás után a következő biztosan Exotikus.</small>
+ <div role="status" id="packNotice"></div>
+ ${account ? `<button class="secondary" data-vault>Kincsesládák · ${data.purchasedChests || 0} vásárolt</button>` : ''}
  ${Object.keys(designs).length ? row('Saját tervezésű tárgyak', 'shopDesigns', designs) : ''}
  ${row('Különleges hátterek', 'shopScenes', cities)}
  ${row('Mattanimációk', 'shopMates', Object.fromEntries(Object.entries(mates).filter(([, m]) => !m.kind)))}
@@ -84,6 +101,29 @@ export async function shop(modal, back, player, apply) {
   root.onclick = async (e) => {
     const button = e.target.closest('button')
     if (!button || busy) return
+    if (button.hasAttribute('data-vault'))
+      return hub(modal, player, () => shop(modal, back, player, apply), 0)
+    if (button.dataset.pack) {
+      if (!account) return document.getElementById('account').click()
+      const quantity = Number(button.dataset.pack)
+      const price = chestBundles.get(quantity)
+      if (!confirm(quantity + ' láda · Megveszed ' + price + ' Arénaérméért?')) return
+      busy = true
+      try {
+        const result = await clubCall('hub', { action: 'bundle', quantity, price })
+        account.rewards = { ...account.rewards, ...result.rewards }
+        const offset = root.querySelector('#shopBundles').parentElement.nextElementSibling.scrollLeft
+        render(account.rewards)
+        root.querySelector('#shopBundles').parentElement.nextElementSibling.scrollLeft = offset
+        root.querySelector('#packNotice').textContent = result.notice
+      } catch {
+        root.querySelector('#packNotice').textContent =
+          'Ellenőrizd az egyenlegedet a bolt újbóli megnyitásával.'
+      } finally {
+        busy = false
+      }
+      return
+    }
     if (button.dataset.deal) {
       if (!confirm('Megveszed a kereskedő ajánlatát ' + button.dataset.price + ' érméért?')) return
       busy = true

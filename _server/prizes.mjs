@@ -1,7 +1,7 @@
 import { exoticSets } from '../src/piece-sets.js'
 import { randomInt } from 'node:crypto'
 import { catalog, hasItem } from '../src/catalog.js'
-import { chests, achievements, road, levelPrize, merchant } from '../src/prizes.js'
+import { chestBundles, chests, achievements, road, levelPrize, merchant } from '../src/prizes.js'
 import { Chess } from '../vendor/chess.js'
 import { puzzles } from '../src/puzzles.js'
 
@@ -11,6 +11,9 @@ export function prepare(d) {
   d.joinedOn ??= d.questDate
   d.earned ??= []
   d.claims ??= []
+  // Preserve progress from the former mystic guarantee as a one-time credit.
+  d.sinceExotic ??= d.sinceMystic || 0
+  delete d.sinceMystic
   d.keys ??= 0
   d.apples ??= 0
   d.playCount ??= 0
@@ -51,14 +54,16 @@ export function exoticDrop(d, winner) {
   d.owned.push(set.id)
   return set
 }
-export function drawChest(d, key, random = randomInt) {
+export function drawChest(d, key, random = randomInt, purchased = false) {
   const options = [0],
     pool = [1, 2, 3, 4, 5]
   while (options.length < 4) options.push(...pool.splice(random(pool.length), 1))
   let winner
-  if ((d.sinceMystic || 0) >= 40) {
-    winner = 4
-    if (!options.includes(4)) options[1 + random(3)] = 4
+  if ((d.sinceExotic || 0) >= 40) {
+    winner = 5
+  } else if (purchased) {
+    const ticket = random(100)
+    winner = ticket < 10 ? 5 : ticket < 30 ? 4 : ticket < 70 ? 0 : ticket < 88 ? 1 : ticket < 96 ? 2 : 3
   } else if (random(4) === 0 && options.includes(5)) {
     // Three of five non-wood chests appear. 3/5 × 1/4 = 15% overall.
     winner = 5
@@ -67,11 +72,12 @@ export function drawChest(d, key, random = randomInt) {
     const choices = options.flatMap((i) => Array(weights[i]).fill(i))
     winner = choices[random(choices.length)]
   }
-  d.sinceMystic = winner === 4 ? 0 : (d.sinceMystic || 0) + 1
+  if (!options.includes(winner)) options[1 + random(3)] = winner
+  d.sinceExotic = winner === 5 ? 0 : (d.sinceExotic || 0) + 1
   return { options, winner }
 }
-function roll(d, player, key) {
-  const { options, winner } = drawChest(d, key)
+function roll(d, player, key, purchased) {
+  const { options, winner } = drawChest(d, key, randomInt, purchased)
   const [name, , min, max, tier] = chests[winner]
   let coins = randomInt(min, max + 1),
     item
@@ -108,6 +114,17 @@ function roll(d, player, key) {
 export function prizeAction(d, b, player, fail) {
   const today = d.questDate
   switch (b.action) {
+    case 'bundle': {
+      const price = chestBundles.get(b.quantity)
+      if (!price || b.price !== price || d.coins < price) fail()
+      d.coins -= price
+      d.purchasedChests = (d.purchasedChests || 0) + b.quantity
+      return { notice: 'Vásárlás · +' + b.quantity + ' láda · −' + price + ' érme' }
+    }
+    case 'purchased':
+      if (!(d.purchasedChests > 0)) fail()
+      d.purchasedChests--
+      return roll(d, player, false, true)
     case 'daily':
     case 'open':
     case 'key':
