@@ -41,13 +41,10 @@ export function showcase(player, icon, second) {
   const style = document.createElement('details')
   style.className = 'displayCase'
   style.innerHTML =
-    '<summary>Cím és animált keret</summary><label>Játékoscím<select></select></label><label>Animált keret<select></select></label><small>A jutalmaknál láthatod a feltételeket.</small>'
+    '<summary>Játékoscím</summary><label>Játékoscím<select></select></label><small>A jutalmaknál láthatod a feltételeket.</small>'
   shelf.before(style)
-  const [title, aura] = style.querySelectorAll('select')
-  for (const [select, list, key] of [
-    [title, titleOptions(data), 'title'],
-    [aura, auras, 'aura'],
-  ]) {
+  const [title] = style.querySelectorAll('select')
+  for (const [select, list, key] of [[title, titleOptions(data), 'title']]) {
     select.add(new Option('Nincs', ''))
     for (const item of list) select.add(new Option(item.name, item.id, false, data[key] === item.id))
     for (const option of select.options)
@@ -56,13 +53,12 @@ export function showcase(player, icon, second) {
         option.text += ' · zárolva'
       }
   }
-  aura.onchange = () => glow(preview, aura.value)
   const form = document.querySelector('#profileEditor')
   const save = form.onsubmit
   form.onsubmit = async (e) => {
     e.preventDefault()
-    const values = { title: title.value, aura: aura.value }
-    if (values.title !== (data.title || '') || values.aura !== (data.aura || '')) {
+    const values = { title: title.value, aura: data.aura || '' }
+    if (values.title !== (data.title || '')) {
       const button = form.querySelector('.primary')
       if (button.disabled) return
       button.disabled = true
@@ -70,7 +66,7 @@ export function showcase(player, icon, second) {
         await clubCall('style', values)
         Object.assign(currentAccount().rewards, values)
       } catch {
-        form.querySelector('.profileError').textContent = 'Nem sikerült menteni a címet és a keretet.'
+        form.querySelector('.profileError').textContent = 'Nem sikerült menteni a címet.'
         return
       } finally {
         button.disabled = false
@@ -107,7 +103,7 @@ export function seasonPanel(bar, monthlyOnly = false) {
    monthlyOnly
      ? ''
      : `<h3>Összesített kihívások</h3>${rows([...titles, ...auras, ...secrets])}
- <small>A címeket és kereteket a profilodon választhatod ki. A titkos bábuk a készleteid közé kerülnek.</small>`
+ <small>A címet a profilodnál, a kereteket a fehér huszárnál választhatod ki. A titkos bábuk a készleteid közé kerülnek.</small>`
  }`
   }
   if (account.rewards) render(account.rewards)

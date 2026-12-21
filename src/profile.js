@@ -109,6 +109,10 @@ export function score(players, match) {
   if (mode === 'local') players.local.rating = opponent - change
   if (outcome) {
     match.rewardUndo = { player: recordResult(players.player, own, outcome === side) }
+    if (outcome === side && match.game?.isCheckmate() && !match.timeout) {
+      const p = players.player.progress
+      p.mates = (p.mates || 0) + 1
+    }
     if (mode === 'local')
       match.rewardUndo.local = recordResult(players.local, opponent, outcome !== 'draw' && outcome !== side)
   }

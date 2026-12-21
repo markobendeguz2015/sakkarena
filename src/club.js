@@ -66,11 +66,10 @@ export function clubPanels(modal, back) {
       `<div class="wheelClip"><div class="prizeWheel" aria-hidden="true"></div></div>
  <button class="primary" disabled>Pörgetés ingyen</button>
  <small>Naponta egyszer, budapesti éjféltől. Először a hiányzó kereteket kapod meg.</small>
- <label>Profilkereted<select disabled></select></label><small></small>`,
+ <small>A keretet a fehér huszárnál állíthatod be.</small><small id="giftId"></small>`,
     )
     const disk = find('.prizeWheel'),
       spin = find('button'),
-      select = find('select'),
       status = find('output')
     disk.style.background =
       'conic-gradient(from -30deg,' +
@@ -86,35 +85,16 @@ export function clubPanels(modal, back) {
       account.frame = data.frame
       account.player.owned = data.owned
       decorate(document.querySelector('#player .portrait'))
-      select.replaceChildren(
-        new Option('Keret nélkül', -1),
-        ...data.frames.map((i) => new Option(frames[i], i)),
-      )
-      select.value = data.frame
-      select.disabled = false
+      account.rewards = { ...account.rewards, frames: data.frames }
       spin.disabled = !data.ready
       if (!data.ready) spin.textContent = 'Ma már pörgettél'
-      find('label + small').textContent = 'Ajándékazonosítód · ' + account.id.slice(0, 10)
-    }
-    select.onchange = async () => {
-      select.disabled = true
-      try {
-        const frame = Number(select.value)
-        await clubCall('frame', { frame })
-        account.frame = frame
-        decorate(document.querySelector('#player .portrait'))
-        status.textContent = 'Keret mentve.'
-      } catch {
-        select.value = account.frame
-        status.textContent = 'Nem sikerült menteni.'
-      }
-      select.disabled = false
+      find('#giftId').textContent = 'Ajándékazonosítód · ' + account.id.slice(0, 10)
     }
     spin.onclick = async () => {
-      spin.disabled = select.disabled = true
+      spin.disabled = true
       try {
         const data = await clubCall('spin')
-        const turn = 'rotate(' + (1440 - data.frame * 60) + 'deg)'
+        const turn = 'rotate(' + (1440 - data.prize * 60) + 'deg)'
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
           await disk.animate([{ transform: 'rotate(0deg)' }, { transform: turn }], {
             duration: 2150,
@@ -122,7 +102,7 @@ export function clubPanels(modal, back) {
           }).finished
         disk.style.transform = turn
         show(data)
-        status.textContent = 'Nyereményed · ' + frames[data.frame] + ' keret!'
+        status.textContent = 'Nyereményed · ' + frames[data.prize] + ' keret!'
       } catch {
         status.textContent = 'Nyisd meg újra a kereket a napi állapot ellenőrzéséhez.'
       }

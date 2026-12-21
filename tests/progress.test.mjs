@@ -88,8 +88,8 @@ test('legacy wins earn trophies, rating charts exclude invalid scores and only s
   assert.equal(player.progress.best, 50)
 })
 
-test('the six existing boards stay free and reward boards unlock at 3, 10 and 24 stars', () => {
-  assert.equal(Object.keys(themes).filter((id) => unlockedBoard(id, 0)).length, 6)
+test('one starter board stays free and reward boards unlock at 3, 10 and 24 stars', () => {
+  assert.equal(Object.keys(themes).filter((id) => unlockedBoard(id, 0)).length, 1)
   assert.deepEqual(
     rewardBoards.map(([id, t]) => [id, t.stars]),
     [
@@ -136,4 +136,51 @@ test('city progress includes profile wins once, survives reload and follows undo
     assert.equal(hasItem(id, { wins: 0 }, { wins: goal }), true)
   }
   assert.equal(hasItem('lava', { wins: 100 }), false)
+})
+
+test('mate unlocks survive reload, do not double count and revert on undo', () => {
+  const people = profiles({ player: { progress: { mates: 59 } } })
+  const match = new Match()
+  match.options.side = 'b'
+  for (const move of ['f3', 'e5', 'g4', 'Qh4#']) match.play(move)
+  assert.equal(hasItem('inferno', people.player), false)
+  score(people, match)
+  const saved = profiles(JSON.parse(JSON.stringify(people)))
+  assert.equal(hasItem('inferno', saved.player), true)
+  score(saved, match)
+  assert.equal(saved.player.progress.mates, 60)
+  match.undo()
+  score(saved, match)
+  assert.equal(hasItem('inferno', saved.player), false)
+  assert.equal(hasItem('inferno', saved.player, { items: ['inferno'] }), true)
+})
+
+test('win targets, purchases and mate requirements unlock separate cosmetics', () => {
+  for (const [id, n] of Object.entries({
+    brazil: 100,
+    argentina: 400,
+    amsterdam: 650,
+    bamboo: 40,
+    cosmic: 655,
+  })) {
+    assert.equal(hasItem(id, { wins: n - 1 }), false)
+    assert.equal(hasItem(id, { wins: n }), true)
+    assert.equal(hasItem(id, { wins: 0 }, { items: [id] }), true)
+  }
+  assert.equal(unlockedBoard('cosmic', 0, [], false, 654), false)
+  assert.equal(unlockedBoard('cosmic', 0, [], false, 655), true)
+  assert.equal(hasItem('crystal', { wins: 900 }, { mates: 754 }), false)
+  assert.equal(hasItem('crystal', { wins: 900 }, { mates: 755 }), true)
+})
+
+test('new cosmetics keep their individual prices and targets', async () => {
+  const { boards, mates, cities } = await import('../src/catalog.js')
+  const prices = (list) => list.map((item) => item.price)
+  const goals = (list) => list.map((item) => item.goal)
+  const tables = Object.values(boards).filter((item) => item.goal)
+  assert.deepEqual(goals(tables), [40, 60, 80, 120, 190, 240, 300, 400, 500, 655])
+  assert.deepEqual(prices(tables), [300, 500, 750, 1000, 1250, 1750, 2500, 3500, 5000, 7500])
+  assert.deepEqual(goals(Object.values(mates)), [60, 80, 100, 120, 150, 200, 300, 400, 550, 755])
+  assert.deepEqual(prices(Object.values(mates)), [700, 900, 1200, 2000, 2800, 3600, 4700, 5400, 6600, 7700])
+  assert.deepEqual(prices([cities.brazil, cities.argentina, cities.amsterdam]), [1500, 3000, 5000])
 })

@@ -1,7 +1,7 @@
 import { setupHub, week, finish } from './hub.mjs'
 import { titles, auras, secrets, seasonItems, archive } from '../src/seasons.js'
 import { operations } from './operations.mjs'
-import { catalog, effects, cities, cost } from '../src/catalog.js'
+import { catalog, effects, hasItem, cost } from '../src/catalog.js'
 import { randomInt } from 'node:crypto'
 import { frames } from '../src/piece-sets.js'
 
@@ -36,8 +36,8 @@ export function club(db, now, ErrorType, owner) {
     }
     data.coins ??= 0
     data.items ??= []
-    for (const [key, city] of Object.entries(cities)) {
-      if (data.wins >= city.goal && !data.items.includes(key)) data.items.push(key)
+    for (const key of Object.keys(catalog)) {
+      if (!data.items.includes(key) && hasItem(key, null, data)) data.items.push(key)
     }
     if (data.questDate !== date.format(now())) {
       data.questDate = date.format(now())
@@ -143,10 +143,9 @@ export function club(db, now, ErrorType, owner) {
       const remaining = frames.map((_, i) => i).filter((i) => !data.frames.includes(i))
       const prize = remaining.length ? remaining[randomInt(remaining.length)] : randomInt(frames.length)
       if (remaining.length) data.frames.push(prize)
-      data.frame = prize
       data.day = today
       write(id, data)
-      return { ...data, ready: false }
+      return { ...data, prize, ready: false }
     }
     if (path === '/frame') {
       if (body.frame !== -1 && !data.frames.includes(body.frame)) throw new ErrorType(403)

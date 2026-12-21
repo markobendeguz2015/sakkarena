@@ -1,11 +1,6 @@
 import { boards } from './catalog.js'
 export const themes = {
-  amethyst: { name: 'Ametiszt', light: '#f9e3d8', dark: '#665071', rim: '#312033' },
-  emerald: { name: 'Smaragd', light: '#ebedd8', dark: '#296550', rim: '#122e28' },
-  sapphire: { name: 'Zafír', light: '#e1efff', dark: '#325b91', rim: '#17283f' },
-  walnut: { name: 'Dióbarna', light: '#ffe1b7', dark: '#875134', rim: '#392116' },
-  wine: { name: 'Bordó', light: '#ffe6d8', dark: '#89374e', rim: '#381923' },
-  graphite: { name: 'Grafit', light: '#eeeff1', dark: '#505258', rim: '#232329' },
+  classic: { name: 'Alap', light: '#ffebcd', dark: '#805e54', rim: '#422e33' },
   sunrise: { name: 'Hajnal', light: '#ffe3b4', dark: '#ac4664', rim: '#58243c', stars: 3 },
   ice: { name: 'Jégpalota', light: '#d8fffc', dark: '#13778e', rim: '#0f344d', stars: 10 },
   cosmos: { name: 'Galaxis', light: '#e4cff9', dark: '#362775', rim: '#160f39', stars: 24 },
@@ -13,12 +8,12 @@ export const themes = {
   ...boards,
 }
 export const rewardBoards = Object.entries(themes).filter(([, theme]) => theme.stars)
-export const unlockedBoard = (id, stars, items = [], owner = false) =>
+export const unlockedBoard = (id, stars, items = [], owner = false, wins = 0) =>
   Object.hasOwn(themes, id) &&
   (!themes[id].owner || owner) &&
-  (!themes[id].price || items.includes(id)) &&
+  (!themes[id].price || items.includes(id) || wins >= themes[id].goal) &&
   (!themes[id].stars || stars >= themes[id].stars)
-export const defaultTheme = 'amethyst'
+export const defaultTheme = 'classic'
 
 // Use one canvas for either renderer. Only the colours change, so the marble
 // veins and highlights stay aligned with the same squares in both views.
@@ -26,7 +21,37 @@ export function boardSurface(onLoad) {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   const marble = new Image()
-  let current
+  let current, still, timer
+  function shimmer() {
+    clearTimeout(timer)
+    if (!['cosmic', 'polarBoard'].includes(current)) {
+      still = null
+      return
+    }
+    if (!still) {
+      still = document.createElement('canvas')
+      still.width = still.height = canvas.width
+      still.getContext('2d').drawImage(canvas, 0, 0)
+    }
+    if (!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const phase = performance.now() / 1600
+      ctx.drawImage(still, 0, 0)
+      ctx.save()
+      ctx.globalCompositeOperation = 'screen'
+      for (let i = 0; i < 6; i++) {
+        const x = 800 + 870 * Math.sin(phase * 0.42 + i)
+        const y = 800 + 760 * Math.cos(phase * 0.7 + i * 13)
+        const light = ctx.createRadialGradient(x, y, 0, x, y, 480)
+        light.addColorStop(0, current === 'polarBoard' ? '#3dffbd55' : '#ba65ff55')
+        light.addColorStop(1, '#708fff00')
+        ctx.fillStyle = light
+        ctx.fillRect(x - 480, y - 480, 960, 960)
+      }
+      ctx.restore()
+      onLoad?.()
+    }
+    timer = setTimeout(shimmer, 160)
+  }
 
   function paint() {
     const { light, dark } = themes[current]
@@ -55,7 +80,39 @@ export function boardSurface(onLoad) {
         ctx.clip()
         ctx.strokeStyle = '#ffffff55'
         ctx.lineWidth = 2
-        if (current === 'ocean') {
+        if (themes[current].goal && current !== 'obsidian') {
+          ctx.globalAlpha = 0.32
+          ctx.strokeStyle = '#fffddd'
+          ctx.fillStyle = '#fffddd'
+          if (current === 'bamboo' || current === 'marble') {
+            ctx.rotate(current === 'marble' ? 0.82 : 0.16)
+            for (let x = -120; x < 130; x += 31) {
+              ctx.beginPath()
+              for (let y = -145; y <= 145; y += 5)
+                ctx.lineTo(x + (current === 'marble' ? 12 : 2) * Math.sin(i + x + y / 22) + Math.sin(y), y)
+              ctx.stroke()
+            }
+          } else if (current === 'neon' || current === 'pharaoh') {
+            ctx.strokeStyle = current === 'neon' ? '#47ffff' : '#ffe465'
+            ctx.lineWidth = 5
+            ctx.strokeRect(-95, -95, 190, 190)
+            if (current === 'pharaoh') {
+              ctx.rotate(Math.PI / 4)
+              ctx.strokeRect(-55, -55, 110, 110)
+            }
+          } else if (current === 'cosmic' || current === 'polarBoard') {
+            for (let j = 0; j < 65; j++) {
+              ctx.fillRect(Math.sin(i + j * 76) * 99, Math.cos(j * 11 + i) * 98, 3, 3)
+              ctx.fillStyle = current === 'polarBoard' ? '#45ffd007' : '#ec78ff08'
+              ctx.fillRect(j * 4 - 128, Math.sin(j / 14 + i) * 38 - 45, 50, 90)
+              ctx.fillStyle = '#ffffff'
+            }
+          } else {
+            ctx.font = '110px serif'
+            ctx.textAlign = 'center'
+            ctx.fillText({ blossom: '✿', bloodmoon: '☾', heaven: '✧' }[current], 0, 38)
+          }
+        } else if (current === 'ocean') {
           for (let j = -100; j < 110; j += 22) {
             ctx.beginPath()
             for (let x = -100; x <= 100; x += 3) ctx.lineTo(x, j + 9 * Math.sin(x / 27 + i))
@@ -150,7 +207,11 @@ export function boardSurface(onLoad) {
   // Keep the WebGL texture size stable while the image loads.
   canvas.width = canvas.height = 1600
   marble.onload = () => {
-    if (current) paint()
+    if (current) {
+      still = null
+      paint()
+      shimmer()
+    }
     onLoad?.()
   }
   marble.src = new URL('../assets/stone.webp', import.meta.url).href
@@ -159,7 +220,9 @@ export function boardSurface(onLoad) {
     setTheme(id) {
       if (current === id) return false
       current = id
+      still = null
       paint()
+      shimmer()
       return true
     },
   }

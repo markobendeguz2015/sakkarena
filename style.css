@@ -3962,3 +3962,29 @@ dialog:has(#management) {
 @media (min-width:1001px) and (max-width:1120px) {
   #topbar #categories .trigger { padding-inline:6px; }
 }
+
+/* ChessShop */
+dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
+#shop .legend {padding:12px 16px;border:1px solid #ffffff30;background:#120d2359;border-radius:14px}
+#shop summary {cursor:pointer;font-weight:700;color:var(--gold)}
+.legend ol {display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;padding:0;list-style:none}
+.legend li::before {content:'';display:inline-block;width:17px;height:17px;border-radius:5px;margin-right:8px;vertical-align:middle;background:linear-gradient(115deg,var(--start),var(--end))}
+.shopViews,.shelfTitle {display:flex;align-items:center;gap:6px;margin-top:16px}
+#shop .shelfTitle h3 {margin:0 auto 0 0;font-size:17px}
+.shelfTitle button,.shopViews button {border:1px solid #ffffff33;padding:6px 12px;border-radius:12px;color:inherit;background:#ffffff0b;min-height:38px}
+.shelfTitle button {font-size:23px;line-height:1;width:40px}
+.shopViews button[aria-pressed=true] {background:var(--gold);color:#281932}
+#shop .goods {display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:clamp(157px,42vw,194px);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-color:#887399 #19132b;padding:10px 0 14px;margin:0}
+#shop.gridView .goods {grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
+#shop.gridView .shelfTitle button {display:none}
+#shop .goods article {scroll-snap-align:start;padding:0 10px 12px;overflow:hidden;gap:8px;border-color:var(--start);background:linear-gradient(125deg,#151129bc,#19122ae6),linear-gradient(125deg,var(--start),var(--end))}
+#shop .rarity {width:calc(100% + 20px);padding:4px;background:linear-gradient(115deg,var(--start),var(--end));color:#100e23;font-size:12px;font-weight:800}
+#shop .goods strong {font-size:15px}
+#shop .goods i {width:100%;height:72px;background-size:36px 36px}
+#shop .goods .secondary {margin-top:auto}
+#shop .goods button:focus-visible,#shop .goods button:hover:not(:disabled) {border-color:var(--start)}
+#shop .goods button:disabled {opacity:.82}
+#cosmetics {display:grid;gap:12px;margin:14px 0}
+#cosmetics label {display:grid;gap:5px}
+#cosmetics select {width:100%;min-width:0}
+.shopBalance {color:var(--gold);font-weight:700;margin-bottom:12px}

@@ -119,3 +119,161 @@ export function rareMove(board, move, set) {
     }
   })
 }
+
+// A separate top-layer canvas works both above the shop preview and before the result dialog.
+export async function playMate(id, origin) {
+  if (reduced() || document.getElementById('mateStage')) return
+  const stage = document.createElement('dialog')
+  stage.id = 'mateStage'
+  stage.ariaLabel = 'Sakk-matt'
+  stage.style.cssText = 'background:transparent;border:0;box-shadow:none;padding:0;overflow:visible'
+  document.body.append(stage)
+  stage.showModal()
+  const duration = 1750
+  const colors = {
+    inferno: '#ff6722',
+    freeze: '#99edff',
+    tornado: '#b7d4ff',
+    meteor: '#ffac50',
+    sakura: '#ff94cd',
+    dragon: '#6affb7',
+    abyss: '#9356ff',
+    royalty: '#ffd65e',
+    supernova: '#69aaff',
+    crystal: '#77ffff',
+  }
+  const tone = colors[id]
+  const tau = Math.PI * 2
+  layer(stage, duration, (c, w, h, t) => {
+    const unit = Math.min(w, h, 850)
+    const travel = Math.min(1, t * 2.4) ** 2
+    c.translate(
+      w / 2 + ((origin?.x ?? w / 2) - w / 2) * (1 - travel),
+      h / 2 + ((origin?.y ?? h / 2) - h / 2) * (1 - travel),
+    )
+    c.scale(unit, unit)
+    c.globalAlpha = Math.min(1, t * 9, (1 - t) * 6)
+    function glow(x, y, r, color) {
+      const g = c.createRadialGradient(x, y, 0, x, y, r)
+      g.addColorStop(0, color)
+      g.addColorStop(1, color + '00')
+      c.fillStyle = g
+      c.fillRect(x - r, y - r, r * 2, r * 2)
+    }
+    function glyph(text, x, y, size, color) {
+      c.fillStyle = color
+      c.font = 'bold ' + Math.round(size * 1000) + 'px serif'
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.save()
+      c.translate(x, y)
+      c.scale(0.001, 0.001)
+      c.fillText(text, 0, 0)
+      c.restore()
+    }
+    const burst = Math.max(0, (t - 0.36) / 0.64)
+    glow(0, 0, 0.62, tone)
+    if (id === 'abyss') {
+      c.fillStyle = '#090317'
+      c.beginPath()
+      c.arc(0, 0, 0.18 * t, 0, tau)
+      c.fill()
+    }
+    if (id === 'meteor') {
+      for (let i = 0; i < 34; i++) {
+        const d = Math.max(0, 0.36 - t) * 2 + i * 0.009
+        if (!burst) glow(d, -d, 0.066 - i * 0.0016, i ? tone : '#ffffff')
+      }
+    }
+    if (id === 'dragon') {
+      const x = -0.48 + 0.15 * Math.sin(t * 4)
+      c.save()
+      c.scale(-1, 1)
+      glyph('🐉', -x, -0.15, 0.26, tone)
+      c.restore()
+      for (let i = 0; i < 34; i++) {
+        const q = (i / 34 + t * 3) % 1
+        glow(
+          x * (1 - q),
+          -0.14 * (1 - q) + Math.sin(i * 7 + t * 34) * q * 0.038,
+          0.026 + q * 0.036,
+          i % 2 ? '#ff5428' : '#ffce42',
+        )
+      }
+    }
+    if (id === 'royalty') glyph('♛', 0, -0.17 - 0.38 * (1 - Math.min(1, t * 2)) ** 3, 0.28, '#ffe690')
+    if (id === 'supernova') glow(0, 0, 0.1 + burst * 0.8, '#fffaff')
+    for (let i = 0; i < 135; i++) {
+      const p = i / 135,
+        a = i * 2.4,
+        speed = 0.45 + (0.52 * (i % 11)) / 10
+      const phase = (p + t * speed) % 1
+      const r = 0.04 + speed * burst ** 0.65
+      let x = Math.cos(a) * r,
+        y = Math.sin(a) * r
+      const col = i % 3 ? tone : '#fff4dc'
+      if (id === 'sakura') {
+        x = Math.cos(a) * 0.75 + 0.08 * Math.sin(9 * t + i)
+        y = phase * 1.6 - 0.8
+        c.fillStyle = i % 2 ? '#ffcce4' : '#ff81b6'
+        c.beginPath()
+        c.ellipse(x, y, 0.017, 0.007, a + t * 5, 0, tau)
+        c.fill()
+      } else if (id === 'inferno') {
+        x = Math.sin(a) * (0.23 - 0.18 * phase) + Math.sin(t * 20 + i) * 0.024
+        glow(x, 0.17 - phase * 0.62, 0.045 * (1 - phase) + 0.007, phase < 0.26 ? '#ffed68' : tone)
+      } else if (id === 'tornado' || id === 'abyss') {
+        const radius = id === 'abyss' ? 0.15 * t + 0.48 * (1 - phase) ** 2 : 0.04 + 0.32 * p
+        x = radius * Math.cos(a + t * 12)
+        y = radius * Math.sin(a + t * 12) * 0.35 + (id === 'tornado' ? 0.22 - p * 0.6 : -0.29 * x)
+        glow(x, y, 0.014, col)
+      } else if (id === 'crystal' || id === 'freeze') {
+        if (id === 'crystal') {
+          x = Math.sin(a) * 0.82 - 0.21 * t
+          y = phase * 1.6 - 0.8
+        }
+        c.save()
+        c.translate(x, y)
+        c.rotate(id === 'freeze' ? a + t : -0.3)
+        c.fillStyle = col
+        c.beginPath()
+        c.moveTo(-0.008, 0)
+        c.lineTo(0, -0.032)
+        c.lineTo(0.01, 0)
+        c.lineTo(0, 0.018)
+        c.fill()
+        c.restore()
+      } else if (burst || id === 'royalty') {
+        if (id === 'royalty') {
+          x = Math.sin(a) * 0.59
+          y = phase * 1.5 - 0.75
+        }
+        glow(x, y, 0.013, col)
+        if (id === 'supernova' || id === 'meteor') {
+          c.strokeStyle = col
+          c.lineWidth = 0.0018
+          c.beginPath()
+          c.moveTo(x * 0.62, y * 0.62)
+          c.lineTo(x, y)
+          c.stroke()
+        }
+      }
+    }
+    const size = id === 'abyss' ? 0.19 * (1 - t) ** 3 : 0.18 * Math.max(0, 1 - burst * 3)
+    if (size > 0.01) glyph('♚', 0, 0, size, id === 'freeze' ? '#d2ffff' : '#fff6e3')
+    if (burst) {
+      c.shadowColor = '#121129'
+      c.shadowBlur = 14
+      glyph('MATT', 0, 0.08, 0.102 * Math.min(1, burst * 6), '#ffffff')
+    }
+  })
+  await new Promise((resolve) => {
+    const timer = setTimeout(resolve, duration)
+    stage.onclose = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+  })
+  stage.close()
+  stage.remove()
+}

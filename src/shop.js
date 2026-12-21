@@ -1,13 +1,26 @@
 import { hub } from './hub.js'
-import { cityWins, hasItem, cost, cities, boards, effects, catalog } from './catalog.js'
+import { progressFor, mates, hasItem, cost, cities, boards, effects, catalog } from './catalog.js'
 import { clubCall, currentAccount } from './account.js'
-import { celebrateWin } from './effects.js'
+import { celebrateWin, playMate } from './effects.js'
 import { refreshRewards } from './showcase.js'
+
+const tiers = [
+  [100, 'Gyakori', 'Fehér', '#dce3f0'],
+  [500, 'Nem mindennapi', 'Zöld', '#61e29a'],
+  [1000, 'Ritka', 'Kék', '#5aabff'],
+  [2000, 'Epikus', 'Lila', '#be87ff'],
+  [3500, 'Legendás', 'Narancs', '#ffa04b'],
+  [5000, 'Mitikus', 'Piros', '#ff596e'],
+  [Infinity, 'Exotikus', 'Kék–lila', '#6380ff', '#bb60ff'],
+]
+const tint = ([, , , start, end]) => `--start:${start};--end:${end || start}`
+const legend = tiers.map((t) => `<li style="${tint(t)}"><b>${t[1]}</b> · ${t[2]}</li>`).join('')
 
 export async function shop(modal, back, player, apply) {
   const account = currentAccount()
-  modal('ChessShop', '<section id="shop">Egyenleg betöltése…</section>')
+  modal('Arénabolt', '<section id="shop">Egyenleg betöltése…</section>')
   const root = document.getElementById('shop')
+  let grid = false
   function render(data) {
     const { coins, chain, bonus, played, victory, effect } = data
     const cards = (list) =>
@@ -20,10 +33,14 @@ export async function shop(modal, back, player, apply) {
             : item.symbol
               ? `<span>${item.symbol}</span>`
               : `<i style="--a:${item.light};--b:${item.dark}"></i>`
-          return `<article>${art}<strong>${item.name}</strong>
- ${item.landmark ? `<small>${item.landmark}</small>${!own ? `<small>Ingyen · ${cityWins(player, data)} / ${item.goal} győzelem</small>` : ''}` : ''}
+          const tier = tiers.find(([limit]) => item.price <= limit)
+          const mate = Object.hasOwn(mates, id)
+          const action = mate ? 'Huszár · Beállítások' : effect === id ? 'Kikapcsolás' : 'Használat'
+          return `<article style="${tint(tier)}"><div class="rarity">${tier[1]}</div>${art}<strong>${item.name}</strong>
+ ${item.landmark ? `<small>${item.landmark}</small>` : ''}
+ ${item.goal && !own ? `<small>${progressFor(id, player, data)} / ${item.goal} ${mate ? 'matt' : 'győzelem'}</small>` : ''}
  ${item.symbol ? '<button class="try" data-preview="' + id + '">Előnézet</button>' : ''}
- <button class="secondary" data-item="${id}" ${!own && coins < price ? 'disabled' : ''}>${own ? (effect === id ? 'Kikapcsolás' : 'Használat') : (price < item.price ? '<s>' + item.price + '</s> ' : '') + price + ' érme'}</button></article>`
+ <button class="secondary" data-item="${id}" ${!own && coins < price ? 'disabled' : ''}>${own ? action : (price < item.price ? '<s>' + item.price + '</s> ' : '') + price + ' érme'}</button></article>`
         })
         .join('')
     const wallet = account
@@ -35,25 +52,50 @@ export async function shop(modal, back, player, apply) {
  <div class="taskLine">Nyerj egy partit <b>${victory ? '✓ ' : ''}+15</b></div>
  <small>Minden győzelemért további 10 érme jár. Két bejelentkezett játékos gyors- és versenypartijai számítanak, ha mindketten léptek.</small>`
       : '<div class="wallet">Az érmegyűjtéshez és a vásárláshoz jelentkezz be.<button class="primary" data-login>Bejelentkezés</button></div>'
-    root.innerHTML = `<button class="secondary" data-hub>Ajándékozás barátnak</button>${account ? '<div class="redeem"><input aria-label="Ajándékkód" placeholder="Ajándékkód" maxlength="32"><button class="secondary" data-redeem>Beváltás</button></div><output role="status"></output>' : ''}
+    const row = (title, id, list) => `<div class="shelfTitle"><h3 id="${id}">${title}</h3>
+      <button data-step="-1" aria-label="${title} balra">‹</button><button data-step="1" aria-label="${title} jobbra">›</button></div>
+      <div tabindex="0" aria-labelledby="${id}" class="goods boards ${list === cities ? 'cities' : ''}">${cards(list)}</div>`
+    root.innerHTML = `<div class="shopBalance">${account ? '◈ ' + coins + ' Arénaérme' : 'Vendég'}</div><details class="legend"><summary>Ritkasági sorrend</summary><ol>${legend}</ol></details>
+ <div class="shopViews"><button data-layout="row" aria-pressed="${!grid}">Vízszintes</button><button data-layout="grid" aria-pressed="${grid}">Rácsnézet</button></div>
+ ${row('Különleges hátterek', 'shopScenes', cities)}
+ ${row('Mattanimációk', 'shopMates', mates)}
+ ${row('Sakktáblák', 'shopBoards', boards)}
+ ${row('Győzelmi animációk', 'shopEffects', effects)}
+ <button class="secondary" data-hub>Ajándékozás barátnak</button>${account ? '<div class="redeem"><input aria-label="Ajándékkód" placeholder="Ajándékkód" maxlength="32"><button class="secondary" data-redeem>Beváltás</button></div><output role="status"></output>' : ''}
  ${data.double ? '<p>Dupla érme esemény · a feltüntetett alapjutalmak kétszerese jár!</p>' : ''}
  ${data.sale ? '<p>Akció · −' + data.sale.percent + '% · ' + new Date(data.sale.until).toLocaleString('hu-HU') + '-ig</p>' : ''}
  ${wallet}
- <h3 id="shopScenes">Különleges hátterek</h3><small>A profilod minden győzelme számít. A háttereket érmékért is megveheted.</small><div class="goods boards cities">${cards(cities)}</div>
- <h3 id="shopEffects">Győzelmi animációk</h3><div class="goods">${cards(effects)}</div>
- <h3 id="shopBoards">Sakktáblák</h3><div class="goods boards">${cards(boards)}</div>
  <button class="secondary" data-back>${back ? 'Vissza a jutalmakhoz' : 'Vissza a játékhoz'}</button>`
   }
   let busy = false
   root.onclick = async (e) => {
     const button = e.target.closest('button')
     if (!button || busy) return
-    if (button.hasAttribute('data-hub'))
-      return hub(modal, player, () => shop(modal, back, player, apply), 2)
+    if (button.dataset.layout) {
+      grid = button.dataset.layout === 'grid'
+      root.classList.toggle('gridView', grid)
+      for (const b of root.querySelectorAll('[data-layout]')) b.setAttribute('aria-pressed', b === button)
+      return
+    }
+    if (button.dataset.step) {
+      const rail = button.parentElement.nextElementSibling
+      rail.scrollBy({
+        left: Number(button.dataset.step) * (rail.firstElementChild.offsetWidth + 12),
+        behavior: 'smooth',
+      })
+      return
+    }
+    if (button.hasAttribute('data-hub')) return hub(modal, player, () => shop(modal, back, player, apply), 2)
     if (button.hasAttribute('data-back')) return back ? back() : document.getElementById('modal').close()
-    if (button.dataset.preview) return celebrateWin(button.dataset.preview)
+    if (button.dataset.preview) {
+      const key = button.dataset.preview
+      return mates[key] ? playMate(key) : celebrateWin(key)
+    }
     const id = button.dataset.item
-    if (Object.hasOwn(cities, id) && hasItem(id, player, account?.rewards)) return apply(id)
+    if (hasItem(id, player, account?.rewards)) {
+      if (mates[id]) return document.getElementById('settings').click()
+      if (boards[id] || cities[id]) return apply(id)
+    }
     if (!account) return document.getElementById('account').click()
     if (button.hasAttribute('data-redeem')) {
       busy = true
@@ -75,10 +117,11 @@ export async function shop(modal, back, player, apply) {
     button.disabled = true
     try {
       if (buy) account.rewards = await clubCall('buy', { item: id, quotedPrice: cost(id, data.sale) })
-      else if (boards[id] || cities[id]) return apply(id)
       else account.rewards = await clubCall('effect', { item: data.effect === id ? '' : id })
       if (root.isConnected) {
+        const offsets = [...root.querySelectorAll('.goods')].map((el) => el.scrollLeft)
         render(account.rewards)
+        root.querySelectorAll('.goods').forEach((el, i) => (el.scrollLeft = offsets[i]))
         if (!buy && account.rewards.effect) celebrateWin(id)
       }
     } catch {

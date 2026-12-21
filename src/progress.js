@@ -11,6 +11,7 @@ export function progress(data) {
   return {
     stars: count(data?.stars),
     games: count(data?.games),
+    ...(count(data?.mates) && { mates: data.mates }),
     playedDay: count(data?.playedDay),
     wonDay: count(data?.wonDay),
     puzzleDay: count(data?.puzzleDay),

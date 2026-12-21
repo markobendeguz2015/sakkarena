@@ -1,9 +1,11 @@
+import { cityWins } from './catalog.js'
+import { cosmetics, selectedMate } from './cosmetics.js'
 import { navigation } from './navigation.js'
 import { rankBadge } from './ranks.js'
 import { hub } from './hub.js'
 import { startNotices } from './notices.js'
 import { shop } from './shop.js'
-import { rareMove, celebrateWin } from './effects.js'
+import { rareMove, celebrateWin, playMate } from './effects.js'
 import { seasonPanel, showcase, titleName, refreshRewards } from './showcase.js'
 import { decorate, clubPanels } from './club.js'
 import { CompetitionGame, competitionSummary } from './competition.js'
@@ -59,7 +61,13 @@ try {
 } catch {
   players = profiles()
 }
-if (signedInPlayer()) players.player = signedInPlayer()
+if (signedInPlayer()) {
+  players.player = signedInPlayer()
+  // Seed the new profile counter once with the older confirmed online total.
+  const mates = currentAccount().rewards?.mates
+  if (mates && !players.player.progress?.mates)
+    players.player.progress = { ...players.player.progress, mates }
+}
 restoreBackground(players.player)
 function saveProfiles(sync = true) {
   try {
@@ -156,6 +164,7 @@ function draw(move) {
       boardStars(),
       currentAccount()?.rewards?.items,
       signedInPlayer()?.arena,
+      cityWins(players.player, currentAccount()?.rewards),
     )
   )
     match.options.theme = defaultTheme
@@ -985,17 +994,23 @@ async function result(winner) {
     match.game.isCheckmate() && !match.timeout && match.options.mateEffect && !reducedMotion.matches
   if (celebrate) {
     const finished = match
-    const flash = document.createElement('dialog')
-    flash.id = 'mateFlash'
-    flash.ariaLabel = 'Sakk-matt!'
-    document.body.append(flash)
-    flash.showModal()
-    await Promise.race([
-      new Promise((resolve) => flash.addEventListener('animationend', resolve, { once: true })),
-      new Promise((resolve) => setTimeout(resolve, 750)),
-    ])
-    flash.close()
-    flash.remove()
+    const animation = selectedMate(players.player)
+    if (animation) {
+      const king = match.game.board().flat().find(p => p?.type === 'k' && p.color === match.game.turn())
+      await playMate(animation, king && board.center(king.square))
+    } else {
+      const flash = document.createElement('dialog')
+      flash.id = 'mateFlash'
+      flash.ariaLabel = 'Sakk-matt!'
+      document.body.append(flash)
+      flash.showModal()
+      await Promise.race([
+        new Promise((resolve) => flash.addEventListener('animationend', resolve, { once: true })),
+        new Promise((resolve) => setTimeout(resolve, 750)),
+      ])
+      flash.close()
+      flash.remove()
+    }
     if (finished !== match || !match.game.isCheckmate()) return
   }
   const title =
@@ -1424,7 +1439,7 @@ $('settings').onclick = () => {
       ([id, theme]) => `
     <label>
       <input type="radio" name="theme" value="${id}" ${match.options.theme === id ? 'checked' : ''}
-        style="--light:${theme.light}; --dark:${theme.dark}" ${unlockedBoard(id, boardStars(), currentAccount()?.rewards?.items, signedInPlayer()?.arena) ? '' : 'disabled'}>
+        style="--light:${theme.light}; --dark:${theme.dark}" ${unlockedBoard(id, boardStars(), currentAccount()?.rewards?.items, signedInPlayer()?.arena, cityWins(players.player, currentAccount()?.rewards)) ? '' : 'disabled'}>
       <span>${theme.name}${theme.price ? '<small>ChessShop</small>' : theme.stars ? '<small>' + theme.stars + ' ★</small>' : ''}</span>${icon('check')}
     </label>`,
     )
@@ -1432,6 +1447,7 @@ $('settings').onclick = () => {
   modal(
     'Beállítások',
     '<button type="button" class="openSets" id="openSets"></button>' +
+      '<div id="cosmetics"></div>' +
       '<fieldset id="backgrounds"><legend>Háttér</legend></fieldset>' +
       '<fieldset id="boardThemes"><legend>Tábla színe</legend>' +
       swatches +
@@ -1473,6 +1489,7 @@ $('settings').onclick = () => {
       icon('download') +
       'Játszma mentése (PGN)</button>',
   )
+  cosmetics($('cosmetics'), players.player, notify)
   backgroundPicker($('backgrounds'), icon('check'), notify)
   setupCollection()
   $('myProfile').onclick = () => showProfile()
@@ -1504,6 +1521,7 @@ $('settings').onclick = () => {
         boardStars(),
         currentAccount()?.rewards?.items,
         signedInPlayer()?.arena,
+        cityWins(players.player, currentAccount()?.rewards),
       )
     )
       return
