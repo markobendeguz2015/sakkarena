@@ -79,25 +79,22 @@ export function drawChest(d, key, random = randomInt, purchased = false) {
 function roll(d, player, key, purchased) {
   const { options, winner } = drawChest(d, key, randomInt, purchased)
   const [name, , min, max, tier] = chests[winner]
-  let coins = randomInt(min, max + 1),
-    item
-  if (tier) {
-    const [low, high] = [
-      [500, 1000],
-      [1000, 2000],
-      [2000, 5000],
-      [5000, Infinity],
-    ][winner - 2]
-    const available = Object.keys(catalog).filter(
-      (k) => catalog[k].price > low && catalog[k].price <= high && !hasItem(k, player, d),
-    )
-    if (available.length) {
-      item = available[randomInt(available.length)]
+  const coins = purchased ? randomInt(20,51) : randomInt(30,81)
+  const week = Math.floor((Date.parse(d.questDate)/86400000+3)/7)
+  if(d.chestWeek?.week!==week)d.chestWeek={week,count:0}
+  const eligible = purchased ? winner>=4 : d.chestWeek.count<5
+  let item, set
+  if(eligible && tier){
+    const [low,high]=[[500,1000],[1000,2000],[2000,5000],[5000,Infinity]][winner-2]
+    const available=Object.keys(catalog).filter(k=>catalog[k].price>low&&catalog[k].price<=high&&!hasItem(k,player,d))
+    if(available.length){
+      item=available[randomInt(available.length)]
       d.items.push(item)
-    } else coins += low
+    }
   }
-  d.coins += coins
-  const set = exoticDrop(d, winner)
+  if(eligible)set=exoticDrop(d,winner)
+  if(!purchased && (item||set))d.chestWeek.count++
+  d.coins+=coins
   return {
     set: set?.id,
     options,

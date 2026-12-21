@@ -27,11 +27,11 @@ ${d.keys ? `<button class="secondary" data-action="key">Kulcsos láda · ${d.key
     })
     .join('')}</div>
 <details><summary>Exotikus bábukészletek · ${exoticSets.filter((s) => d.owned.includes(s.id)).length}/4</summary>
-<small>Csak Exotikus ládából szerezhetők meg. Minden ilyen nyitásnál kapsz egy hiányzó készletet a többi jutalom mellé.</small>
+<small>Csak Exotikus ládából szerezhetők meg. </small>
 ${exoticSets.map((s) => `<div class="chestLine"><span class="arenaPair" style="--gift:url(assets/sets/${s.id}.webp)"><i></i><i></i></span>${s.name} ${d.owned.includes(s.id) ? '✓' : '🔒'}</div>`).join('')}</details>
 <details><summary>A hat ládatípus</summary>
-<small>A Faláda mellé három különböző típus kerül. A szerver súlyozottan sorsol közülük. Kulccsal legalább Aranyláda jár. Ha már minden tárgyad megvan az adott kategóriából, érmét kapsz helyette.</small>
-${chests.map(([name, color, min, max, item], i) => `<div class="chestLine">${chest(i)}<div><strong>${name}</strong><small>${[max && min + '–' + max + ' érme', item && item + ' tárgy'].filter(Boolean).join(' + ')}</small></div></div>`).join('')}</details></article>`
+<small>A Faláda mellé három különböző típus kerül. A szerver súlyozottan sorsol közülük. Kulccsal legalább Aranyláda jár. </small>
+${chests.map(([name, color, min, max, item], i) => `<div class="chestLine">${chest(i)}<div><strong>${name}</strong><small></small></div></div>`).join('')}</details></article>`
 }
 export async function revealChest(root, { options, winner, notice, set }) {
   const speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 510
