@@ -37,3 +37,5 @@ export const winterPacks = {
   mythic: { name: '2 Misztikus láda', price: 4500, count: 2, inventory: 'mythicChests', winner: 4 },
   christmas: { name: 'Karácsonyi láda', price: 5000, count: 1, inventory: 'christmasChests', winner: 6 },
 }
+
+export const christmasActive = (day = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Budapest'}).format()) => day <= '2027-01-16'

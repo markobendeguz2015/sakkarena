@@ -1,4 +1,4 @@
-import { winterActive, winterPacks, holidayComplete } from './holiday.js'
+import { christmasActive, winterActive, winterPacks, holidayComplete } from './holiday.js'
 import { chestBundles, merchant } from './prizes.js'
 import { hub } from './hub.js'
 import { progressFor, mates, hasItem, cost, cities, boards, effects, catalog } from './catalog.js'
@@ -73,10 +73,10 @@ export async function shop(modal, back, player, apply) {
           'Téli Csomagok',
           'winterPacks',
           null,
-          Object.entries(winterPacks)
+          Object.entries(winterPacks).filter(([id])=>id !== 'christmas' || christmasActive(data.questDate))
             .map(
               ([id, pack]) =>
-                `<article class="winterCard" style="--start:#78d9ff;--end:#b384ff"><strong>${pack.name}</strong><span class="treasure" style="--metal:${id === 'christmas' ? '#83e7d4' : '#9d84ed'};font-size:12px"><i>❄</i></span><small>${id === 'christmas' ? '1 db · 20% esély karácsonyi tárgyra' : '2 db · garantált ládatípus'}</small><button class="secondary" data-winter="${id}" ${account && coins < pack.price ? 'disabled' : ''}>${pack.price} érme</button></article>`,
+                `<article class="winterCard" style="--start:#78d9ff;--end:#b384ff"><strong>${pack.name}</strong><span class="treasure" style="--metal:${id === 'christmas' ? '#83e7d4' : '#9d84ed'};font-size:12px"><i>❄</i></span><small>${id === 'christmas' ? '1 db · 20% esély karácsonyi tárgyra · Nyitható 2027. január 16-ig' : '2 db · garantált ládatípus'}</small><button class="secondary" data-winter="${id}" ${account && coins < pack.price ? 'disabled' : ''}>${pack.price} érme</button></article>`,
             )
             .join(''),
         )

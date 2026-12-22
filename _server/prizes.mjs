@@ -1,4 +1,4 @@
-import { winterActive, winterPacks, holidaySets, holidayItems } from '../src/holiday.js'
+import { christmasActive, winterActive, winterPacks, holidaySets, holidayItems } from '../src/holiday.js'
 import { exoticSets } from '../src/piece-sets.js'
 import { randomInt } from 'node:crypto'
 import { catalog, hasItem } from '../src/catalog.js'
@@ -110,7 +110,7 @@ function roll(d, player, key, purchased, forced) {
   if (!purchased && (item || set)) d.chestWeek.count++
   d.coins += coins
   return {
-    set: set?.id,
+    coins, item, set: set?.id,
     options,
     winner,
     notice:
@@ -138,12 +138,13 @@ export function christmasRoll(d, random = randomInt) {
   return {
     winner: 6,
     options: [0, 1, 4, 6],
-    set: set?.id,
+    coins, item, set: set?.id,
     notice:
       'Karácsonyi láda · ' + coins + ' Arénaérme' + (item ? ' + ' + (set?.name || catalog[item].name) : ''),
   }
 }
 export function prizeAction(d, b, player, fail) {
+  if (!christmasActive(d.questDate) && (b.action === 'christmas' || (b.action === 'winterBuy' && String(b.pack) === 'christmas'))) fail()
   if (b.action === 'winterBuy') {
     const pack = Object.hasOwn(winterPacks, b.pack) && winterPacks[b.pack]
     if (!winterActive || !pack || b.price !== pack.price || d.coins < pack.price) fail()

@@ -48,7 +48,7 @@ export function startNotices(sound) {
             '<h1>SakkArena</h1><p>Karbantartás zajlik. Hamarosan visszatérünk.</p><button class="primary">Tulajdonosi belépés</button>'
           gate.querySelector('button').onclick = () => {
             if (currentAccount()) {
-              sessionStorage.removeItem('sakkarena.session.v1')
+              localStorage.removeItem('sakkarena.session.v1')
               location.reload()
             } else document.getElementById('account').click()
           }
@@ -63,7 +63,7 @@ export function startNotices(sound) {
       if (data.warning) message('warning' + data.warning.id, 'Figyelmeztetés · ' + data.warning.detail)
     } catch (e) {
       if (e.status === 401 && currentAccount()) {
-        sessionStorage.removeItem('sakkarena.session.v1')
+        localStorage.removeItem('sakkarena.session.v1')
         location.reload()
       }
     } finally {

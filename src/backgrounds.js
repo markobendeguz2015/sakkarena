@@ -1,11 +1,12 @@
 // The scenery belongs to this browser, independently of any saved game or room.
+import { christmasActive } from './holiday.js'
 import { cities, hasItem } from './catalog.js'
 import { currentAccount, scoped } from './account.js'
 const baseKey = 'sakkarena.background.v1'
 let key = baseKey
 let player
 const available = (id) =>
-  Object.hasOwn(scenes, id) &&
+  (id !== 'lapland' || christmasActive()) && Object.hasOwn(scenes, id) &&
   ((!cities[id] && !scenes[id].art) || hasItem(id, player, currentAccount()?.rewards))
 export const scenes = {
   alkony: { name: 'Alkony', image: './assets/alkony.png', focus: '34%' },
@@ -92,3 +93,7 @@ export function backgroundPicker(fieldset, checkIcon, notify) {
 export function reconcileBackground() {
   if (!available(selected)) show(fallback)
 }
+
+setInterval(() => {
+  if (selected === 'lapland' && !christmasActive()) show(fallback)
+}, 1000)

@@ -8,7 +8,7 @@ import { createCommunity } from './community.mjs'
 import { gmailPage } from './gmail-page.mjs'
 
 const minute = 60_000
-const lifetime = 7 * 24 * 60 * minute
+const permanent = Number.MAX_SAFE_INTEGER
 const randomId = () => randomBytes(32).toString('base64url')
 const validId = (value) => typeof value === 'string' && /^[\w-]{43}$/.test(value)
 
@@ -176,7 +176,7 @@ export function createAccounts({
     db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(
       digest('session:' + token),
       id,
-      now() + lifetime,
+      permanent,
     )
     db.prepare('INSERT OR REPLACE INTO lastLogin VALUES(?,?)').run(id, now())
     return { token }
@@ -197,6 +197,7 @@ export function createAccounts({
       )
       .get(key, now())
     if (!row) throw new RequestError(401)
+    if (req.url === '/me') db.prepare('UPDATE sessions SET expires=? WHERE digest=? AND expires<?').run(permanent,key,permanent)
     const arena = row.address === arenaOwner
     if (arena && req.url === '/players' && typeof body.q === 'string' && body.q.includes('@')) {
       const address = digest('email:' + body.q.trim().toLowerCase())

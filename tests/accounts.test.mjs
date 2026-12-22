@@ -234,7 +234,9 @@ test('two devices share one profile, concurrent changes and other accounts stay 
   await post('logout', {}, a)
   assert.equal((await post('me', {}, a)).status, 401)
   assert.equal((await post('me', {}, b)).status, 200)
-  tick(7 * 86400000)
+  tick(365 * 86400000)
+  assert.equal((await post('me', {}, b)).status, 200)
+  await post('logout', {}, b)
   assert.equal((await post('me', {}, b)).status, 401)
 })
 

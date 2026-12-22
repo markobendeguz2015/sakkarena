@@ -58,7 +58,7 @@ Kattints a **Bejelentkezés** gombra. Telefonon a jobb felső sarokban lévő em
 
 **E-mailes kódot** akkor kérhetsz, ha a kiszolgálón külön beállították a levélküldést. A hatjegyű kód egyszer használható, 10 percig érvényes. Új kódot egy perc után kérhetsz. A játék adatbázisa a címről kulccsal képzett lenyomatot tárol. A Google-belépés és a kódos belépés külön profilokat használ akkor is, ha a cím megegyezik.
 
-Az első sikeres belépéskor létrejön a fiókod. Bejelölheted, hogy a játék átmásolja a vendégprofilodat az új fiókba. A játékosnevedet, profilképedet, győzelmeidet, vereségeidet és Élő-pontszámodat másik eszközön is eléred, ha ugyanazzal a fiókkal lépsz be. A megkezdett parti és a beállítások az eszközön maradnak. A **Fiókom → Kijelentkezés** után visszakapod a vendégprofilodat. A belépés a böngészőlapon legfeljebb 7 napig érvényes.
+Az első sikeres belépéskor létrejön a fiókod. Bejelölheted, hogy a játék átmásolja a vendégprofilodat az új fiókba. A játékosnevedet, profilképedet, győzelmeidet, vereségeidet és Élő-pontszámodat másik eszközön is eléred, ha ugyanazzal a fiókkal lépsz be. A megkezdett parti és a beállítások az eszközön maradnak. A **Fiókom → Kijelentkezés** után visszakapod a vendégprofilodat. A belépés a böngészőben kijelentkezésig érvényes.
 
 ## Visszavágó
 

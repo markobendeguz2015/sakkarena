@@ -44,7 +44,9 @@ async function call(path, body = {}, auth = false) {
 
 export async function restoreAccount() {
   try {
-    token = sessionStorage.getItem(sessionKey)
+    token = localStorage.getItem(sessionKey) || sessionStorage.getItem(sessionKey)
+    if (token) localStorage.setItem(sessionKey, token)
+    sessionStorage.removeItem(sessionKey)
     if (!token) return
     const saved = await call('me', {}, true)
     account = {
@@ -63,7 +65,7 @@ export async function restoreAccount() {
   } catch (error) {
     if (!token) return
     if (error.status === 401) {
-      sessionStorage.removeItem(sessionKey)
+      localStorage.removeItem(sessionKey)
       startupNotice = 'A bejelentkezés lejárt. Lépj be újra a profilodhoz.'
     } else startupNotice = unavailable
     token = null
@@ -140,7 +142,7 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
     '<label class="copyGuest"><input type="checkbox" name="copy">Új fióknál átmásolom a vendégprofilomat a képpel és az eredményekkel együtt.</label>'
   const close = () => $('modal').close()
   function signIn(token) {
-    sessionStorage.setItem(sessionKey, token)
+    localStorage.setItem(sessionKey, token)
     location.reload()
   }
   function show() {
@@ -155,7 +157,7 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
       const { active, error } = view(
         'Fiókom',
         '<p>Másik eszközön is eléred a profilodat, az eredményeidet és az Élő-pontszámodat, ha ugyanazzal a fiókkal lépsz be.</p>' +
-          '<p class="note">A bejelentkezés ezen a lapon legfeljebb 7 napig érvényes.</p>' +
+          '<p class="note">A bejelentkezés ebben a böngészőben kijelentkezésig érvényes.</p>' +
           '<button class="primary" id="editAccount">Saját profil</button>' +
           '<button class="secondary" id="reportPlayer">Játékos bejelentése</button>' +
           warning +
@@ -194,9 +196,9 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
         try {
           await call('logout', {}, true)
         } catch {
-          error('A szerver nem elérhető. A kijelentkezés csak ezen a lapon történt meg.')
+          error('A szerver nem elérhető. A kijelentkezés csak ebben a böngészőben történt meg.')
         }
-        sessionStorage.removeItem(sessionKey)
+        localStorage.removeItem(sessionKey)
         location.reload()
       }
       return
@@ -246,8 +248,8 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
       if (viaCode) viaCode.disabled = false
     }
     try {
-      sessionStorage.setItem('sakkarena.check', '1')
-      sessionStorage.removeItem('sakkarena.check')
+      localStorage.setItem('sakkarena.check', '1')
+      localStorage.removeItem('sakkarena.check')
       await renderGoogle(container, config, async ({ credential, proof }) => {
         if (!active() || container.hidden || inRoom()) return
         container.hidden = copy.disabled = true
@@ -300,8 +302,8 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
       submit.textContent = 'Küldés…'
       error('')
       try {
-        sessionStorage.setItem('sakkarena.check', '1')
-        sessionStorage.removeItem('sakkarena.check')
+        localStorage.setItem('sakkarena.check', '1')
+        localStorage.removeItem('sakkarena.check')
         const { challenge } = await call('code', { email })
         if (active()) codeForm(email, challenge)
       } catch (err) {
@@ -355,3 +357,7 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
   }
   button.onclick = show
 }
+
+window.addEventListener('storage', event => {
+  if (event.key === sessionKey && event.newValue !== token) location.reload()
+})

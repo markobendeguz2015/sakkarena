@@ -1,4 +1,4 @@
-import { winterPacks, holidaySets, holidayItems, holidayComplete } from './holiday.js'
+import { christmasActive, winterPacks, holidaySets, holidayItems, holidayComplete } from './holiday.js'
 import { catalog } from './catalog.js'
 import { dailyTasks } from './daily.js'
 import { exoticSets } from './piece-sets.js'
@@ -10,16 +10,16 @@ export function chestView(d) {
   const opened = d.dailyOpened === d.questDate
   const inventory = (action, n, label) =>
     n
-      ? `<div class="vaultActions"><strong>${label} · ${n} db</strong><button class="secondary" data-action="${action}">1 nyitása</button><button class="primary" data-action="${action}" data-count="5" ${n < 5 ? 'disabled' : ''}>5 nyitása egyszerre</button></div>`
+      ? `<div class="vaultActions"><strong>${label} · ${n} db</strong><button class="secondary" data-action="${action}">Láda kinyitása</button><button class="primary" data-action="${action}" data-count="5" ${n < 5 ? 'disabled' : ''}>5 nyitása egyszerre</button></div>`
       : ''
   return `<article class="dailyVault"><h3>Napi láda</h3>
 <button class="dailyBox" data-action="daily" ${opened ? 'disabled' : ''}>${chest(0)}<strong>${opened ? 'Ma már kinyitottad' : 'Kinyitom'}</strong></button>
 <small>Naponta egy ingyenes nyitás. Éjfélkor frissül budapesti idő szerint.</small></article>
-<article id="chests"><h3>Saját ládák · ${(d.chests || 0) + (d.purchasedChests || 0) + Object.values(winterPacks).reduce((n, p) => n + (d[p.inventory] || 0), 0)}</h3>
+<article id="chests"><h3>Saját ládák · ${(d.chests || 0) + (d.purchasedChests || 0) + Object.values(winterPacks).filter(p=>p.winner !== 6 || christmasActive(d.questDate)).reduce((n, p) => n + (d[p.inventory] || 0), 0)}</h3>
 ${inventory('open', d.chests, 'Jutalomláda')}
 ${inventory('purchased', d.purchasedChests, 'Vásárolt láda')}
 ${inventory('key', d.keys, 'Kulcsos láda')}
-${Object.entries(winterPacks)
+${Object.entries(winterPacks).filter(([id])=>id !== 'christmas' || christmasActive(d.questDate))
   .map(([id, pack]) =>
     inventory(
       id,
@@ -44,7 +44,7 @@ ${Object.entries(winterPacks)
 <small>Csak Exotikus ládából szerezhetők meg. </small>
 ${exoticSets.map((s) => `<div class="chestLine"><span class="arenaPair" style="--gift:url(assets/sets/${s.id}.webp)"><i></i><i></i></span>${s.name} ${d.owned.includes(s.id) ? '✓' : '🔒'}</div>`).join('')}</details>
 <details><summary>Karácsonyi gyűjtemény · ${holidayItems.filter((id) => d.items.includes(id)).length + holidaySets.filter((s) => d.owned.includes(s.id)).length}/6</summary>
-<small>20% esély egy még hiányzó karácsonyi tárgyra. A teljes gyűjtemény után 40% kedvezmény a mitikus és exotikus bolti tárgyakra. Az akciók közül a nagyobb kedvezmény érvényes.</small>
+<small>A karácsonyi láda és a Lappföld háttér 2027. január 16-ig használható. 20% esély egy még hiányzó karácsonyi tárgyra. A teljes gyűjtemény után 40% kedvezmény a mitikus és exotikus bolti tárgyakra. Az akciók közül a nagyobb kedvezmény érvényes.</small>
 ${holidayItems.map((id) => `<div class="taskLine">${catalog[id].name}<b>${d.items.includes(id) ? '✓' : '🔒'}</b></div>`).join('')}
 ${holidaySets.map((s) => `<div class="chestLine"><span class="arenaPair" style="--gift:url(assets/sets/${s.id}.webp)"><i></i><i></i></span>${s.name} ${d.owned.includes(s.id) ? '✓' : '🔒'}</div>`).join('')}
 ${holidayComplete(d) ? '<strong>Gyűjtemény kész · −40% aktív</strong>' : ''}</details>
@@ -54,20 +54,37 @@ ${chests.map(([name, color, min, max, item], i) => `<div class="chestLine">${che
 }
 export async function revealChest(root, reveal) {
   const results = reveal.results || [reveal]
-  const speed = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 510
   const stage = document.createElement('article')
   stage.className = 'opening'
-  stage.setAttribute('role', 'status')
   root.replaceChildren(stage)
+  root.removeAttribute('aria-busy')
   const modal = document.getElementById('modal')
   modal.scrollTop = 0
-  for (let step = 0; step < 4; step++) {
-    if (!stage.isConnected || !modal.open) return
-    stage.innerHTML = `<div class="chestResults">${results.map((r) => `<div>${chest(r.options[step])}<h3>${chests[r.options[step]][0]}</h3></div>`).join('')}</div>`
-    await new Promise((resolve) => setTimeout(resolve, speed))
+  const art = r => {
+    const item = catalog[r.item]
+    const picture = item?.landmark ? `<img src="assets/backgrounds/${r.item}-mini.webp" alt="${item.name}">`
+      : item?.light ? `<i style="background:repeating-conic-gradient(${item.light} 0 25%,${item.dark} 0 50%) 0 0/25% 25%"></i>`
+      : item?.symbol || ''
+    return `<span class="loot"><b>◈${r.coins}</b>${picture}${r.set ? `<i style="background:url(assets/sets/${r.set}.webp) 100% 0/600% 200%"></i>` : ''}</span>`
   }
-  if (!stage.isConnected || !modal.open) return
-  stage.innerHTML = `<h3>${results.length > 1 ? 'Öt láda jutalmai' : 'A ládád jutalma'}</h3><div class="chestResults">${results.map((r) => `<div>${chest(r.winner)}${r.set ? `<span class="arenaPair" style="--gift:url(assets/sets/${r.set}.webp)"><i></i><i></i></span>` : ''}<strong>${r.notice}</strong></div>`).join('')}</div><small>Bezárás <span data-seconds>10</span> másodperc múlva</small><button class="primary" data-dismiss>Rendben</button>`
+  stage.innerHTML = `<h3>${results.length===1 ? chests[reveal.winner][0] : 'Öt láda'}</h3>
+    <button class="unlock" aria-label="Ládák felnyitása">${results.map(r=>`<span class="vaultRow"><span class="boxArt" style="--metal:${chests[r.winner][1]}"><i></i><b>◆</b>${art(r)}</span><span class="lootName">${chests[r.winner][0]}</span></span>`).join('')}</button>
+    <small>Koppints a ládára!</small><button class="primary" data-dismiss hidden>Rendben</button>`
+  const button = stage.querySelector('.unlock')
+  await new Promise(resolve=>{
+    const finish = () => {modal.removeEventListener('close',finish); resolve()}
+    modal.addEventListener('close',finish)
+    button.onclick = finish
+  })
+  if (!modal.open || !stage.isConnected) return
+  button.disabled = true
+  button.classList.add('unlocked')
+  stage.querySelector('small').textContent = ''
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await new Promise(resolve=>setTimeout(resolve,900))
+  if (!modal.open || !stage.isConnected) return
+  stage.querySelectorAll('.lootName').forEach((el,i)=>el.textContent=results[i].notice)
+  stage.querySelector('small').innerHTML='Bezárás <span data-seconds>10</span> másodperc múlva'
+  stage.querySelector('[data-dismiss]').hidden=false
   await new Promise((resolve) => {
     let left = 10
     const done = () => {

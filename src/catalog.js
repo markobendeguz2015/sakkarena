@@ -50,7 +50,7 @@ export const mates = {
 }
 export const cities = {
   lapland: {
-    name: 'Lappföld',
+    name: 'Lappföld · 2027. január 16-ig',
     landmark: 'Karácsonyi fények és havas fenyők',
     price: 4500,
     focus: '25%',
