@@ -1,3 +1,4 @@
+import { Match } from '../src/game.js'
 import { Chess } from '../vendor/chess.js'
 import { dailyTasks, dailyScores } from '../src/daily.js'
 
@@ -16,7 +17,7 @@ export function advanceDaily(data, moves, side) {
 }
 
 // Reconstruct the computer game from moves. Never accept counters or prize amounts.
-export function computerProgress(data, body, ErrorType) {
+export function computerProgress(data, body, ErrorType, finished) {
   const { moves, side, date } = body
   if (
     date !== data.questDate ||
@@ -38,6 +39,25 @@ export function computerProgress(data, body, ErrorType) {
     }
   } catch {
     throw new ErrorType(400)
+  }
+  if (body.completed) {
+    if (
+      typeof body.id !== 'string' ||
+      !/^[a-f0-9-]{36}$/.test(body.id) ||
+      !body.options ||
+      body.options.side !== side ||
+      body.options.mode !== 'computer' ||
+      (body.ending && ![side, 'draw'].includes(body.ending))
+    )
+      throw new ErrorType(400)
+    let match
+    try {
+      match = new Match({ id: body.id, moves, options: body.options, times: body.times, ending: body.ending })
+    } catch {
+      throw new ErrorType(400)
+    }
+    if (!match.over || history.length < 2) throw new ErrorType(400)
+    finished?.(match)
   }
   return advanceDaily(data, history, side)
 }

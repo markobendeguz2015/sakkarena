@@ -3,7 +3,7 @@ import { tiers } from './shop.js'
 import { dashboard } from './admin.js'
 import { catalog } from './catalog.js'
 import { glow, seasonPanel } from './showcase.js'
-import { seasonLabel, titles, auras, cups, seasonItems } from './seasons.js'
+import { monthLabel, seasonLabel, titles, auras, cups, seasonItems } from './seasons.js'
 import { clubCall, currentAccount } from './account.js'
 import { frames, giftableSets } from './piece-sets.js'
 
@@ -138,7 +138,7 @@ export function clubPanels(modal, back) {
       ['ChessShop', Object.entries(catalog).map(([id, item]) => ({ id, name: item.name }))],
       ['Címek', titles],
       ['Animált keretek', auras],
-      [seasonLabel, seasonItems(month)],
+      [monthLabel(month) + ' · Havi jutalmak', seasonItems(month)],
       ['Trófeák', cups],
     ]) {
       const group = document.createElement('optgroup')

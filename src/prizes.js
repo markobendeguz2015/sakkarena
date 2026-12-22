@@ -8,12 +8,13 @@ export const chestBundles = new Map([
   [200, 16900],
 ])
 export const chests = [
-  ['Faláda', '#cf8952', 20, 50],
-  ['Ezüstláda', '#d5e0fa', 50, 150],
-  ['Aranyláda', '#ffc345', 150, 300, 'Ritka'],
-  ['Gyémántláda', '#52dafa', 300, 600, 'Epikus'],
-  ['Misztikus láda', '#cb82ff', 0, 0, 'Legendás vagy mitikus'],
-  ['Exotikus láda', '#7885ff', 0, 0, 'Exotikus'],
+  ['Faláda', '#cf8952', 1, 20],
+  ['Ezüstláda', '#d5e0fa', 1, 20],
+  ['Aranyláda', '#ffc345', 1, 20, 'Ritka'],
+  ['Gyémántláda', '#52dafa', 1, 20, 'Epikus'],
+  ['Misztikus láda', '#cb82ff', 1, 20, 'Legendás vagy mitikus'],
+  ['Exotikus láda', '#7885ff', 1, 20, 'Exotikus'],
+  ['Karácsonyi láda', '#82e3db', 1, 20, 'Karácsonyi'],
 ]
 export const achievements = [
   ['Villámgyors', 'Adj mattot 30 másodpercen belül', 100],
@@ -29,7 +30,7 @@ export const levelPrize = (n) =>
   n === 50
     ? 'Zenit bábukészlet'
     : n % 10 === 0
-      ? 'Aranyalma'
+      ? '2 Kincseskulcs'
       : n % 5 === 0
         ? 'Kincseskulcs'
         : n % 3 === 0

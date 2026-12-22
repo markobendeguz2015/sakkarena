@@ -1,3 +1,4 @@
+import { holidayComplete } from '../src/holiday.js'
 import { randomUUID } from 'node:crypto'
 const color = (value) => typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value)
 function valid(d) {
@@ -59,7 +60,8 @@ export function designer(db, visit, write, ErrorType) {
       db.prepare('DELETE FROM designs WHERE id=?').run(row.id)
     } else if (b.action === 'buy') {
       if (!row?.public || data.items.includes(row.id)) fail()
-      const { price } = JSON.parse(row.body)
+      const item = JSON.parse(row.body)
+      const price = Math.ceil(item.price * (item.tier >= 5 && holidayComplete(data) ? 0.6 : 1))
       if (price !== b.price || price > data.coins) fail()
       data.coins -= price
       data.items.push(row.id)

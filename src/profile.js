@@ -1,4 +1,4 @@
-import { progress, recordResult, undoResult } from './progress.js'
+import { progress, recordResult, undoResult, solveDaily } from './progress.js'
 import { chosenSet } from './piece-sets.js'
 
 export const avatars = ['n', 'q', 'r', 'b', 'k', 'p']
@@ -112,6 +112,7 @@ export function score(players, match) {
     if (outcome === side && match.game?.isCheckmate() && !match.timeout) {
       const p = players.player.progress
       p.mates = (p.mates || 0) + 1
+      if (mode === 'computer') solveDaily(players.player)
     }
     if (mode === 'local')
       match.rewardUndo.local = recordResult(players.local, opponent, outcome !== 'draw' && outcome !== side)

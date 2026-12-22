@@ -1,5 +1,11 @@
 import { trophies } from './progress.js'
-export const seasonLabel = 'Szezon · 2026/27'
+export const monthLabel = (
+  month = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' }).format().slice(0, 7),
+) =>
+  new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(
+    new Date(month + '-01T12:00Z'),
+  )
+export const seasonLabel = 'Havi kihívások'
 export const titles = [
   { id: 'bolt', name: 'Villámkirály', goal: 3, key: 'fast', hint: 'Győzelem 1 vagy 3 perces partiban' },
   { id: 'mate', name: 'Mattmester', goal: 5, key: 'mates', hint: 'Győzelem mattal' },

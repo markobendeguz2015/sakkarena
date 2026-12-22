@@ -62,8 +62,8 @@ export function boardSurface(onLoad) {
         ctx.fillRect(col * size, row * size, size, size)
       }
     }
-    if(themes[current].texture){
-      ctx.drawImage(themes[current].texture,0,0,canvas.width,canvas.height)
+    if (themes[current].texture) {
+      ctx.drawImage(themes[current].texture, 0, 0, canvas.width, canvas.height)
       return
     }
     if (!marble.naturalWidth) return
@@ -116,6 +116,11 @@ export function boardSurface(onLoad) {
             ctx.textAlign = 'center'
             ctx.fillText({ blossom: '✿', bloodmoon: '☾', heaven: '✧' }[current], 0, 38)
           }
+        } else if (current === 'christmasBoard') {
+          ctx.fillStyle = i % 2 ? '#f3d9a660' : '#265d4345'
+          ctx.font = '74px serif'
+          ctx.textAlign = 'center'
+          ctx.fillText(i % 3 ? '❄' : '✦', 0, 28)
         } else if (current === 'ocean') {
           for (let j = -100; j < 110; j += 22) {
             ctx.beginPath()

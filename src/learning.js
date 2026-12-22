@@ -20,7 +20,7 @@ export function learningMenu(modal, player, last, theme, running, save) {
         <p>${initialRating} pontról indulsz. A pontszámodat a parti eredménye és az ellenfél erőssége alapján számoljuk. Ez játékbeli becslés.</p>
       </div>
       <button id="daily" class="lesson"><span class="puzzleBadge">${sprite({ type: 'n', color: 'w' })}</span>
-        <span>Napi feladvány<small>${solved ? 'Ma már megoldottad' : 'Adj mattot egy lépésben!'}</small></span><b>›</b></button>
+        <span>Napi feladvány<small>${solved ? 'Mai jutalom teljesítve' : 'Adj mattot egy lépésben!'}</small></span><b>›</b></button>
       <button id="analyzeLast" class="lesson" ${last ? '' : 'disabled'}>
         <span class="puzzleBadge">${sprite({ type: 'q', color: 'w' })}</span>
         <span>Elemzés kérése<small>${last ? 'Utolsó befejezett parti · ' + last.history.length + ' lépés' : 'Az első parti után érhető el'}</small></span><b>›</b></button>

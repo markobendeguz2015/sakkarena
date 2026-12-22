@@ -233,6 +233,7 @@ function play(move) {
   online?.sync()
 }
 function timeExpired() {
+  recordComputerMove(match, null, notify)
   engine.cancel()
   clearSelection()
   const winner = updateScores()
@@ -846,6 +847,7 @@ function finishAction(ending) {
   engine.cancel()
   resetBoardInput()
   match.ending = ending
+  recordComputerMove(match, null, notify)
   match.review = null
   const winner = updateScores()
   save()
@@ -1646,7 +1648,7 @@ navigation({
   statistics: () => statisticsPanel(players.player, modal),
   live: () => lobby.showLive(),
   monthly: () => {
-    modal('2026/27-es havi kihívások', '<section id="monthTasks"></section>')
+    modal('Havi kihívások', '<section id="monthTasks"></section>')
     seasonPanel($('monthTasks'), true)
   },
   club: (tab) => hub(modal, players.player, () => $('modal').close(), tab),

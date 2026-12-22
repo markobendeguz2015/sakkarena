@@ -75,7 +75,7 @@ async function render() {
       return output
     })
     for (const [id, data] of sets)
-      if (!process.env.ONLY_SET || id === process.env.ONLY_SET)
+      if (!process.env.ONLY_SET || process.env.ONLY_SET.split(',').includes(id))
         await writeFile(path.join(__dirname, '../assets/sets', id + '.webp'), Buffer.from(data, 'base64'))
   } finally {
     await browser.close()

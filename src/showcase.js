@@ -1,5 +1,6 @@
+import { waitForDaily } from './daily-sync.js'
 import { currentAccount, clubCall } from './account.js'
-import { seasonLabel, titles, auras, secrets, seasonItems, archive } from './seasons.js'
+import { monthLabel, seasonLabel, titles, auras, secrets, seasonItems, archive } from './seasons.js'
 import { trophies } from './progress.js'
 import { gifts } from './piece-sets.js'
 
@@ -16,6 +17,7 @@ export function glow(picture, aura = currentAccount()?.rewards?.aura) {
 export async function refreshRewards() {
   const account = currentAccount()
   if (!account) return
+  await waitForDaily()
   const data = await clubCall('club')
   account.rewards = data
   account.player.owned = data.owned
@@ -92,12 +94,12 @@ export function seasonPanel(bar, monthlyOnly = false) {
       list
         .map((r) => {
           const done = data.owned.includes(r.id)
-          const name = r.name || (done ? gifts.find((s) => s.id === r.id).name : '???')
+          const name = r.name || gifts.find((s) => s.id === r.id).name
           return `<div class="taskLine"><span><strong>${name}</strong><small>${r.hint}</small></span><b>${done ? '✓' : (data[r.key] || 0) + ' / ' + r.goal}</b></div>`
         })
         .join('')
-    panel.innerHTML = `<summary>${seasonLabel} · ${data.monthly} havi győzelem</summary>
- <p>Két bejelentkezett játékos gyorspartija és versenypartija számít. A hónap budapesti idő szerint vált. A jutalmaid megmaradnak.</p>
+    panel.innerHTML = `<summary>${monthLabel(data.month)} · ${data.monthly} havi győzelem</summary>
+ <p>Gép ellen, gyors- és versenypartikban is teljesíthető. A hónap budapesti idő szerint vált. A jutalmaid megmaradnak.</p>
  ${rows(seasonItems(data.month))}
  ${
    monthlyOnly

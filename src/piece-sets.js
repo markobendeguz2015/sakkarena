@@ -1,3 +1,4 @@
+import { holidaySets } from './holiday.js'
 // Display-space colours for the two sides. The same models also produce the flat board atlases.
 export const pieceSets = [
   { id: 'wood', name: 'Fa', wins: 0, accent: '#eeb87d' },
@@ -141,6 +142,7 @@ export const exoticSets = [
   },
 ]
 export const gifts = [
+  ...holidaySets,
   ...exoticSets,
   {
     id: 'zenith',

@@ -1,4 +1,4 @@
-import {mates} from './catalog.js'
+import { mates } from './catalog.js'
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 function layer(parent, duration, paint) {
   const canvas = document.createElement('canvas')
@@ -142,6 +142,7 @@ export async function playMate(id, origin) {
     royalty: '#ffd65e',
     supernova: '#69aaff',
     crystal: '#77ffff',
+    christmasSnow: '#8de8ff',
   }
   const tone = colors[id]
   const tau = Math.PI * 2
@@ -155,9 +156,9 @@ export async function playMate(id, origin) {
     c.scale(unit, unit)
     c.globalAlpha = Math.min(1, t * 9, (1 - t) * 6)
     if (mates[id]?.texture) {
-      c.rotate(Math.sin(t*6.28)*.24)
-      const size=.32+.65*Math.sin(Math.PI*t)
-      c.drawImage(mates[id].texture,-size/2,-size/2,size,size)
+      c.rotate(Math.sin(t * 6.28) * 0.24)
+      const size = 0.32 + 0.65 * Math.sin(Math.PI * t)
+      c.drawImage(mates[id].texture, -size / 2, -size / 2, size, size)
       return
     }
     function glow(x, y, r, color) {
@@ -219,7 +220,11 @@ export async function playMate(id, origin) {
       let x = Math.cos(a) * r,
         y = Math.sin(a) * r
       const col = i % 3 ? tone : '#fff4dc'
-      if (id === 'sakura') {
+      if (id === 'christmasSnow') {
+        x = (Math.sin(a) * w) / unit + Math.sin(t * 4 + i) * 0.04
+        y = ((phase * h) / unit) * 1.5 - (h / unit) * 0.75
+        glyph(i % 9 === 0 ? '✦' : '❄', x, y, 0.012 + (i % 4) * 0.007, i % 9 === 0 ? '#ffe4a3' : '#e5fbff')
+      } else if (id === 'sakura') {
         x = Math.cos(a) * 0.75 + 0.08 * Math.sin(9 * t + i)
         y = phase * 1.6 - 0.8
         c.fillStyle = i % 2 ? '#ffcce4' : '#ff81b6'

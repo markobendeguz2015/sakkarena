@@ -26,7 +26,7 @@ export function missions(player, day = dayNumber()) {
   return [
     { key: 'playedDay', title: 'Fejezz be egy partit', stars: 1, done: p.playedDay === day },
     { key: 'wonDay', title: 'Nyerj egy partit', stars: 2, done: p.wonDay === day },
-    { key: 'puzzleDay', title: 'Oldd meg a napi feladványt', stars: 1, done: p.puzzleDay === day },
+    { key: 'puzzleDay', title: 'Napi feladvány vagy matt gép ellen', stars: 1, done: p.puzzleDay === day },
   ]
 }
 
@@ -51,7 +51,13 @@ export function trophies(player) {
   const p = progress(player.progress)
   return [
     ['Első siker', 'Nyerj egy partit', player.wins, 1, 'flag'],
-    ['Fejtörő', 'Oldd meg a napi feladványt', Number(!!p.puzzleDay), 1, 'lightbulb'],
+    [
+      'Fejtörő',
+      'Oldd meg a napi feladványt vagy adj mattot gép ellen',
+      Number(!!p.puzzleDay),
+      1,
+      'lightbulb',
+    ],
     ['Mesterhármas', 'Nyerj zsinórban 3 partit', p.best, 3, 'trophy'],
     ['Lendület', 'Nyerj zsinórban 5 partit', p.best, 5, 'crown'],
     ['Bronzlovag', 'Szerezz 10 győzelmet', player.wins, 10, 'chess-knight'],

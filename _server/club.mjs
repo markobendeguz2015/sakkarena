@@ -1,3 +1,4 @@
+import { engineRatings } from '../src/profile.js'
 import { advanceDaily, computerProgress } from './daily.mjs'
 import { designer } from './designer.mjs'
 import { prepare, gameRewards } from './prizes.mjs'
@@ -21,6 +22,9 @@ export function pattern(times) {
 export function club(db, now, ErrorType, owner) {
   db.exec(`CREATE TABLE IF NOT EXISTS cosmetics(player TEXT PRIMARY KEY REFERENCES players(id),data TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS reviews(id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL)`)
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS computer_results(player TEXT NOT NULL, game TEXT NOT NULL, PRIMARY KEY(player,game))',
+  )
   const read = (id) =>
     JSON.parse(
       db.prepare('SELECT data FROM cosmetics WHERE player=?').get(id)?.data ||
@@ -127,17 +131,55 @@ export function club(db, now, ErrorType, owner) {
     const data = visit(id),
       today = date.format(now())
     if (path === '/computerProgress') {
-      const count = computerProgress(data, body, ErrorType)
-      if (count) mail(data, 'Napi kihívás · +' + count + ' kincsesláda', now())
-      write(id, data)
-      return { count, progress: data.dailyTasks }
+      return ops.atomic(() => {
+        const count = computerProgress(data, body, ErrorType, (match) => {
+          if (db.prepare('SELECT 1 FROM computer_results WHERE player=? AND game=?').get(id, match.id)) return
+          db.prepare('INSERT INTO computer_results VALUES(?,?)').run(id, match.id)
+          const won = match.winner === match.options.side
+          finish(data, won, now())
+          const i = match.options.side === 'w' ? 0 : 1
+          const profile = JSON.parse(db.prepare('SELECT data FROM players WHERE id=?').get(id).data)
+          const points = [350, 350]
+          points[i] = profile.rating || 350
+          points[1 - i] = engineRatings[match.options.level]
+          gameRewards(data, { match, winner: match.winner }, i, won, points)
+          ops.challenge(data)
+          if (!data.played) {
+            data.played = true
+            data.coins += 10 * ops.multiplier()
+          }
+          if (won) {
+            data.wins = (data.wins || 0) + 1
+            data.monthly++
+            data.coins += (10 + (data.victory ? 0 : 15)) * ops.multiplier()
+            data.victory = true
+            if ([1, 3].includes(match.options.minutes)) data.fast = (data.fast || 0) + 1
+            if (match.game.isCheckmate()) {
+              data.mates = (data.mates || 0) + 1
+              if (data.puzzle !== data.questDate) {
+                data.puzzle = data.questDate
+                data.pass.xp += 20
+                data.chests = (data.chests || 0) + 1
+                mail(data, 'Napi feladvány vagy matt gép ellen · +20 XP · +1 láda', now())
+              }
+            }
+            db.prepare('UPDATE members SET wins=wins+1 WHERE player=?').run(id)
+          }
+          for (const r of [...titles, ...auras, ...secrets, ...seasonItems(data.month)])
+            if (data[r.key] >= r.goal && !data.owned.includes(r.id)) data.owned.push(r.id)
+        })
+        if (count) mail(data, 'Napi kihívás · +' + count + ' kincsesláda', now())
+        write(id, data)
+        return { count, progress: data.dailyTasks, rewards: data }
+      })
     }
     if (path === '/club')
       return { ...data, ready: data.day !== today, ...ops.campaign(), double: ops.multiplier() === 2 }
     if (path === '/buy') {
       const idItem = body.item
-      if (typeof idItem !== 'string' || !Object.hasOwn(catalog, idItem)) throw new ErrorType(400)
-      const price = cost(idItem, ops.campaign().sale)
+      if (typeof idItem !== 'string' || !Object.hasOwn(catalog, idItem) || catalog[idItem].chestOnly)
+        throw new ErrorType(400)
+      const price = cost(idItem, ops.campaign().sale, data)
       if (body.quotedPrice !== undefined && body.quotedPrice !== price) throw new ErrorType(409)
       if (data.items.includes(idItem) || data.coins < price) throw new ErrorType(409)
       data.coins -= price

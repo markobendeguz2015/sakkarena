@@ -41,7 +41,7 @@ export function hub(modal, player, back, tab = 0) {
  <details id="rankLevels"><summary>Rangtáblázat</summary><table class="rankTable"><thead><tr><th>Rang</th><th>Győzelem</th></tr></thead><tbody>${ranks.map(([n]) => '<tr><td>' + rankBadge(n) + '</td><td>' + n + '</td></tr>').join('')}</tbody></table></details></article>`
       if (account && state)
         html += `<article id="runs"><h3>🔥 ${d.run || 0} győzelem zsinórban</h3>
- <small>Rekordod ${d.best || 0} · 3, 5 és 10 egymást követő győzelemért rendre 1, 2 és 3 láda jár. Aranyalma nélkül a döntetlen és a vereség megszakítja a sorozatot.</small>
+ <small>Rekordod ${d.best || 0} · 3, 5 és 10 egymást követő győzelemért rendre 1, 2 és 3 láda jár. A döntetlen és a vereség megszakítja a sorozatot.</small>
  </article>`
       if (account && state) html = chestView(d) + html
     }
@@ -71,7 +71,8 @@ export function hub(modal, player, back, tab = 0) {
       html = state.friends.length
         ? `<article><strong>Egyenleg · ${d.coins} ◈</strong><label>Barát<select id="recipient">${state.friends.map((f, i) => `<option value="${i}">${escape(f.name)}</option>`).join('')}</select></label>
  <label>Ajándék<select id="present">${Object.entries(catalog)
-   .map(([id, item]) => `<option value="${id}">${item.name} · ${cost(id, d.sale)} ◈</option>`)
+   .filter(([, item]) => !item.chestOnly)
+   .map(([id, item]) => `<option value="${id}">${item.name} · ${cost(id, d.sale, d)} ◈</option>`)
    .join('')}</select></label>${button('send', 'Ajándék küldése')}</article>`
         : '<p>Az Online játék menüben jelölj be egy regisztrált játékost. Visszaigazolás után küldhetsz neki ajándékot.</p>'
     else if (tab === 3) {
@@ -92,7 +93,7 @@ export function hub(modal, player, back, tab = 0) {
       const w = d.week || {}
       html = `<article id="weekly">${task('Lejátszott partik', w.games, 5)}${task('Győzelmek', w.wins, 3)}
         <strong>Minden teljesített célért egy kincsesláda jár.</strong>
-        <small>Csak a két bejelentkezett játékos közötti gyors- és versenypartik számítanak, ha mindketten léptek. A számlálók hétfőn 0 órakor indulnak újra budapesti idő szerint.</small></article>`
+        <small>Gép ellen, gyors- és versenypartikban is teljesíthető. A számlálók hétfőn 0 órakor indulnak újra budapesti idő szerint.</small></article>`
       const q = d.weekly
       if (q)
         html += `<article><h3>${escape(q.name)}</h3>${task(q.metric === 'games' ? 'Heti partik' : 'Heti győzelmek', w[q.metric], q.goal)}<small>${w.claimed ? 'Átvéve' : 'Jutalom'} · ${q.count} láda · hetente egyszer</small></article>`
@@ -121,11 +122,11 @@ export function hub(modal, player, back, tab = 0) {
         await clubCall('claimEvent', { event: state.rewards.limited.id })
         body = undefined
       }
-      if (tab === 0) await waitForDaily()
+      await waitForDaily()
       state = await clubCall('hub', body)
       account.player.owned = state.rewards.owned
       account.rewards = state.rewards
-      if (state.reveal?.options) await revealChest(root, state.reveal)
+      if (state.reveal?.options || state.reveal?.results) await revealChest(root, state.reveal)
       render()
       root.querySelector('output').textContent = state.notice
     } catch {
@@ -152,13 +153,14 @@ export function hub(modal, player, back, tab = 0) {
     if (action === 'login') return document.getElementById('account').click()
     if (action === 'retry') return load()
     const body = { action }
+    if (b.dataset.count) body.count = Number(b.dataset.count)
     if (action === 'bonus') body.key = b.dataset.key
     if (action === 'pass') body.level = Number(b.dataset.level)
     if (action === 'card') body.choice = Number(b.dataset.choice)
     if (action === 'send') {
       const friend = state.friends[root.querySelector('#recipient').value]
       const item = root.querySelector('#present').value
-      const price = cost(item, state.rewards.sale)
+      const price = cost(item, state.rewards.sale, state.rewards)
       if (!confirm(`${friend.name} ajándéka · ${catalog[item].name} · ${price} érme. Elküldöd?`)) return
       Object.assign(body, { ref: friend.ref, item, price })
     }

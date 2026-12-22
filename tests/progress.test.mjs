@@ -180,7 +180,13 @@ test('new cosmetics keep their individual prices and targets', async () => {
   const tables = Object.values(boards).filter((item) => item.goal)
   assert.deepEqual(goals(tables), [40, 60, 80, 120, 190, 240, 300, 400, 500, 655])
   assert.deepEqual(prices(tables), [300, 500, 750, 1000, 1250, 1750, 2500, 3500, 5000, 7500])
-  assert.deepEqual(goals(Object.values(mates)), [60, 80, 100, 120, 150, 200, 300, 400, 550, 755])
-  assert.deepEqual(prices(Object.values(mates)), [700, 900, 1200, 2000, 2800, 3600, 4700, 5400, 6600, 7700])
+  assert.deepEqual(
+    goals(Object.values(mates).filter((item) => !item.chestOnly)),
+    [60, 80, 100, 120, 150, 200, 300, 400, 550, 755],
+  )
+  assert.deepEqual(
+    prices(Object.values(mates).filter((item) => !item.chestOnly)),
+    [700, 900, 1200, 2000, 2800, 3600, 4700, 5400, 6600, 7700],
+  )
   assert.deepEqual(prices([cities.brazil, cities.argentina, cities.amsterdam]), [1500, 3000, 5000])
 })

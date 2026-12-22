@@ -96,13 +96,12 @@ test('designer requires owner, validates colors, hides drafts and sells publishe
   assert.equal(c.read('b').coins, 3)
   assert.throws(() => call({ action: 'buy', id, price: 2 }))
 })
-test('a protected streak never grants a second milestone on a loss', async () => {
+test('a loss resets the streak even for a legacy apple owner', async () => {
   const { finish } = await import('../_server/hub.mjs')
   const d = { questDate: '2026-03-30', run: 3, apples: 1, protectNext: true }
   finish(d, false, 1)
-  assert.equal(d.run, 3)
+  assert.equal(d.run, 0)
   assert.equal(d.chests, undefined)
-  assert.equal(d.apples, 0)
   finish(d, false, 2)
   assert.equal(d.run, 0)
 })
@@ -223,4 +222,103 @@ test('bundles use server prices and independent inventory', (t) => {
   assert.equal(request({ action: 'open' }).rewards.purchasedChests, total)
   assert.throws(() => request({ action: 'open' }))
   assert.equal(request({ action: 'purchased' }).rewards.purchasedChests, total - 1)
+})
+
+import { christmasRoll } from '../_server/prizes.mjs'
+import { winterPacks, holidaySets, holidayItems, holidayComplete } from '../src/holiday.js'
+import { cost } from '../src/catalog.js'
+test('winter packages debit exact prices and preserve separate fixed-tier inventories', (t) => {
+  const { patch, request, c } = setup(t)
+  patch({ coins: 30000 })
+  for (const [pack, item] of Object.entries(winterPacks)) {
+    assert.throws(() => request({ action: 'winterBuy', pack, price: 1 }))
+    const before = request().rewards.coins
+    const d = request({ action: 'winterBuy', pack, price: item.price }).rewards
+    assert.equal(d.coins, before - item.price)
+    assert.equal(d[item.inventory], item.count)
+    const opened = request({ action: pack })
+    assert.equal(opened.reveal.winner, item.winner)
+    assert.ok(opened.rewards.coins - d.coins <= 20)
+    assert.equal(opened.rewards[item.inventory], item.count - 1)
+  }
+  assert.throws(() => c.request('/buy', { item: 'lapland' }, 'a'))
+  assert.throws(() => request({ action: 'winterBuy', pack: '__proto__', price: 0 }))
+})
+test('five openings debit once each, cap all coin prizes, and reject partial batches', (t) => {
+  const { patch, request } = setup(t)
+  for (const [action, key] of [
+    ['open', 'chests'],
+    ['purchased', 'purchasedChests'],
+    ['key', 'keys'],
+    ['exotic', 'exoticChests'],
+    ['mythic', 'mythicChests'],
+    ['christmas', 'christmasChests'],
+  ]) {
+    patch({ [key]: 4, coins: 0 })
+    assert.throws(() => request({ action, count: 5 }))
+    assert.equal(request().rewards[key], 4)
+    assert.equal(request().rewards.coins, 0)
+    patch({ [key]: 5, coins: 0 })
+    const result = request({ action, count: 5 })
+    assert.equal(result.reveal.results.length, 5)
+    assert.equal(result.rewards[key], 0)
+    assert.ok(result.rewards.coins >= 5 && result.rewards.coins <= 100)
+    for (const r of result.reveal.results) assert.ok(Number(r.notice.match(/(\d+) Arénaérme/)[1]) <= 20)
+    assert.throws(() => request({ action, count: 5 }))
+  }
+  assert.throws(() => request({ action: 'daily', count: 5 }))
+  assert.throws(() => request({ action: 'open', count: 500 }))
+})
+test('Christmas rolls have exactly 20% item chance, no duplicates, and unlock a 40% discount', () => {
+  let awarded = 0
+  for (let n = 0; n < 100; n++) {
+    const d = { coins: 0, items: [], owned: [] }
+    let calls = 0
+    christmasRoll(d, () => (++calls === 1 ? 20 : calls === 2 ? n : 0))
+    assert.equal(d.coins, 20)
+    if (d.items.length + d.owned.length) awarded++
+  }
+  assert.equal(awarded, 20)
+  const d = { coins: 0, items: [], owned: [] }
+  for (let n = 0; n < 6; n++) christmasRoll(d, (a, b) => (b ? 20 : 0))
+  assert.ok(holidayComplete(d))
+  assert.equal(d.items.length + d.owned.length, 6)
+  assert.equal(cost('crystal', null, d), 4620)
+  assert.equal(cost('dragon', null, d), 2160)
+  assert.equal(cost('bamboo', null, d), 300)
+  assert.equal(cost('crystal', { item: 'all', percent: 50 }, d), 3850)
+  christmasRoll(d, (a, b) => (b ? 20 : 0))
+  assert.equal(d.items.length + d.owned.length, 6)
+})
+test('computer results advance weekly, monthly, streaks and pass once across repeated submissions', (t) => {
+  const { c, request } = setup(t)
+  const match = new Match()
+  match.options.side = 'b'
+  match.options.level = 3
+  for (const move of ['f3', 'e5', 'g4', 'Qh4#']) match.play(move)
+  const body = { ...JSON.parse(match.serialize()), completed: true, date: '2026-03-29', side: 'b' }
+  c.request('/computerProgress', body, 'a')
+  const d = request().rewards
+  assert.equal(d.week.games, 1)
+  assert.equal(d.week.wins, 1)
+  assert.equal(d.monthly, 1)
+  assert.equal(d.run, 1)
+  assert.equal(d.pass.xp, 50)
+  assert.equal(d.mates, 1)
+  assert.ok(d.darkSecret)
+  assert.ok(d.earned.includes(1))
+  c.request('/computerProgress', body, 'a')
+  const again = request().rewards
+  assert.equal(again.week.games, 1)
+  assert.equal(again.coins, d.coins)
+  assert.equal(again.pass.xp, 50)
+  assert.throws(() => c.request('/computerProgress', { ...body, moves: ['e2e4', 'e7e5'] }, 'a'))
+})
+test('holiday sets are selectable only after acquisition and have render assets', async () => {
+  for (const s of holidaySets) {
+    assert.equal(chosenSet(s.id, 10000, false, []), undefined)
+    assert.equal(chosenSet(s.id, 0, false, [s.id]), s)
+    await access(new URL('../assets/sets/' + s.id + '.webp', import.meta.url))
+  }
+  await access(new URL('../assets/backgrounds/lapland.webp', import.meta.url))
 })

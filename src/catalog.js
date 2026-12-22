@@ -1,4 +1,13 @@
+import { holidayComplete } from './holiday.js'
 export const boards = {
+  christmasBoard: {
+    name: 'Karácsonyi liget',
+    light: '#f7eedc',
+    dark: '#205d4b',
+    rim: '#952c45',
+    price: 4500,
+    chestOnly: true,
+  },
   bamboo: { name: 'Bambusz', light: '#f5e4bd', dark: '#608659', rim: '#335536', price: 300, goal: 40 },
   marble: { name: 'Márvány', light: '#f5f4ee', dark: '#393947', rim: '#181821', price: 500, goal: 60 },
   blossom: { name: 'Sakura', light: '#fff3f4', dark: '#cf7099', rim: '#733551', price: 750, goal: 80 },
@@ -27,6 +36,7 @@ export const effects = {
   lightning: { name: 'Villámcsapás', price: 80, symbol: 'ϟ' },
 }
 export const mates = {
+  christmasSnow: { name: 'Karácsonyi hóvarázs', symbol: '❄', price: 4500, chestOnly: true },
   inferno: { name: 'Inferno', symbol: '🔥', price: 700, goal: 60 },
   freeze: { name: 'Fagyhalál', symbol: '❄️', price: 900, goal: 80 },
   tornado: { name: 'Tornádó', symbol: '🌪️', price: 1200, goal: 100 },
@@ -39,6 +49,13 @@ export const mates = {
   crystal: { name: 'Kristályvihar', symbol: '💎', price: 7700, goal: 755 },
 }
 export const cities = {
+  lapland: {
+    name: 'Lappföld',
+    landmark: 'Karácsonyi fények és havas fenyők',
+    price: 4500,
+    focus: '25%',
+    chestOnly: true,
+  },
   paris: { name: 'Párizs', landmark: 'Eiffel-torony', price: 60, goal: 3, focus: '16%' },
   london: { name: 'London', landmark: 'Big Ben', price: 90, goal: 6, focus: '19%' },
   madrid: { name: 'Madrid', landmark: 'Sagrada Família', price: 120, goal: 10, focus: '16%' },
@@ -73,11 +90,13 @@ export function progressFor(id, player, rewards) {
     ? Math.max(player?.progress?.mates || 0, rewards?.mates || 0)
     : cityWins(player, rewards)
 }
-export function cost(item, sale) {
+export function cost(item, sale, rewards) {
   const price = catalog[item].price
-  return sale && (sale.item === 'all' || sale.item === item)
-    ? Math.ceil((price * (100 - sale.percent)) / 100)
-    : price
+  const discount = Math.max(
+    holidayComplete(rewards) && price > 3500 ? 40 : 0,
+    sale && (sale.item === 'all' || sale.item === item) ? sale.percent : 0,
+  )
+  return Math.ceil((price * (100 - discount)) / 100)
 }
 
 // Online wins also appear in the profile. Never add the two totals.

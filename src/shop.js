@@ -1,3 +1,4 @@
+import { winterActive, winterPacks, holidayComplete } from './holiday.js'
 import { chestBundles, merchant } from './prizes.js'
 import { hub } from './hub.js'
 import { progressFor, mates, hasItem, cost, cities, boards, effects, catalog } from './catalog.js'
@@ -27,9 +28,12 @@ export async function shop(modal, back, player, apply) {
     const { coins, chain, bonus, played, victory, effect } = data
     const cards = (list) =>
       Object.entries(list)
+        .filter(([, item]) => !item.chestOnly)
         .map(([id, item]) => {
           const own = hasItem(id, player, data)
-          const price = item.kind ? item.price : cost(id, data.sale)
+          const price = item.kind
+            ? Math.ceil(item.price * (item.tier >= 5 && holidayComplete(data) ? 0.6 : 1))
+            : cost(id, data.sale, data)
           const art = item.thumb
             ? `<img alt="" src="${item.thumb}">`
             : item.landmark
@@ -54,7 +58,7 @@ export async function shop(modal, back, player, apply) {
  <h3>Napi érmeküldetések</h3>
  <div class="taskLine">Fejezz be egy partit <b>${played ? '✓ ' : ''}+10</b></div>
  <div class="taskLine">Nyerj egy partit <b>${victory ? '✓ ' : ''}+15</b></div>
- <small>Minden győzelemért további 10 érme jár. Két bejelentkezett játékos gyors- és versenypartijai számítanak, ha mindketten léptek.</small>`
+ <small>Minden győzelemért további 10 érme jár. Gép ellen, gyors- és versenypartikban is teljesíthető.</small>`
       : '<div class="wallet">Az érmegyűjtéshez és a vásárláshoz jelentkezz be.<button class="primary" data-login>Bejelentkezés</button></div>'
     const row = (
       title,
@@ -64,6 +68,19 @@ export async function shop(modal, back, player, apply) {
     ) => `<div class="shelfTitle"><h3 id="${id}">${title}</h3>
       <button data-step="-1" aria-label="${title} balra">‹</button><button data-step="1" aria-label="${title} jobbra">›</button></div>
       <div tabindex="0" aria-labelledby="${id}" class="goods boards ${list === cities ? 'cities' : ''}">${content}</div>`
+    const winter = winterActive
+      ? row(
+          'Téli Csomagok',
+          'winterPacks',
+          null,
+          Object.entries(winterPacks)
+            .map(
+              ([id, pack]) =>
+                `<article class="winterCard" style="--start:#78d9ff;--end:#b384ff"><strong>${pack.name}</strong><span class="treasure" style="--metal:${id === 'christmas' ? '#83e7d4' : '#9d84ed'};font-size:12px"><i>❄</i></span><small>${id === 'christmas' ? '1 db · 20% esély karácsonyi tárgyra' : '2 db · garantált ládatípus'}</small><button class="secondary" data-winter="${id}" ${account && coins < pack.price ? 'disabled' : ''}>${pack.price} érme</button></article>`,
+            )
+            .join(''),
+        )
+      : ''
     const packs = [...chestBundles]
       .map(
         ([n, price]) => `<article style="--start:#ffcf80;--end:#f5a364">
@@ -77,11 +94,13 @@ export async function shop(modal, back, player, apply) {
     )
     const price = deal ? Math.ceil(catalog[deal].price / 2) : 0
     const trader = deal
-      ? `<article class="passHero"><h3>Titokzatos kereskedő</h3><strong>${catalog[deal].name} · −50%</strong><small>Csak hétfőn, budapesti éjfélig.</small>
+      ? `<article class="passHero merchantHero"><h3>Titokzatos kereskedő</h3><strong>${catalog[deal].name} · −50%</strong><small>Csak hétfőn, budapesti éjfélig.</small>
     <button class="secondary" data-deal="${deal}" data-price="${price}" ${coins < price || hasItem(deal, player, data) ? 'disabled' : ''}>${hasItem(deal, player, data) ? 'Már megvan' : price + ' érme'}</button></article>`
       : ''
     root.innerHTML = `${trader}<div class="shopBalance">${account ? '◈ ' + coins + ' Arénaérme' : 'Vendég'}</div><details class="legend"><summary>Ritkasági sorrend</summary><ol>${legend}</ol></details>
  <div class="shopViews"><button data-layout="row" aria-pressed="${!grid}">Vízszintes</button><button data-layout="grid" aria-pressed="${grid}">Rácsnézet</button></div>
+ ${winter}
+ ${holidayComplete(data) ? '<p>Karácsonyi gyűjtemény kész · −40% a mitikus és exotikus tárgyakra</p>' : ''}
  ${row('Ládacsomagok', 'shopBundles', null, packs)}
  <small>10% Exotikus · 20% Misztikus. 40 Exotikus nélküli nyitás után a következő biztosan Exotikus.</small>
  <div role="status" id="packNotice"></div>
@@ -103,6 +122,27 @@ export async function shop(modal, back, player, apply) {
     if (!button || busy) return
     if (button.hasAttribute('data-vault'))
       return hub(modal, player, () => shop(modal, back, player, apply), 0)
+    if (button.dataset.winter) {
+      if (!account) return document.getElementById('account').click()
+      const pack = winterPacks[button.dataset.winter]
+      if (!confirm(pack.name + ' · Megveszed ' + pack.price + ' érméért?')) return
+      busy = true
+      try {
+        const result = await clubCall('hub', {
+          action: 'winterBuy',
+          pack: button.dataset.winter,
+          price: pack.price,
+        })
+        account.rewards = result.rewards
+        render(result.rewards)
+        root.querySelector('#packNotice').textContent = result.notice
+      } catch {
+        root.querySelector('#packNotice').textContent = 'Nem sikerült a vásárlás. Ellenőrizd az egyenlegedet.'
+      } finally {
+        busy = false
+      }
+      return
+    }
     if (button.dataset.pack) {
       if (!account) return document.getElementById('account').click()
       const quantity = Number(button.dataset.pack)
@@ -184,10 +224,11 @@ export async function shop(modal, back, player, apply) {
     const buy = !hasItem(id, player, data)
     if (designs[id]) {
       const item = designs[id]
-      if (!confirm(item.name + ' · Megveszed ' + item.price + ' érméért?')) return
+      const price = Math.ceil(item.price * (item.tier >= 5 && holidayComplete(data) ? 0.6 : 1))
+      if (!confirm(item.name + ' · Megveszed ' + price + ' érméért?')) return
       busy = true
       try {
-        await loadDesigns({ action: 'buy', id, price: item.price })
+        await loadDesigns({ action: 'buy', id, price })
         render(await refreshRewards())
       } catch {
         alert('Nem sikerült a vásárlás.')
@@ -196,11 +237,12 @@ export async function shop(modal, back, player, apply) {
       }
       return
     }
-    if (buy && !confirm(catalog[id].name + ' · Megveszed ' + cost(id, data.sale) + ' Arénaérméért?')) return
+    if (buy && !confirm(catalog[id].name + ' · Megveszed ' + cost(id, data.sale, data) + ' Arénaérméért?'))
+      return
     busy = true
     button.disabled = true
     try {
-      if (buy) account.rewards = await clubCall('buy', { item: id, quotedPrice: cost(id, data.sale) })
+      if (buy) account.rewards = await clubCall('buy', { item: id, quotedPrice: cost(id, data.sale, data) })
       else account.rewards = await clubCall('effect', { item: data.effect === id ? '' : id })
       if (root.isConnected) {
         const offsets = [...root.querySelectorAll('.goods')].map((el) => el.scrollLeft)

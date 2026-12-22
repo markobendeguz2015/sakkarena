@@ -14,11 +14,7 @@ export function finish(data, won, at) {
   const w = week(data)
   w.games++
   if (won) w.wins++
-  if (!won && data.apples && data.run && data.protectNext) {
-    data.apples--
-    data.protectNext = false
-    mail(data, 'Az aranyalma megvédte a sorozatodat.', at)
-  } else data.run = won ? (data.run || 0) + 1 : 0
+  data.run = won ? (data.run || 0) + 1 : 0
   data.best = Math.max(data.best || 0, data.run)
   const award = (label, n) => {
     data.chests = (data.chests || 0) + n
@@ -58,8 +54,14 @@ export function setupHub(db, read, write, ops, now, ErrorType) {
       switch (b.action) {
         case 'send': {
           const peer = friends.find((f) => f.ref === b.ref)?.peer
-          if (!peer || typeof b.item !== 'string' || !Object.hasOwn(catalog, b.item)) fail()
-          const price = cost(b.item, sale)
+          if (
+            !peer ||
+            typeof b.item !== 'string' ||
+            !Object.hasOwn(catalog, b.item) ||
+            catalog[b.item].chestOnly
+          )
+            fail()
+          const price = cost(b.item, sale, data)
           const target = read(peer)
           if (price !== b.price || price > data.coins || hasItem(b.item, profile(peer), target)) fail()
           target.items.push(b.item)
@@ -107,10 +109,6 @@ export function setupHub(db, read, write, ops, now, ErrorType) {
           data.unread = 0
           break
         case undefined:
-          break
-        case 'apple':
-          if (!data.apples) fail()
-          data.protectNext = !data.protectNext
           break
         default:
           reveal = prizeAction(data, b, profile(id), fail)

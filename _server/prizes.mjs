@@ -1,3 +1,4 @@
+import { winterActive, winterPacks, holidaySets, holidayItems } from '../src/holiday.js'
 import { exoticSets } from '../src/piece-sets.js'
 import { randomInt } from 'node:crypto'
 import { catalog, hasItem } from '../src/catalog.js'
@@ -15,7 +16,8 @@ export function prepare(d) {
   d.sinceExotic ??= d.sinceMystic || 0
   delete d.sinceMystic
   d.keys ??= 0
-  d.apples ??= 0
+  delete d.apples
+  delete d.protectNext
   d.playCount ??= 0
 }
 export function gameRewards(d, g, i, won, points) {
@@ -76,25 +78,36 @@ export function drawChest(d, key, random = randomInt, purchased = false) {
   d.sinceExotic = winner === 5 ? 0 : (d.sinceExotic || 0) + 1
   return { options, winner }
 }
-function roll(d, player, key, purchased) {
-  const { options, winner } = drawChest(d, key, randomInt, purchased)
+function roll(d, player, key, purchased, forced) {
+  const { options, winner } =
+    forced === undefined
+      ? drawChest(d, key, randomInt, purchased)
+      : { options: [0, 1, 2, forced], winner: forced }
   const [name, , min, max, tier] = chests[winner]
-  const coins = purchased ? randomInt(20,51) : randomInt(30,81)
-  const week = Math.floor((Date.parse(d.questDate)/86400000+3)/7)
-  if(d.chestWeek?.week!==week)d.chestWeek={week,count:0}
-  const eligible = purchased ? winner>=4 : d.chestWeek.count<5
+  const coins = randomInt(1, 21)
+  const week = Math.floor((Date.parse(d.questDate) / 86400000 + 3) / 7)
+  if (d.chestWeek?.week !== week) d.chestWeek = { week, count: 0 }
+  const eligible = purchased ? winner >= 4 : d.chestWeek.count < 5
   let item, set
-  if(eligible && tier){
-    const [low,high]=[[500,1000],[1000,2000],[2000,5000],[5000,Infinity]][winner-2]
-    const available=Object.keys(catalog).filter(k=>catalog[k].price>low&&catalog[k].price<=high&&!hasItem(k,player,d))
-    if(available.length){
-      item=available[randomInt(available.length)]
+  if (eligible && tier) {
+    const [low, high] = [
+      [500, 1000],
+      [1000, 2000],
+      [2000, 5000],
+      [5000, Infinity],
+    ][winner - 2]
+    const available = Object.keys(catalog).filter(
+      (k) =>
+        !catalog[k].chestOnly && catalog[k].price > low && catalog[k].price <= high && !hasItem(k, player, d),
+    )
+    if (available.length) {
+      item = available[randomInt(available.length)]
       d.items.push(item)
     }
   }
-  if(eligible)set=exoticDrop(d,winner)
-  if(!purchased && (item||set))d.chestWeek.count++
-  d.coins+=coins
+  if (eligible) set = exoticDrop(d, winner)
+  if (!purchased && (item || set)) d.chestWeek.count++
+  d.coins += coins
   return {
     set: set?.id,
     options,
@@ -108,7 +121,56 @@ function roll(d, player, key, purchased) {
   }
 }
 
+export function christmasRoll(d, random = randomInt) {
+  const coins = random(1, 21)
+  const pool = [
+    ...holidayItems.filter((id) => !d.items.includes(id)),
+    ...holidaySets.filter((s) => !d.owned.includes(s.id)).map((s) => s.id),
+  ]
+  let item
+  if (random(100) < 20 && pool.length) {
+    item = pool[random(pool.length)]
+    ;(holidayItems.includes(item) ? d.items : d.owned).push(item)
+  }
+  d.coins += coins
+  const set = holidaySets.find((s) => s.id === item)
+  return {
+    winner: 6,
+    options: [0, 1, 4, 6],
+    set: set?.id,
+    notice:
+      'Karácsonyi láda · ' + coins + ' Arénaérme' + (item ? ' + ' + (set?.name || catalog[item].name) : ''),
+  }
+}
 export function prizeAction(d, b, player, fail) {
+  if (b.action === 'winterBuy') {
+    const pack = Object.hasOwn(winterPacks, b.pack) && winterPacks[b.pack]
+    if (!winterActive || !pack || b.price !== pack.price || d.coins < pack.price) fail()
+    d.coins -= pack.price
+    d[pack.inventory] = (d[pack.inventory] || 0) + pack.count
+    return { notice: pack.name + ' · Megvásárolva' }
+  }
+  if (b.count !== undefined && ![1, 5].includes(b.count)) fail()
+  if (b.count === 5) {
+    const inventories = {
+      open: 'chests',
+      purchased: 'purchasedChests',
+      key: 'keys',
+      exotic: 'exoticChests',
+      mythic: 'mythicChests',
+      christmas: 'christmasChests',
+    }
+    const inventory = Object.hasOwn(inventories, b.action) && inventories[b.action]
+    if (!inventory || !(d[inventory] >= 5)) fail()
+    const results = Array.from({ length: 5 }, () => prizeAction(d, { ...b, count: 1 }, player, fail))
+    return { results, notice: results.map((r) => r.notice).join(' · ') }
+  }
+  if (['exotic', 'mythic', 'christmas'].includes(b.action)) {
+    const pack = winterPacks[b.action]
+    if (!(d[pack.inventory] > 0)) fail()
+    d[pack.inventory]--
+    return b.action === 'christmas' ? christmasRoll(d) : roll(d, player, false, true, pack.winner)
+  }
   const today = d.questDate
   switch (b.action) {
     case 'bundle': {
@@ -153,7 +215,7 @@ export function prizeAction(d, b, player, fail) {
       if (n === 50) {
         if (!d.owned.includes('zenith')) d.owned.push('zenith')
         else d.keys += 5
-      } else if (n % 10 === 0) d.apples++
+      } else if (n % 10 === 0) d.keys += 2
       else if (n % 5 === 0) d.keys++
       else if (n % 3 === 0) d.chests = (d.chests || 0) + 1
       else d.coins += 25
@@ -168,8 +230,8 @@ export function prizeAction(d, b, player, fail) {
         return { notice: '+1 kincseskulcs' }
       }
       if (reward === 1) {
-        d.apples++
-        return { notice: '+1 aranyalma' }
+        d.keys++
+        return { notice: '+1 kincseskulcs' }
       }
       d.coins += reward * 10
       return { notice: '+' + reward * 10 + ' érme' }

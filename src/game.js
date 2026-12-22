@@ -23,6 +23,7 @@ export const defaults = {
 export const other = (color) => (color === 'w' ? 'b' : 'w')
 
 export class Match {
+  id = globalThis.crypto.randomUUID()
   game = new Chess()
   history = []
   options = { ...defaults }
@@ -35,6 +36,7 @@ export class Match {
 
   constructor(saved) {
     if (!saved) return
+    if (typeof saved.id === 'string') this.id = saved.id
     this.options = { ...defaults, ...saved.options }
     if (this.options.voice === 'classic' && !this.options.voicePicked) this.options.voice = 'wood'
     // Games started before time controls were introduced stay untimed.
@@ -158,6 +160,7 @@ export class Match {
   }
   serialize() {
     return JSON.stringify({
+      id: this.id,
       options: this.options,
       moves: this.history.map((m) => m.lan),
       times: this.times,
