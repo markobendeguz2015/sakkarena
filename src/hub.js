@@ -91,7 +91,7 @@ export function hub(modal, player, back, tab = 0) {
         .join('')
     } else if (tab === 4) {
       const w = d.week || {}
-      html = `<article id="weekly">${task('Lejátszott partik', w.games, 5)}${task('Győzelmek', w.wins, 3)}
+      html = `<article id="weekly">${task('Lejátszott partik', w.games, 15)}${task('Győzelmek', w.wins, 10)}
         <strong>Minden teljesített célért egy kincsesláda jár.</strong>
         <small>Gép ellen, gyors- és versenypartikban is teljesíthető. A számlálók hétfőn 0 órakor indulnak újra budapesti idő szerint.</small></article>`
       const q = d.weekly

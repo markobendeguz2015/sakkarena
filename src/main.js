@@ -1590,6 +1590,7 @@ $('help').onclick = () =>
       '<p>A pontok a szabad célmezőket, a karikák az ütéseket jelzik. Sáncoláshoz lépj a királlyal két mezőt a bástya felé. A gyalog az utolsó sorban átváltozhat.</p>' +
       '<p>A <b>Tipp</b> megmutat egy javasolt lépést. A <b>Vissza</b> a gép válaszát is visszavonja. A lépéslistával korábbi állásokat nézhetsz meg.</p>' +
       '<p>A <b>sakkóra</b> az első lépés után indul, és mindig a soron következő játékos idejét számolja. Az aranyszínű óra jár, az utolsó 30 másodpercben pirosra vált. Új játék vagy szoba indításakor időkorlát nélkül is játszhatsz. A böngésző automatikusan menti a játszmát.</p>' +
+      '<p class="note">Argentína · <a href="https://commons.wikimedia.org/wiki/File:Fitz_Roy_wiki.jpg">Fitz Roy wiki – Dropus</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (WebP, átméretezett előnézet). Amszterdam · <a href="https://images.unsplash.com/photo-1534351590666-13e3e96b5017">Unsplash</a>.</p>' +
       '<p class="note">Sakkmotorok · chess.js és <a href="https://github.com/nmrugg/stockfish.js/tree/3f5d4d17bee569cbec41d5f6abed23717eb17c01" target="_blank" rel="noopener">Stockfish 18</a> (<a href="./vendor/stockfish/Copying.txt" target="_blank">GPLv3</a>)</p>',
   )
 

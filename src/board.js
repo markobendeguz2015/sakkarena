@@ -88,7 +88,7 @@ export function createBoard(canvas) {
     lastSize = key
     renderer.setPixelRatio(Math.min(2, Math.max(1.25, devicePixelRatio)))
     renderer.setSize(w, h, false)
-    const a = ((w <= 600 ? Math.max(tilt, 68) : tilt) * Math.PI) / 180,
+    const a = (tilt * Math.PI) / 180,
       b = (yaw * Math.PI) / 180
     camera.position.setFromSphericalCoords(21, Math.PI / 2 - a, b)
     camera.lookAt(0, 0, 0)

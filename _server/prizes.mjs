@@ -31,7 +31,8 @@ export function gameRewards(d, g, i, won, points) {
   d.playCount++
   d.unbeaten = won || !g.winner ? (d.unbeaten || 0) + 1 : 0
   d.pass.xp += won ? 30 : g.winner ? 5 : 15
-  if (d.week.games === 5 || (won && d.week.wins === 3)) d.pass.xp += 100
+  if (d.week.games === 15) d.pass.xp += 100
+  if (won && d.week.wins === 10) d.pass.xp += 100
   const goals = [
     mate && moves.length && g.match.times.w + g.match.times.b <= 30000,
     won && points[1 - i] - points[i] >= 300,

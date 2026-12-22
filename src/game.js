@@ -13,7 +13,7 @@ export const defaults = {
   sound: true,
   voice: 'wood',
   mateEffect: true,
-  tilt: 52,
+  tilt: 73,
   yaw: 0,
   theme: defaultTheme,
   labels: true,
@@ -38,6 +38,7 @@ export class Match {
     if (!saved) return
     if (typeof saved.id === 'string') this.id = saved.id
     this.options = { ...defaults, ...saved.options }
+    if (this.options.tilt === 52 && !saved.customTilt) this.options.tilt = defaults.tilt
     if (this.options.voice === 'classic' && !this.options.voicePicked) this.options.voice = 'wood'
     // Games started before time controls were introduced stay untimed.
     if (saved.options?.minutes === undefined && (saved.moves.length || this.options.mode === 'online'))
@@ -161,6 +162,7 @@ export class Match {
   serialize() {
     return JSON.stringify({
       id: this.id,
+      customTilt: true,
       options: this.options,
       moves: this.history.map((m) => m.lan),
       times: this.times,

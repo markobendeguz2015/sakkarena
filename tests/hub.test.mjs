@@ -33,7 +33,7 @@ test('weekly rewards, clan membership, gift ownership and mailbox', () => {
   for (let i = 0; i < 5; i++) c.review(game)
   const result = call('a')
   assert.equal(result.clans[0].points, 5)
-  assert.equal(result.rewards.chests, 5)
+  assert.equal(result.rewards.chests, 3)
   assert.equal(result.rewards.run, 5)
   const gift = { item: 'lava', price: 60, ref: 'ab' }
   assert.throws(() => call('a', 'send', gift))
@@ -51,7 +51,7 @@ test('weekly rewards, clan membership, gift ownership and mailbox', () => {
   c.review(game)
   assert.equal(c.read('a').run, 0)
   assert.equal(c.read('a').best, 5)
-  for (let i = 4; i >= 0; i--) assert.equal(call('a', 'open').rewards.chests, i)
+  for (let i = 2; i >= 0; i--) assert.equal(call('a', 'open').rewards.chests, i)
   assert.throws(() => call('a', 'open'))
   assert.equal(call('a', 'leave', { code: current }).clans[0].points, 0)
   assert.equal(call('b', 'leave', { code: current }).clans.length, 0)

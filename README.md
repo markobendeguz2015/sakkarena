@@ -245,3 +245,5 @@ Az új hátterek és előnézeteik forrása az [Unsplash](https://unsplash.com/l
 [Dubaj](https://images.unsplash.com/photo-1512453979798-5ea266f8880c),
 [Róma](https://images.unsplash.com/photo-1552832230-c0197dd311b5),
 [Budapest](https://images.unsplash.com/photo-1565426873118-a17ed65d74b9).
+
+Argentína · <a href="https://commons.wikimedia.org/wiki/File:Fitz_Roy_wiki.jpg">Fitz Roy wiki – Dropus</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (WebP, átméretezett előnézet). Amszterdam · <a href="https://images.unsplash.com/photo-1534351590666-13e3e96b5017">Unsplash</a>.

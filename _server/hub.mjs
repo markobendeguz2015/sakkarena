@@ -20,8 +20,8 @@ export function finish(data, won, at) {
     data.chests = (data.chests || 0) + n
     mail(data, label + ' · +' + n + ' kincsesláda', at)
   }
-  if (w.games === 5) award('Heti 5 parti', 1)
-  if (won && w.wins === 3) award('Heti 3 győzelem', 1)
+  if (w.games === 15) award('Heti 15 parti', 1)
+  if (won && w.wins === 10) award('Heti 10 győzelem', 1)
   if (won && [3, 5, 10].includes(data.run))
     award(data.run + ' győzelem zsinórban', data.run === 10 ? 3 : data.run === 5 ? 2 : 1)
 }
