@@ -153,7 +153,7 @@ export function hub(modal, player, back, tab = 0) {
     if (action === 'login') return document.getElementById('account').click()
     if (action === 'retry') return load()
     const body = { action }
-    if (b.dataset.count === '100' && !confirm('Egyszerre kinyitsz 100 ládát ebből a típusból?')) return
+    if (Number(b.dataset.count) >= 100 && !confirm('Egyszerre kinyitsz ' + b.dataset.count + ' ládát ebből a típusból?')) return
     if (b.dataset.count) body.count = Number(b.dataset.count)
     if (action === 'bonus') body.key = b.dataset.key
     if (action === 'pass') body.level = Number(b.dataset.level)
