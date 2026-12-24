@@ -322,3 +322,19 @@ test('holiday sets are selectable only after acquisition and have render assets'
   }
   await access(new URL('../assets/backgrounds/lapland.webp', import.meta.url))
 })
+
+test('100 chests require a full stack and credit all rolls exactly once', t => {
+  const { patch, request } = setup(t)
+  const open = () => request({ action: 'purchased', count: 100 })
+  patch({ purchasedChests: 99, chests: 1, coins: 0 })
+  assert.throws(open)
+  assert.equal(request().rewards.purchasedChests, 99)
+  patch({ purchasedChests: 101, sinceExotic: 40 })
+  const { rewards, reveal } = open()
+  assert.equal(reveal.results.length, 100)
+  assert.equal(reveal.results[0].winner, 5)
+  assert.equal(rewards.purchasedChests, 1)
+  assert.equal(rewards.chests, 1)
+  assert.equal(rewards.coins, reveal.results.reduce((sum, r) => sum + r.coins, 0))
+  assert.throws(open)
+})

@@ -10,7 +10,7 @@ export function chestView(d) {
   const opened = d.dailyOpened === d.questDate
   const inventory = (action, n, label) =>
     n
-      ? `<div class="vaultActions"><strong>${label} · ${n} db</strong><button class="secondary" data-action="${action}">Láda kinyitása</button><button class="primary" data-action="${action}" data-count="5" ${n < 5 ? 'disabled' : ''}>5 nyitása egyszerre</button></div>`
+      ? `<div class="vaultActions"><strong>${label} · ${n} db</strong><button class="secondary" data-action="${action}">Láda kinyitása</button><button class="primary" data-action="${action}" data-count="5" ${n < 5 ? 'disabled' : ''}>5 nyitása egyszerre</button>${n >= 100 ? `<button class="primary" style="grid-column:1/-1" data-action="${action}" data-count="100">100 láda nyitása egyszerre</button>` : ''}</div>`
       : ''
   return `<article class="dailyVault"><h3>Napi láda</h3>
 <button class="dailyBox" data-action="daily" ${opened ? 'disabled' : ''}>${chest(0)}<strong>${opened ? 'Ma már kinyitottad' : 'Kinyitom'}</strong></button>
@@ -53,7 +53,15 @@ ${holidayComplete(d) ? '<strong>Gyűjtemény kész · −40% aktív</strong>' : 
 ${chests.map(([name, color, min, max, item], i) => `<div class="chestLine">${chest(i)}<div><strong>${name}</strong><small></small></div></div>`).join('')}</details></article>`
 }
 export async function revealChest(root, reveal) {
-  const results = reveal.results || [reveal]
+  const batch = reveal.results?.length === 100
+  const results = batch ? chests.flatMap(([name],winner) => {
+    const group = reveal.results.filter(r => r.winner === winner)
+    if (!group.length) return []
+    const coins = group.reduce((sum,r) => sum + r.coins, 0)
+    const label = group.length + ' × ' + name
+    return [{winner, label, coins, item:group.find(r=>r.item)?.item, set:group.find(r=>r.set)?.set,
+      notice:label + ' · ' + coins + ' érme'}]
+  }) : reveal.results || [reveal]
   const stage = document.createElement('article')
   stage.className = 'opening'
   root.replaceChildren(stage)
@@ -67,8 +75,8 @@ export async function revealChest(root, reveal) {
       : item?.symbol || ''
     return `<span class="loot"><b>◈${r.coins}</b>${picture}${r.set ? `<i style="background:url(assets/sets/${r.set}.webp) 100% 0/600% 200%"></i>` : ''}</span>`
   }
-  stage.innerHTML = `<h3>${results.length===1 ? chests[reveal.winner][0] : 'Öt láda'}</h3>
-    <button class="unlock" aria-label="Ládák felnyitása">${results.map(r=>`<span class="vaultRow"><span class="boxArt" style="--metal:${chests[r.winner][1]}"><i></i><b>◆</b>${art(r)}</span><span class="lootName">${chests[r.winner][0]}</span></span>`).join('')}</button>
+  stage.innerHTML = `<h3>${batch ? '100 láda' : results.length===1 ? chests[reveal.winner][0] : 'Öt láda'}</h3>
+    <button class="unlock" aria-label="Ládák felnyitása">${results.map(r=>`<span class="vaultRow"><span class="boxArt" style="--metal:${chests[r.winner][1]}"><i></i><b>◆</b>${art(r)}</span><span class="lootName">${r.label || chests[r.winner][0]}</span></span>`).join('')}</button>
     <small>Koppints a ládára!</small><button class="primary" data-dismiss hidden>Rendben</button>`
   const button = stage.querySelector('.unlock')
   await new Promise(resolve=>{
@@ -83,6 +91,12 @@ export async function revealChest(root, reveal) {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) await new Promise(resolve=>setTimeout(resolve,900))
   if (!modal.open || !stage.isConnected) return
   stage.querySelectorAll('.lootName').forEach((el,i)=>el.textContent=results[i].notice)
+  if (batch) {
+    const total = document.createElement('strong')
+    total.textContent = reveal.notice
+    button.before(total)
+    modal.scrollTop = 0
+  }
   stage.querySelector('small').innerHTML='Bezárás <span data-seconds>10</span> másodperc múlva'
   stage.querySelector('[data-dismiss]').hidden=false
   await new Promise((resolve) => {

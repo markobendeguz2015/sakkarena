@@ -152,8 +152,8 @@ export function prizeAction(d, b, player, fail) {
     d[pack.inventory] = (d[pack.inventory] || 0) + pack.count
     return { notice: pack.name + ' · Megvásárolva' }
   }
-  if (b.count !== undefined && ![1, 5].includes(b.count)) fail()
-  if (b.count === 5) {
+  if (b.count !== undefined && ![1, 5, 100].includes(b.count)) fail()
+  if (b.count > 1) {
     const inventories = {
       open: 'chests',
       purchased: 'purchasedChests',
@@ -163,8 +163,13 @@ export function prizeAction(d, b, player, fail) {
       christmas: 'christmasChests',
     }
     const inventory = Object.hasOwn(inventories, b.action) && inventories[b.action]
-    if (!inventory || !(d[inventory] >= 5)) fail()
-    const results = Array.from({ length: 5 }, () => prizeAction(d, { ...b, count: 1 }, player, fail))
+    if (!inventory || !(d[inventory] >= b.count)) fail()
+    const results = Array.from({ length: b.count }, () => prizeAction(d, { ...b, count: 1 }, player, fail))
+    if (b.count === 100) {
+      const coins = results.reduce((sum, r) => sum + r.coins, 0)
+      const prizes = results.flatMap(r => [catalog[r.item]?.name, [...exoticSets, ...holidaySets].find(s => s.id === r.set)?.name]).filter(Boolean)
+      return { results, notice: ['100 láda · ' + coins + ' Arénaérme', ...prizes].join(' · ') }
+    }
     return { results, notice: results.map((r) => r.notice).join(' · ') }
   }
   if (['exotic', 'mythic', 'christmas'].includes(b.action)) {
