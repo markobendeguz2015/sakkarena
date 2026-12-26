@@ -9,8 +9,8 @@ const available = (id) =>
   (id !== 'lapland' || christmasActive()) && Object.hasOwn(scenes, id) &&
   ((!cities[id] && !scenes[id].art) || hasItem(id, player, currentAccount()?.rewards))
 export const scenes = {
-  alkony: { name: 'Alkony', image: './assets/alkony.png', focus: '34%' },
-  kastely: { name: 'Kastély', image: './assets/backgrounds/kastely.webp', focus: '6%' },
+  alkony: { name: 'Alkony', image: './assets/backgrounds/alkony.webp', focus: '34%' },
+  kastely: { name: 'Kastély', image: './assets/backgrounds/kastely.webp', focus: '50%' },
   vilagur: { name: 'Világűr', image: './assets/backgrounds/vilagur.webp', focus: '24%' },
   tengerpart: { name: 'Tengerpart', image: './assets/backgrounds/tengerpart.webp', focus: '79%' },
 }
