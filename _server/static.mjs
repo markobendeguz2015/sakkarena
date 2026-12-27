@@ -2,6 +2,7 @@ import { createReadStream, stat } from 'node:fs'
 import { extname, join } from 'node:path'
 
 const types = {
+  '.webmanifest': 'application/manifest+json',
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -17,7 +18,7 @@ const types = {
 export function serveGame(req, res) {
   const path = req.url.split('?')[0]
   const file = path === '/' ? '/index.html' : path
-  const allowed = /^\/(index\.html|style\.css|(?:src|vendor|assets)\/[\w./-]+)$/.test(file)
+  const allowed = /^\/(index\.html|app\.webmanifest|sw\.js|style\.css|(?:src|vendor|assets)\/[\w./-]+)$/.test(file)
   const missing = () => {
     res.writeHead(404)
     res.end()

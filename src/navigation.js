@@ -81,6 +81,7 @@ export function navigation({ career, icon, player, live, club, store, statistics
     for (const [name, symbol, action] of items) {
       const button = document.createElement('button')
       button.className = 'linkItem'
+      if (name === 'Alkalmazás telepítése') button.id = 'installGame'
       button.innerHTML = icon(symbol) + '<span>' + name + '</span>'
       if (name === 'Üzenetek') button.insertAdjacentHTML('beforeend', '<b hidden class="unread"></b>')
       button.onclick = () => {
@@ -123,6 +124,7 @@ export function navigation({ career, icon, player, live, club, store, statistics
       ['Statisztikák', 'history', statistics],
       ['Üzenetek', 'scroll-text', () => club(1)],
       [account ? 'Fiókom' : 'Bejelentkezés', 'user-round', click('account')],
+      ...(navigator.standalone || matchMedia('(display-mode: standalone)').matches ? [] : [['Alkalmazás telepítése', 'download', () => window.installArena()]]),
       ['Súgó', 'circle-question-mark', click('help')],
       ...(account
         ? [
