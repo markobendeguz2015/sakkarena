@@ -1,3 +1,4 @@
+import { isDesign } from './avatar.js'
 import { arenaWire } from './arena-wire.js'
 import { channel, pairingKey } from './channel.js'
 import { other, timeControls } from './game.js'
@@ -9,7 +10,7 @@ function gameProfile(player, publicName) {
   delete info.progress
   if (publicName) {
     info.name = publicName
-    if (!avatars.includes(info.avatar)) info.avatar = 'n'
+    if (!avatars.includes(info.avatar) && !isDesign(info.avatar)) info.avatar = 'n'
   }
   return info
 }

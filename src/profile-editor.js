@@ -1,3 +1,4 @@
+import { editor, face, isDesign } from './avatar.js'
 import { avatars, playerName, thumbnail } from './profile.js'
 import { pieceName } from './game.js'
 
@@ -6,7 +7,8 @@ export function portrait(element, avatar) {
   if (picture ? element.firstElementChild?.src === avatar : element.dataset.avatar === avatar) return
   element.dataset.avatar = picture ? 'photo' : avatar
   element.replaceChildren()
-  if (avatar === 'bot') {
+  if (isDesign(avatar)) element.innerHTML = face(avatar)
+  else if (avatar === 'bot') {
     element.innerHTML =
       '<svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#bot"></use></svg>'
   } else if (avatars.includes(avatar)) {
@@ -40,6 +42,7 @@ export function editProfile(player, second, modal, save, signedIn = false) {
        <label>Játékosnév<input name="nickname" autocomplete="nickname" maxlength="20"
          placeholder="Írd be a beceneved" spellcheck="false"></label>
        <fieldset><legend>Profilkép</legend>
+         <details id="faceEditor"></details>
          <div id="avatars">${avatars.map((piece) => `<button type="button" aria-label="${pieceName[piece]}" data-piece="${piece}"><span class="portrait"></span></button>`).join('')}</div>
          <input name="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
          <button id="upload" type="button" class="secondary"><svg class="icon" aria-hidden="true"><use href="./assets/icons.svg#upload"></use></svg>Saját kép kiválasztása</button>
@@ -52,7 +55,7 @@ export function editProfile(player, second, modal, save, signedIn = false) {
   const form = document.getElementById('profileEditor')
   const { nickname, file } = form.elements
   const error = form.querySelector('[role=alert]')
-  const submit = form.querySelector('.primary')
+  const submit = form.querySelector(':scope > button.primary')
   const choices = form.querySelectorAll('[data-piece]')
   let avatar = player.avatar
   let change = 0
@@ -70,6 +73,7 @@ export function editProfile(player, second, modal, save, signedIn = false) {
     button.onclick = () => select(button.dataset.piece)
   }
   select(avatar)
+  editor(form.querySelector("#faceEditor"), avatar, select)
   nickname.value = player.name
   form.querySelector('#upload').onclick = () => file.click()
   file.onchange = async () => {

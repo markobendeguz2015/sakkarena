@@ -1,3 +1,4 @@
+import { isDesign } from './avatar.js'
 import { progress, recordResult, undoResult, solveDaily } from './progress.js'
 import { chosenSet } from './piece-sets.js'
 
@@ -30,7 +31,7 @@ function counter(n) {
 }
 
 // Never fetch a URL supplied by another player. Only the small JPEG thumbnail
-// created by the editor or a local chess piece can be used as an avatar.
+// created by the editor, a validated design or a local chess piece can be used as an avatar.
 export function profile(data, fallback = 'n', arena = false, owned = []) {
   const avatar = data?.avatar
   const wins = counter(data?.wins)
@@ -41,7 +42,7 @@ export function profile(data, fallback = 'n', arena = false, owned = []) {
     /^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(avatar)
   return {
     name: playerName(data?.name),
-    avatar: avatars.includes(avatar) || photo ? avatar : fallback,
+    avatar: avatars.includes(avatar) || isDesign(avatar) || photo ? avatar : fallback,
     wins,
     ...(data?.progress && { progress: progress(data.progress) }),
     ...(owned.length && { owned }),

@@ -1690,6 +1690,7 @@ function showCareer() {
   }
 }
 navigation({
+  editProfile: () => showProfile(),
   career:showCareer,
   icon,
   player: players.player,

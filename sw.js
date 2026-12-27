@@ -8,6 +8,7 @@ const files = [
   "assets/pieces.webp",
   "assets/sets/collection.webp",
   "src/account.js",
+  "src/avatar.js",
   "src/admin.js",
   "src/analysis.js",
   "src/arena-wire.js",
@@ -84,7 +85,7 @@ const files = [
 ]
 const scope = self.registration.scope
 const prefix = 'sakkarena:' + scope + ':'
-const version = prefix + '3'
+const version = prefix + '4'
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache => cache.addAll(files.map(path =>
     new Request(new URL(path, scope), {cache:'reload'})))))

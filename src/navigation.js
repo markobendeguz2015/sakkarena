@@ -2,7 +2,7 @@ import { currentAccount } from './account.js'
 import { portrait } from './profile-editor.js'
 
 const $ = (id) => document.getElementById(id)
-export function navigation({ career, icon, player, live, club, store, statistics, monthly }) {
+export function navigation({ editProfile, career, icon, player, live, club, store, statistics, monthly }) {
   const account = currentAccount()
   const bar = $('topbar'),
     groups = $('categories'),
@@ -122,6 +122,7 @@ export function navigation({ career, icon, player, live, club, store, statistics
     'profileMenu',
     'Profil',
     [
+      ['Profil szerkesztése', 'user-round', editProfile],
       ['Statisztikák', 'history', statistics],
       ['Üzenetek', 'scroll-text', () => club(1)],
       [account ? 'Fiókom' : 'Bejelentkezés', 'user-round', click('account')],
