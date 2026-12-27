@@ -124,6 +124,7 @@ export function flatBoard(onClick) {
     },
     render({ pieces, sets, flip, selected, legal, check, hint, last, labels, theme }) {
       for (const side of ['w','b']) board.classList.toggle('studio-'+side, !!sets[side].enabled)
+      for (const side of ['w','b']) board.style.setProperty('--lot-'+side, (sets[side].hue || 0)+'deg')
       board.style.setProperty('--white-pieces', atlas(sets.w))
       board.style.setProperty('--black-pieces', atlas(sets.b))
       if (surface.setTheme(theme)) board.style.borderColor = themes[theme].rim

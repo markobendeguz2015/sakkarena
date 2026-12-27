@@ -1,3 +1,4 @@
+import { signedSets, weeklySet } from './lots.js'
 import { holidaySets } from './holiday.js'
 // Display-space colours for the two sides. The same models also produce the flat board atlases.
 export const pieceSets = [
@@ -165,6 +166,7 @@ export const editions = [
   price: i === 10 ? 2500 : 10000,
 }))
 export const gifts = [
+  ...signedSets,
   ...editions,
   ...holidaySets,
   ...exoticSets,
@@ -243,6 +245,7 @@ export function highestSet(wins) {
 }
 
 export function chosenSet(id, wins, arena = false, owned = []) {
+  if (owned.includes(id) && weeklySet(id)) return weeklySet(id)
   if (owned.includes(id) && gifts.some((s) => s.id === id)) return gifts.find((s) => s.id === id)
   if (owned.includes(id)) return giftableSets.find((s) => s.id === id)
   if (arena && id === founderSet.id) return founderSet
@@ -261,5 +264,5 @@ export function boardSets(players, { mode, side }, remote) {
 }
 
 export function atlas(set) {
-  return set.id === 'wood' ? 'url(./assets/pieces.webp)' : 'url(./assets/sets/' + set.id + '.webp)'
+  return set.id === 'wood' ? 'url(./assets/pieces.webp)' : 'url(./assets/sets/' + (set.model || set.id) + '.webp)'
 }

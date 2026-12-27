@@ -199,6 +199,7 @@ export function createAccounts({
     if (!row) throw new RequestError(401)
     if (req.url === '/me') db.prepare('UPDATE sessions SET expires=? WHERE digest=? AND expires<?').run(permanent,key,permanent)
     const arena = row.address === arenaOwner
+    extras.settle()
     if (arena && req.url === '/players' && typeof body.q === 'string' && body.q.includes('@')) {
       const address = digest('email:' + body.q.trim().toLowerCase())
       return {

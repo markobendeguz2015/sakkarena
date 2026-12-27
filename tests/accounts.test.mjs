@@ -1033,3 +1033,31 @@ test('owner tools, secret access, edition limits, recovery and chest settings', 
   await call('access', { allow: false })
   assert.equal((await call('shop', {}, guest)).status, 403)
 })
+
+test('weekly auction holds funds, refunds outbid players and closes once at Budapest midnight', async t=>{
+  let time=Date.parse('2026-03-29T21:59:50Z')
+  const {login,post}=await setup(t,{arenaEmail:address,now:()=>time})
+  const a=await login(), b=await login('buyer@example.org')
+  const market=(token,op='market',fields={})=>post('vault',{op,...fields},token)
+  for(const token of [a,b]){
+    const {id}=await post('me',{},token)
+    for(let i=0;i<3;i++) await post('gift',{id,item:'coins',amount:20000},a)
+  }
+  const {item,coins}=await market(a)
+  assert.equal(item,'lot20260323')
+  const bid=(token,amount)=>market(token,'bid',{item,amount})
+  for(const n of [999,1000.5,coins+1]) assert.equal((await bid(a,n)).status,409)
+  assert.equal((await bid(a,1000)).coins,coins-1000)
+  assert.equal((await bid(b,1099)).status,409)
+  assert.equal((await bid(b,1100)).leading,true)
+  assert.equal((await market(a)).coins,coins)
+  time+=10000
+  assert.equal((await bid(a,2000)).status,409)
+  assert.equal((await market(b)).serials[item],'001/001')
+  assert.equal((await market(b)).item,'lot20260330')
+  assert.equal((await market(a)).owned.includes(item),false)
+  const buy=token=>market(token,'signed',{item:'signed0',price:55000})
+  const results=await Promise.all([buy(a),buy(b)])
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,409])
+  assert.equal(results.find(r=>r.status===200).serials.signed0,'001/001')
+})

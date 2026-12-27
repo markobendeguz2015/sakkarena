@@ -1,3 +1,4 @@
+import { weeklySet } from './lots.js'
 import { holidaySets } from './holiday.js'
 import {
   exoticSets,
@@ -15,8 +16,8 @@ const lockedFor = (player, set) => set.wins > player.wins && !player.owned?.incl
 const nextSet = (player) => pieceSets.find((set) => lockedFor(player, set))
 
 function preview(set) {
-  if ([arenaSet, founderSet].includes(set) || gifts.includes(set))
-    return `<span class="arenaPair" style="--gift:url(assets/sets/${set.id}.webp)" aria-hidden="true"><i></i><i></i></span>`
+  if ([arenaSet, founderSet].includes(set) || set.model || gifts.includes(set))
+    return `<span class="arenaPair" style="--lot-hue:${set.hue || 0}deg;--gift:url(assets/sets/${set.model || set.id}.webp)" aria-hidden="true"><i></i><i></i></span>`
   const i = pieceSets.indexOf(set)
   return `<span aria-hidden="true" class="pairPreview" style="background-position:${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%"></span>`
 }
@@ -58,6 +59,7 @@ export function collectionButton(button, player, icon, save) {
     const next = nextSet(player)
     const sets = [
       ...(player.arena ? [founderSet, arenaSet] : []),
+      ...(player.owned || []).map(weeklySet).filter(Boolean),
       ...gifts.filter((s) => player.owned?.includes(s.id)),
       ...pieceSets,
     ]
@@ -76,7 +78,7 @@ export function collectionButton(button, player, icon, save) {
             const locked = lockedFor(player, set)
             return `<button type="button" class="setCard" data-set="${set.id}" style="--shine:${set.accent}" ${locked ? 'disabled' : ''}>
             ${icon(locked ? 'lock' : 'check')}${preview(set)}
-            <strong>${set.name}</strong><small>${set.limit ? 'Speciális · '+(player.serials?.[set.id]||'') : holidaySets.includes(set) ? 'Karácsonyi' : exoticSets.includes(set) ? 'Exotikus' : ['eclipse', 'nebula'].includes(set.id) ? 'Titkos' : player.owned?.includes(set.id) ? 'Ajándék' : [arenaSet, founderSet].includes(set) ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet'}</small>
+            <strong>${set.name}</strong><small>${set.limit ? (set.signed ? '♛ Alapítói aláírás · ' : set.model ? 'Aukció · ' : 'Speciális · ')+(player.serials?.[set.id]||'') : holidaySets.includes(set) ? 'Karácsonyi' : exoticSets.includes(set) ? 'Exotikus' : ['eclipse', 'nebula'].includes(set.id) ? 'Titkos' : player.owned?.includes(set.id) ? 'Ajándék' : [arenaSet, founderSet].includes(set) ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet'}</small>
           </button>`
           })
           .join('')}

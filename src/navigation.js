@@ -109,6 +109,7 @@ export function navigation({ icon, player, live, club, store, statistics, monthl
   ])
   group('shopMenu', 'ChessShop', [
     ['Arénabolt', 'shopping-bag', click('arenaShop')],
+    ['Aukciósház', 'gavel', account ? () => import('./auction.js').then(m=>m.auction()) : click('account')],
     ['ArénaPass', 'crown', () => club(5)],
     ['Kincsesládák', 'box', () => club(0)],
     ['Jutalmazási rendszer', 'trophy', () => club(6)],

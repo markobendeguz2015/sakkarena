@@ -1,3 +1,4 @@
+import { auctions } from './auction.mjs'
 import { vault } from './vault.mjs'
 import { engineRatings } from '../src/profile.js'
 import { advanceDaily, computerProgress } from './daily.mjs'
@@ -35,6 +36,7 @@ export function club(db, now, ErrorType, owner) {
     db.prepare('INSERT OR REPLACE INTO cosmetics VALUES(?,?)').run(id, JSON.stringify(data))
   const ops = operations(db, now, ErrorType, owner, snapshot, write)
   const special = vault(db,ops,snapshot,write,now,ErrorType)
+  const auction = auctions(db,ops,snapshot,write,now,ErrorType)
   const hub = setupHub(db, snapshot, write, ops, now, ErrorType)
   const design = designer(db, visit, write, ErrorType)
   function snapshot(id) {
@@ -125,6 +127,7 @@ export function club(db, now, ErrorType, owner) {
     }
   }
   function request(path, body, id, admin) {
+    if (path === '/vault' && ['market','signed','bid'].includes(body.op)) return auction.market(id,body)
     if (path === '/vault') return special.request(id,body,admin)
     if (path === '/design') return design(body, id, admin)
     if (['/claimEvent', '/admin', '/gift', '/redeem', '/report', '/pulse'].includes(path))
@@ -261,5 +264,5 @@ export function club(db, now, ErrorType, owner) {
     }
     throw new ErrorType(400)
   }
-  return { read: snapshot, visit, request, review, ops }
+  return { read: snapshot, visit, request, review, ops, settle: auction.settle }
 }

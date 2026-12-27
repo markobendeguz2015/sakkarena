@@ -4108,3 +4108,14 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .studioPreview div { position:relative; width:16.666%; aspect-ratio:1 }
 #flatBoard.studio-w .w .sprite { filter:var(--studio-w) }
 #flatBoard.studio-b .b .sprite { filter:var(--studio-b) }
+
+.auction h2 { margin-top:16px; color:var(--gold) }
+.auction .lot { grid-column:1/-1; background:radial-gradient(ellipse at top,#504782,#16142c 80%) }
+.auction em { color:#ffda8b; font:italic 600 20px Georgia,serif }
+.auction form { display:flex; align-items:end; gap:8px; flex-wrap:wrap; justify-content:center }
+.auction form input { width:130px; display:block; margin-top:5px }
+.auction small { line-height:1.55; color:#ded6ef }
+.auction .arenaPair { transform:scale(1.2); margin:8px }
+.arenaPair[style*="--lot-hue"] i { filter:hue-rotate(var(--lot-hue)) }
+#flatBoard .w .sprite { filter:hue-rotate(var(--lot-w,0deg)) drop-shadow(0 1px 2px #28142740) }
+#flatBoard .b .sprite { filter:hue-rotate(var(--lot-b,0deg)) drop-shadow(0 1px 2px #28142740) }
