@@ -1,3 +1,4 @@
+import { ownerCursor } from './cursors.js'
 import { recordComputerMove } from './daily-sync.js'
 import { cityWins } from './catalog.js'
 import { cosmetics, selectedMate } from './cosmetics.js'
@@ -50,6 +51,7 @@ for (const el of document.querySelectorAll('[data-icon]')) {
   if (el.ariaLabel) el.title = el.ariaLabel
 }
 await restoreAccount()
+const cursorPicker = signedInPlayer()?.arena ? ownerCursor(scoped('sakkarena.cursor')) : null
 if(currentAccount()) await import('./designer.js').then(m=>m.loadDesigns()).catch(()=>{})
 const key = scoped('sakkarena.v1')
 const roomKey = scoped('sakkarena.online.v1')
@@ -1501,6 +1503,7 @@ $('settings').onclick = () => {
       icon('download') +
       'Játszma mentése (PGN)</button>',
   )
+  cursorPicker?.($('openSets'))
   cosmetics($('cosmetics'), players.player, notify)
   backgroundPicker($('backgrounds'), icon('check'), notify)
   setupCollection()

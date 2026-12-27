@@ -4077,3 +4077,9 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .royalName{background:linear-gradient(90deg,#ffdf94,#90edff,#cb99ff,#ffdf94);background-size:200%;background-clip:text;color:transparent;animation:royalShift 5s linear infinite}
 @keyframes royalShift{to{background-position:200% center}}
 }
+
+@media (any-pointer: fine) {
+  html[style*="--owner-cursor"] :where(body, body *):not(input, textarea, [contenteditable], :disabled) {
+    cursor: var(--owner-cursor) !important;
+  }
+}
