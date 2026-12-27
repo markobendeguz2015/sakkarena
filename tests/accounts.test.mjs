@@ -986,3 +986,50 @@ test('header balance and mailbox counts are private and follow gifts and read st
   await post('hub', { action: 'read' }, token)
   assert.equal((await post('pulse', {}, token)).unread, 0)
 })
+
+test('owner tools, secret access, edition limits, recovery and chest settings', async (t) => {
+  const { login, post } = await setup(t, { arenaEmail: address })
+  const owner = await login(address),
+    guest = await login('friend@example.org', { wins: 9 })
+  const target = (await post('me', {}, guest)).id
+  const self = (await post('me', {}, owner)).id
+  const call = (op, fields = {}, token = owner) => post('vault', { op, target, ...fields }, token)
+  for (const op of [
+    'preview',
+    'config',
+    'shop',
+    'access',
+    'letter',
+    'odds',
+    'restore',
+    'founder',
+    'history',
+    'buy',
+  ]) {
+    assert.equal((await call(op, {}, guest)).status, 403)
+  }
+  assert.equal((await call('preview')).allowed, true)
+  assert.equal((await call('access', { allow: true })).status, 200)
+  for (const id of [self, target]) await post('gift', { id, item: 'coins', amount: 20000 }, owner)
+  const buy = { item: 'relic0', price: 10000 }
+  assert.equal((await call('buy', buy, guest)).serials.relic0, '001/001')
+  assert.equal((await call('buy', buy)).status, 409)
+  const series = { item: 'relic10', price: 2500 }
+  assert.equal((await call('buy', series)).serials.relic10, '001/100')
+  assert.equal((await call('buy', series, guest)).serials.relic10, '002/100')
+  assert.equal((await call('odds', { values: [80, 30, 20, 10] })).status, 409)
+  assert.equal((await call('odds', { values: [0, 100, 100, 0] })).status, 200)
+  assert.equal((await post('hub', { action: 'daily' }, guest)).reveal.winner, 5)
+  assert.equal((await call('founder')).status, 200)
+  assert.equal((await call('founder')).status, 409)
+  await call('backup')
+  const snapshot = (await call('history')).history[0].id
+  const me = await post('me', {}, guest)
+  await post('profile', { version: me.version, profile: { wins: 1 } }, guest)
+  assert.equal((await call('restore', { snapshot })).status, 200)
+  assert.equal((await post('me', {}, guest)).profile.wins, 9)
+  await call('letter', { text: 'Üdv!' })
+  assert.equal((await post('club', {}, guest)).mail[0].official, true)
+  await call('access', { allow: false })
+  assert.equal((await call('shop', {}, guest)).status, 403)
+})

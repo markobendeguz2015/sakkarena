@@ -356,6 +356,7 @@ function player(id, color, data, fallback) {
   heading.textContent = heading.title = data?.name || fallback
   if (id === 'player' && titleName()) heading.textContent += ' · ' + titleName()
   if (id === 'player' && signedInPlayer()?.arena) {
+    heading.classList.add('royalName')
     const crown = document.createElement('span')
     crown.className = 'ownerCrown'
     crown.textContent = '♛'
@@ -1042,6 +1043,12 @@ async function result(winner) {
       <button class="secondary" id="restart">${online?.seat.ticket ? 'Kilépés a partiból' : online ? 'Kilépés a szobából' : 'Új játék'}</button>
     </div>`,
   )
+  if (winner === players.player && signedInPlayer()?.arena && currentAccount().rewards.victoryText) {
+    const note=document.createElement('p')
+    note.className='royalLetter'
+    note.textContent='♛ '+currentAccount().rewards.victoryText
+    $('modalContent').prepend(note)
+  }
   if (winner === players.player) celebrateWin(currentAccount()?.rewards?.effect)
   standings()
   competitionSummary(online, $('cupSummary'))

@@ -1,0 +1,175 @@
+import { clubCall, currentAccount } from './account.js'
+import { editions } from './piece-sets.js'
+import { revealChest } from './prize-view.js'
+const api = (op, fields = {}) => clubCall('vault', { op, ...fields })
+const optionList = editions.map((s) => '<option value="' + s.id + '">' + s.name + '</option>').join('')
+export async function secretShop() {
+  const dialog = document.createElement('dialog')
+  dialog.className = 'rareShop'
+  dialog.innerHTML =
+    '<button class="secondary">Bezárás</button><h2>Titkos bolt</h2><section>Betöltés…</section>'
+  document.body.append(dialog)
+  dialog.onclose = () => dialog.remove()
+  dialog.querySelector('button').onclick = () => dialog.close()
+  dialog.showModal()
+  const root = dialog.querySelector('section')
+  async function render(op, fields) {
+    try {
+      const { stock, coins, serials, owned, cfg } = await api(op, fields)
+      const account = currentAccount()
+      Object.assign(account.rewards, { coins, serials, owned })
+      account.player.owned = owned
+      account.player.serials = serials
+      document.dispatchEvent(new Event('arena:refresh'))
+      root.innerHTML = '<strong>◈ ' + coins + ' Arénaérme</strong>'
+      for (const s of editions) {
+        const left = stock.find((x) => x.id === s.id).left
+        const tier = cfg.tiers[cfg.labels[s.id]]
+        const card = document.createElement('article')
+        card.style.borderColor = tier?.color || s.accent
+        card.innerHTML = `<span class="arenaPair" style="--gift:url(assets/sets/${s.id}.webp)"><i></i><i></i></span><strong>${s.name}</strong><small></small><button class="secondary"></button>`
+        const label = card.querySelector('small')
+        label.style.color = tier?.color || s.accent
+        label.textContent = (tier?.name || 'Speciális') + ' · ' + left + '/' + s.limit + ' elérhető'
+        const button = card.querySelector('button')
+        button.textContent = serials[s.id]
+          ? 'Saját · ' + serials[s.id]
+          : left
+            ? s.price + ' érme'
+            : 'Elfogyott'
+        button.disabled = !!serials[s.id] || !left || coins < s.price
+        button.onclick = () => {
+          if (!confirm(s.name + ' · Megveszed ' + s.price + ' érméért?')) return
+          button.disabled = true
+          render('buy', { item: s.id, price: s.price })
+        }
+        root.append(card)
+      }
+    } catch {
+      root.textContent = 'A bolt vagy a készlet nem elérhető. Nyisd meg újra.'
+    }
+  }
+  await render('shop')
+}
+export function vaultPanel(top, target) {
+  const box = document.createElement('details')
+  box.className = 'vaultAdmin'
+  box.innerHTML = `<summary>♛ Alapítói eszközök</summary>
+ <button data-op="preview">Játékosként megtekintés</button>
+ <button data-op="shop">Titkos bolt</button>
+ <button data-op="founder">Titkos Alapító láda · napi 1 kulcs és 1–20 érme</button>
+ <label>Saját győzelmi üzenet<input id="victoryText" maxlength="100"></label><button data-op="victory">Üzenet mentése</button>
+ <details><summary>Ládaesélyek</summary>
+ ${['Vásárolt · Exotikus', 'Vásárolt · Misztikus', 'Jutalom, napi és kulcsos · Exotikus', 'Karácsonyi · tárgy'].map((n) => `<label>${n} (%)<input type="number" min="0" max="100" required></label>`).join('')}
+ <small>Az első két érték összege legfeljebb 100%. A garantált nyitások megmaradnak.</small>
+ <button data-op="odds">Esélyek mentése</button></details>
+ <details><summary>Saját ritkaságok</summary>
+ <label>Név<input id="rarityName" maxlength="24"></label><input aria-label="Szín" type="color" value="#89edff">
+ <button data-op="tier">Ritkaság létrehozása</button>
+ <label>Készlet<select id="edition">${optionList}</select></label>
+ <label>Ritkaság<select id="rarity"></select></label><button data-op="label">Hozzárendelés</button></details>
+ <details><summary>Játékos kezelése</summary>
+ <small>Használd az alábbi játékoskeresőt, majd válassz címzettet.</small><strong id="recipientName"></strong>
+ <button data-op="access" data-allow="yes">Meghívás a titkos boltba</button>
+ <button data-op="access">Hozzáférés visszavonása</button>
+ <textarea maxlength="360" placeholder="Koronás adminüzenet"></textarea><button data-op="letter">♛ Küldés a postaládába</button>
+ <small>Az utolsó 30 automatikus vagy kézi mentés. A visszaállítás a profil eredményeit lecseréli, a hiányzó tárgyakat hozzáadja.</small>
+ <button data-op="backup">Mentés most</button><button data-op="history">Mentések betöltése</button>
+ <select aria-label="Mentés" id="snapshots"></select><button data-op="restore">Profil helyreállítása</button></details><p role="status"></p>`
+  top.append(box)
+  const q = (s) => box.querySelector(s)
+  const status = q('p')
+  const inputs = [...box.querySelectorAll('input[type=number]')]
+  for (const b of box.querySelectorAll('button')) b.className = 'secondary'
+  function change() {
+    q('#recipientName').textContent = target.selectedOptions[0]?.text || ''
+    q('#snapshots').replaceChildren()
+  }
+  target.addEventListener('change', change)
+  new MutationObserver(change).observe(target, { childList: true })
+  async function refresh() {
+    const { cfg, victory, opened } = await api('config')
+    inputs.forEach((el, i) => (el.value = (cfg.odds || [10, 20, 15, 20])[i]))
+    q('#victoryText').value = victory
+    q('[data-op=founder]').disabled = opened
+    const list = q('#rarity')
+    list.replaceChildren(new Option('Speciális', '-1'))
+    cfg.tiers.forEach((t, i) => list.add(new Option(t.name, i)))
+    const set = q('#edition')
+    set.onchange = () => (list.value = cfg.labels[set.value] ?? -1)
+    set.onchange()
+  }
+  box.ontoggle = () => {
+    if (box.open) refresh().catch(() => (status.textContent = 'Nem sikerült betölteni.'))
+  }
+  box.onclick = async (e) => {
+    const b = e.target,
+      op = b.dataset.op
+    if (!op) return
+    if (op === 'shop') return secretShop()
+    const id = target.value
+    if (['access', 'backup', 'history', 'restore', 'letter'].includes(op) && !id) {
+      status.textContent = 'Előbb válassz játékost!'
+      return
+    }
+    const snapshot = Number(q('#snapshots').value)
+    if (
+      op === 'restore' &&
+      (!snapshot || !confirm('Visszaállítod a kiválasztott mentést? ' + q('#recipientName').textContent))
+    )
+      return
+    if (op === 'odds' && inputs.some((el) => !el.reportValidity())) return
+    b.disabled = true
+    try {
+      const result = await api(op, {
+        target: id,
+        snapshot,
+        allow: b.dataset.allow === 'yes',
+        values: inputs.map((el) => el.valueAsNumber),
+        name: q('#rarityName').value,
+        color: q('[type=color]').value,
+        item: q('#edition').value,
+        index: Number(q('#rarity').value),
+        text: op === 'letter' ? q('textarea').value : q('#victoryText').value,
+      })
+      if (op === 'preview' && result.allowed) {
+        sessionStorage.setItem('previewOwner', currentAccount().id)
+        location.reload()
+        return
+      }
+      if (result.history && target.value === id)
+        q('#snapshots').replaceChildren(
+          ...result.history.map(
+            (r) =>
+              new Option(
+                new Date(r.at).toLocaleString('hu-HU') +
+                  ' · ' +
+                  r.wins +
+                  ' Gy / ' +
+                  r.losses +
+                  ' V · ' +
+                  r.count +
+                  ' tárgy',
+                r.id,
+              ),
+          ),
+        )
+      if (op === 'victory') currentAccount().rewards.victoryText = q('#victoryText').value
+      status.textContent = result.notice || 'Mentések száma · ' + (result.history?.length || 0)
+      if (op === 'tier' || op === 'label') await refresh()
+      if (op === 'founder') {
+        b.textContent = result.notice
+        const account = currentAccount()
+        account.rewards = { ...account.rewards, coins: result.balance, keys: result.keys }
+        const stage = document.createElement('section')
+        b.after(stage)
+        await revealChest(stage, { winner: 5, coins: result.coins, notice: result.notice, founder: true })
+        stage.remove()
+        return
+      }
+    } catch {
+      status.textContent = 'Sikertelen művelet. Ellenőrizd a megadott adatokat.'
+    }
+    b.disabled = false
+  }
+}

@@ -139,6 +139,19 @@ export function navigation({ icon, player, live, club, store, statistics, monthl
   )
   const refresh = () => {
     const data = account?.rewards
+    if (data?.secretAccess || account?.player.arena) {
+      if (!$('secretStore')) {
+        const button = document.createElement('button')
+        button.className = 'linkItem'
+        button.id = 'secretStore'
+        button.innerHTML = icon('crown') + '<span>Titkos bolt</span>'
+        button.onclick = () => {
+          close()
+          import('./vault.js').then((m) => m.secretShop())
+        }
+        $('shopMenuList').prepend(button)
+      }
+    } else $('secretStore')?.remove()
     $('balance').textContent = (data?.coins || 0).toLocaleString('hu-HU')
     const unread = data?.unread || 0
     for (const badge of bar.querySelectorAll('.unread')) {

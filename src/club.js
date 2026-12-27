@@ -1,3 +1,4 @@
+import { vaultPanel } from './vault.js'
 import { designPanel } from './designer.js'
 import { tiers } from './shop.js'
 import { dashboard } from './admin.js'
@@ -160,6 +161,7 @@ export function clubPanels(modal, back) {
       amount: Number(find('#amount').value),
     })
     dashboard(find, reward)
+    vaultPanel(find('.overview'),target)
     designPanel(
       find('.overview'),
       tiers.map((t) => t[1]),

@@ -64,7 +64,7 @@ export function hub(modal, player, back, tab = 0) {
           (d.mail || [])
             .map(
               (m, i) =>
-                `<article><small>${i < d.unread ? '● Új · ' : ''}${new Date(m.at).toLocaleString('hu-HU')}</small>${escape(m.text)}</article>`,
+                `<article class="${m.official?'royalLetter':''}"><small>${m.official?'♛ Admin · ':''}${i < d.unread ? '● Új · ' : ''}${new Date(m.at).toLocaleString('hu-HU')}</small>${escape(m.text)}</article>`,
             )
             .join('') || '<p>Még nem érkezett ajándék vagy jutalom.</p>'
     else if (tab === 2)

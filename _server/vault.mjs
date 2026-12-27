@@ -1,0 +1,188 @@
+import { editions } from '../src/piece-sets.js'
+import { mail } from './hub.mjs'
+import { randomInt } from 'node:crypto'
+
+export function vault(db, ops, read, write, now, ErrorType) {
+  db.exec(`CREATE TABLE IF NOT EXISTS editions(kind TEXT,serial INTEGER,player TEXT,PRIMARY KEY(kind,serial),UNIQUE(kind,player));
+ CREATE TABLE IF NOT EXISTS vaultConfig(id INTEGER PRIMARY KEY,data TEXT);
+ CREATE TABLE IF NOT EXISTS recovery(id INTEGER PRIMARY KEY,player TEXT,at INTEGER,day TEXT,data TEXT);
+ CREATE INDEX IF NOT EXISTS recoveryPlayer ON recovery(player,id)`)
+  const settings = () =>
+    JSON.parse(
+      db.prepare('SELECT data FROM vaultConfig WHERE id=1').get()?.data || '{"tiers":[],"labels":{}}',
+    )
+  const player = (id) => db.prepare('SELECT data FROM players WHERE id=?').get(id)
+  function backup(id, d, auto = false) {
+    if (auto && db.prepare('SELECT 1 FROM recovery WHERE player=? AND day=?').get(id, d.questDate)) return
+    const { wins, losses, rating, progress } = JSON.parse(player(id).data)
+    const { items, owned, frames } = d
+    db.prepare('INSERT INTO recovery(player,at,day,data) VALUES(?,?,?,?)').run(
+      id,
+      now(),
+      d.questDate,
+      JSON.stringify({ wins, losses, rating, progress, items, owned, frames }),
+    )
+    db.prepare(
+      'DELETE FROM recovery WHERE player=? AND id NOT IN (SELECT id FROM recovery WHERE player=? ORDER BY id DESC LIMIT 30)',
+    ).run(id, id)
+  }
+  function request(id, b, admin) {
+    return ops.atomic(() => {
+      const cfg = settings()
+      const fail = (status = 409) => {
+        throw new ErrorType(status)
+      }
+      const d = read(id)
+      const stock = () =>
+        editions.map((s) => ({
+          id: s.id,
+          left: s.limit - db.prepare('SELECT count(*) n FROM editions WHERE kind=?').get(s.id).n,
+        }))
+      if (['shop', 'buy'].includes(b.op)) {
+        if (!admin && !d.secretAccess) fail(403)
+        if (b.op === 'buy') {
+          const s = editions.find((s) => s.id === b.item)
+          if (!s || b.price !== s.price || d.coins < s.price || d.owned.includes(s.id)) fail()
+          const serial = db.prepare('SELECT count(*) n FROM editions WHERE kind=?').get(s.id).n + 1
+          if (serial > s.limit) fail()
+          db.prepare('INSERT INTO editions VALUES(?,?,?)').run(s.id, serial, id)
+          d.coins -= s.price
+          d.owned.push(s.id)
+          ;(d.serials ??= {})[s.id] = String(serial).padStart(3, '0') + '/' + String(s.limit).padStart(3, '0')
+          mail(d, s.name + ' · ' + d.serials[s.id], now())
+          write(id, d)
+        }
+        return { stock: stock(), coins: d.coins, serials: d.serials || {}, owned: d.owned, cfg }
+      }
+      if (!admin) fail(403)
+      const text = (v, max) => typeof v === 'string' && v.trim() && v.length <= max && !/[<>]/.test(v)
+      let target = id,
+        notice = 'Mentve',
+        extra
+      switch (b.op) {
+        case 'config':
+          return { cfg, victory: d.victoryText || '', opened: d.founderDay === d.questDate }
+        case 'preview':
+          return { allowed: true }
+        case 'odds':
+          if (
+            !Array.isArray(b.values) ||
+            b.values.length !== 4 ||
+            !b.values.every((v) => Number.isInteger(v) && v >= 0 && v <= 100) ||
+            b.values[0] + b.values[1] > 100
+          )
+            fail()
+          cfg.odds = b.values
+          break
+        case 'tier':
+          if (
+            !text(b.name, 24) ||
+            !/^#[0-9a-f]{6}$/i.test(b.color) ||
+            cfg.tiers.length >= 30 ||
+            cfg.tiers.some((t) => t.name === b.name)
+          )
+            fail()
+          cfg.tiers.push({ name: b.name, color: b.color })
+          break
+        case 'label':
+          if (
+            !editions.some((s) => s.id === b.item) ||
+            !Number.isInteger(b.index) ||
+            b.index < -1 ||
+            b.index >= cfg.tiers.length
+          )
+            fail()
+          cfg.labels[b.item] = b.index
+          break
+        case 'victory':
+          if (b.text !== '' && !text(b.text, 100)) fail()
+          d.victoryText = b.text
+          write(id, d)
+          break
+        case 'founder':
+          if (d.founderDay === d.questDate) fail()
+          d.founderDay = d.questDate
+          const coins = randomInt(1, 21)
+          d.coins += coins
+          d.keys++
+          extra = { coins, balance: d.coins, keys: d.keys }
+          notice = 'Alapító láda · ' + coins + ' érme + 1 kincseskulcs'
+          mail(d, notice, now())
+          write(id, d)
+          break
+        case 'access':
+        case 'letter':
+        case 'backup':
+        case 'restore':
+        case 'history': {
+          target = b.target
+          if (typeof target !== 'string' || !player(target)) fail()
+          const t = read(target)
+          if (b.op === 'history')
+            return {
+              history: db
+                .prepare('SELECT id,at,data FROM recovery WHERE player=? ORDER BY id DESC')
+                .all(target)
+                .map((r) => {
+                  const a = JSON.parse(r.data)
+                  return {
+                    id: r.id,
+                    at: r.at,
+                    wins: a.wins || 0,
+                    losses: a.losses || 0,
+                    count: a.items.length + a.owned.length + a.frames.length,
+                  }
+                }),
+            }
+          if (b.op === 'access') {
+            t.secretAccess = b.allow === true
+            mail(
+              t,
+              t.secretAccess ? 'Meghívást kaptál a Titkos boltba!' : 'A titkos bolti meghívásod lejárt.',
+              now(),
+            )
+          }
+          if (b.op === 'letter') {
+            if (!text(b.text, 360)) fail()
+            mail(t, b.text.trim(), now())
+            t.mail[0].official = true
+            notice = 'Üzenet elküldve'
+          }
+          if (b.op === 'backup') backup(target, t)
+          if (b.op === 'restore') {
+            const row = db
+              .prepare('SELECT data FROM recovery WHERE id=? AND player=?')
+              .get(b.snapshot, target)
+            if (!row) fail()
+            backup(target, t)
+            const { items, owned, frames, ...stats } = JSON.parse(row.data)
+            for (const [k, list] of Object.entries({ items, owned, frames }))
+              t[k] = [...new Set([...t[k], ...list])]
+            const profile = JSON.parse(player(target).data)
+            db.prepare('UPDATE players SET data=?,version=version+1 WHERE id=?').run(
+              JSON.stringify({ ...profile, ...stats }),
+              target,
+            )
+            mail(t, 'Profil helyreállítva. Frissítsd az oldalt!', now())
+            notice = 'Helyreállítva'
+          }
+          write(target, t)
+          break
+        }
+        default:
+          fail()
+      }
+      if (['tier', 'label', 'odds'].includes(b.op))
+        db.prepare('INSERT OR REPLACE INTO vaultConfig VALUES(1,?)').run(JSON.stringify(cfg))
+      db.prepare('INSERT INTO actions(at,kind,player,label,detail) VALUES(?,?,?,?,?)').run(
+        now(),
+        b.op,
+        target,
+        JSON.parse(player(target).data).name || 'Játékos',
+        notice,
+      )
+      return { notice, ...extra }
+    })
+  }
+  return { request, settings, backup }
+}

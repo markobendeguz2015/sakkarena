@@ -4061,3 +4061,19 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .vaultRow:only-child .boxArt{font-size:18px}
 .vaultRow:not(:only-child){padding-top:48px}
 @media(prefers-reduced-motion:reduce){.loot,.boxArt>i{transition:none}}
+.vaultAdmin[open],.vaultAdmin details[open],.rareShop section,.rareShop article{display:grid;gap:12px;min-width:0}
+.vaultAdmin summary{cursor:pointer;color:#ffda8a;padding:12px 0}
+.vaultAdmin select,.vaultAdmin input,.vaultAdmin textarea{min-width:0;width:100%;max-width:100%}
+.vaultAdmin input[type=color]{height:42px}
+.vaultAdmin p,.royalLetter,#socialHub article.royalLetter{color:#ffe396;overflow-wrap:anywhere;background:linear-gradient(120deg,#67451c66,#2c1e39);border-color:#f8bf5c;padding:12px;border-radius:12px}
+.vaultAdmin p:empty{display:none}
+.rareShop{width:min(92vw,620px);max-height:88dvh;overflow:auto;background:#20182e;color:white;border:1px solid #e6ba71;border-radius:24px;padding:24px}
+.rareShop::backdrop{background:#0b061ac9;backdrop-filter:blur(8px)}
+.rareShop section{grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr))}
+.rareShop section>strong{grid-column:1/-1}
+.rareShop article{background:linear-gradient(145deg,#463264,#18132e);padding:16px;border:1px solid;border-radius:18px;text-align:center;justify-items:center}
+.exitPreview.primary{position:fixed;bottom:10px;right:10px;z-index:9999;width:auto;padding:10px 18px}
+@media(prefers-reduced-motion:no-preference){
+.royalName{background:linear-gradient(90deg,#ffdf94,#90edff,#cb99ff,#ffdf94);background-size:200%;background-clip:text;color:transparent;animation:royalShift 5s linear infinite}
+@keyframes royalShift{to{background-position:200% center}}
+}

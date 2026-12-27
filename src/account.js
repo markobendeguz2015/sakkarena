@@ -49,6 +49,15 @@ export async function restoreAccount() {
     sessionStorage.removeItem(sessionKey)
     if (!token) return
     const saved = await call('me', {}, true)
+    if(saved.profile.arena && sessionStorage.getItem('previewOwner')===saved.id && (await call('vault',{op:'preview'},true)).allowed){
+      delete saved.profile.arena
+      if(['founder','arena'].includes(saved.profile.pieceSet))delete saved.profile.pieceSet
+      const exit=document.createElement('button')
+      exit.className='primary exitPreview'
+      exit.textContent='Vissza az adminhoz'
+      exit.onclick=()=>{sessionStorage.removeItem('previewOwner');location.reload()}
+      document.body.append(exit)
+    }
     account = {
       frame: saved.frame,
       get rewards() {
@@ -62,6 +71,7 @@ export async function restoreAccount() {
       version: saved.version,
       player: profile(saved.profile, 'n', saved.profile.arena === true, saved.profile.owned),
     }
+    account.player.serials=saved.rewards.serials
   } catch (error) {
     if (!token) return
     if (error.status === 401) {

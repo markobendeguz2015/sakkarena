@@ -76,7 +76,7 @@ export async function shop(modal, back, player, apply) {
           Object.entries(winterPacks).filter(([id])=>id !== 'christmas' || christmasActive(data.questDate))
             .map(
               ([id, pack]) =>
-                `<article class="winterCard" style="--start:#78d9ff;--end:#b384ff"><strong>${pack.name}</strong><span class="treasure" style="--metal:${id === 'christmas' ? '#83e7d4' : '#9d84ed'};font-size:12px"><i>❄</i></span><small>${id === 'christmas' ? '1 db · 20% esély karácsonyi tárgyra · Nyitható 2027. január 16-ig' : '2 db · garantált ládatípus'}</small><button class="secondary" data-winter="${id}" ${account && coins < pack.price ? 'disabled' : ''}>${pack.price} érme</button></article>`,
+                `<article class="winterCard" style="--start:#78d9ff;--end:#b384ff"><strong>${pack.name}</strong><span class="treasure" style="--metal:${id === 'christmas' ? '#83e7d4' : '#9d84ed'};font-size:12px"><i>❄</i></span><small>${id === 'christmas' ? '1 db · '+(data.odds?.[3]??20)+'% esély karácsonyi tárgyra · Nyitható 2027. január 16-ig' : '2 db · garantált ládatípus'}</small><button class="secondary" data-winter="${id}" ${account && coins < pack.price ? 'disabled' : ''}>${pack.price} érme</button></article>`,
             )
             .join(''),
         )
@@ -102,7 +102,7 @@ export async function shop(modal, back, player, apply) {
  ${winter}
  ${holidayComplete(data) ? '<p>Karácsonyi gyűjtemény kész · −40% a mitikus és exotikus tárgyakra</p>' : ''}
  ${row('Ládacsomagok', 'shopBundles', null, packs)}
- <small>10% Exotikus · 20% Misztikus. 40 Exotikus nélküli nyitás után a következő biztosan Exotikus.</small>
+ <small>${data.odds?.[0]??10}% Exotikus · ${data.odds?.[1]??20}% Misztikus. 40 Exotikus nélküli nyitás után a következő biztosan Exotikus.</small>
  <div role="status" id="packNotice"></div>
  ${account ? `<button class="secondary" data-vault>Kincsesládák · ${data.purchasedChests || 0} vásárolt</button>` : ''}
  ${Object.keys(designs).length ? row('Saját tervezésű tárgyak', 'shopDesigns', designs) : ''}

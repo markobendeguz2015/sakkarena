@@ -28,7 +28,7 @@ ${Object.entries(winterPacks).filter(([id])=>id !== 'christmas' || christmasActi
     ),
   )
   .join('')}
-<small>Véletlen vásárolt láda · 10% Exotikus, 20% Misztikus. Jutalom-, napi és kulcsos láda · 15% Exotikus. Az esélyek a nem garantált nyitásokra vonatkoznak.</small>
+<small>Véletlen vásárolt láda · ${d.odds?.[0]??10}% Exotikus, ${d.odds?.[1]??20}% Misztikus. Jutalom-, napi és kulcsos láda · ${d.odds?.[2]??15}% Exotikus. Az esélyek a nem garantált nyitásokra vonatkoznak.</small>
 <strong>${d.sinceExotic >= 40 ? 'A következő véletlen láda garantáltan Exotikus!' : 'Exotikus nélkül · ' + (d.sinceExotic || 0) + ' / 40'}</strong>
 <small>A véletlen ládáknál 40 egymást követő, Exotikus nélküli nyitás után a 41. biztosan Exotikus. A téli csomagok külön készletet használnak.</small>
 <strong>Napi kihívások · 12 feladat</strong>
@@ -44,7 +44,7 @@ ${Object.entries(winterPacks).filter(([id])=>id !== 'christmas' || christmasActi
 <small>Csak Exotikus ládából szerezhetők meg. </small>
 ${exoticSets.map((s) => `<div class="chestLine"><span class="arenaPair" style="--gift:url(assets/sets/${s.id}.webp)"><i></i><i></i></span>${s.name} ${d.owned.includes(s.id) ? '✓' : '🔒'}</div>`).join('')}</details>
 <details><summary>Karácsonyi gyűjtemény · ${holidayItems.filter((id) => d.items.includes(id)).length + holidaySets.filter((s) => d.owned.includes(s.id)).length}/6</summary>
-<small>A karácsonyi láda és a Lappföld háttér 2027. január 16-ig használható. 20% esély egy még hiányzó karácsonyi tárgyra. A teljes gyűjtemény után 40% kedvezmény a mitikus és exotikus bolti tárgyakra. Az akciók közül a nagyobb kedvezmény érvényes.</small>
+<small>A karácsonyi láda és a Lappföld háttér 2027. január 16-ig használható. ${d.odds?.[3]??20}% esély egy még hiányzó karácsonyi tárgyra. A teljes gyűjtemény után 40% kedvezmény a mitikus és exotikus bolti tárgyakra. Az akciók közül a nagyobb kedvezmény érvényes.</small>
 ${holidayItems.map((id) => `<div class="taskLine">${catalog[id].name}<b>${d.items.includes(id) ? '✓' : '🔒'}</b></div>`).join('')}
 ${holidaySets.map((s) => `<div class="chestLine"><span class="arenaPair" style="--gift:url(assets/sets/${s.id}.webp)"><i></i><i></i></span>${s.name} ${d.owned.includes(s.id) ? '✓' : '🔒'}</div>`).join('')}
 ${holidayComplete(d) ? '<strong>Gyűjtemény kész · −40% aktív</strong>' : ''}</details>
@@ -70,14 +70,15 @@ export async function revealChest(root, reveal) {
   modal.scrollTop = 0
   const art = r => {
     const item = catalog[r.item]
-    const picture = item?.landmark ? `<img src="assets/backgrounds/${r.item}-mini.webp" alt="${item.name}">`
+    const picture = r.founder ? '🔑' : item?.landmark ? `<img src="assets/backgrounds/${r.item}-mini.webp" alt="${item.name}">`
       : item?.light ? `<i style="background:repeating-conic-gradient(${item.light} 0 25%,${item.dark} 0 50%) 0 0/25% 25%"></i>`
       : item?.symbol || ''
     return `<span class="loot"><b>◈${r.coins}</b>${picture}${r.set ? `<i style="background:url(assets/sets/${r.set}.webp) 100% 0/600% 200%"></i>` : ''}</span>`
   }
-  stage.innerHTML = `<h3>${batch ? reveal.results.length + ' láda' : results.length===1 ? chests[reveal.winner][0] : 'Öt láda'}</h3>
-    <button class="unlock" aria-label="Ládák felnyitása">${results.map(r=>`<span class="vaultRow"><span class="boxArt" style="--metal:${chests[r.winner][1]}"><i></i><b>◆</b>${art(r)}</span><span class="lootName">${r.label || chests[r.winner][0]}</span></span>`).join('')}</button>
+  stage.innerHTML = `<h3>${reveal.founder ? '♛ Alapító láda' : batch ? reveal.results.length + ' láda' : results.length===1 ? chests[reveal.winner][0] : 'Öt láda'}</h3>
+    <button class="unlock" aria-label="Ládák felnyitása">${results.map(r=>`<span class="vaultRow"><span class="boxArt" style="--metal:${chests[r.winner][1]}"><i></i><b>◆</b>${art(r)}</span><span class="lootName">${r.founder ? 'Alapító láda' : r.label || chests[r.winner][0]}</span></span>`).join('')}</button>
     <small>Koppints a ládára!</small><button class="primary" data-dismiss hidden>Rendben</button>`
+  stage.scrollIntoView({block:'nearest'})
   const button = stage.querySelector('.unlock')
   await new Promise(resolve=>{
     const finish = () => {modal.removeEventListener('close',finish); resolve()}

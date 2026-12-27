@@ -141,7 +141,31 @@ export const exoticSets = [
     accent: '#89ff35',
   },
 ]
+export const editions = [
+  ['Főnix', 'ffcf82', '721337', 'ff4925'],
+  ['Éjféli korona', 'e3ddff', '160943', 'ae6aff'],
+  ['Jégvihar', 'b2ffff', '103b67', '46deff'],
+  ['Jádetrón', 'baffdb', '063428', '74ff82'],
+  ['Vérgránát', 'ffc3cc', '640422', 'ff2661'],
+  ['Napisten', 'fff1a4', '562c06', 'ffbf17'],
+  ['Sarki rózsa', 'ffcefa', '591050', 'ff67bd'],
+  ['Viharlovag', 'b6caff', '141938', '736cff'],
+  ['Ónixkirály', 'fffbea', '10131a', 'ffcd64'],
+  ['Tengeristen', 'a2fff5', '004659', '08e7bd'],
+  ['Csillagőrség', 'e2ebff', '273576', 'ffd474'],
+].map(([name, light, dark, accent], i) => ({
+  id: 'relic' + i,
+  name,
+  wins: 0,
+  finish: i % 2 ? 'gem' : 'royal',
+  light: '#' + light,
+  dark: '#' + dark,
+  accent: '#' + accent,
+  limit: i === 10 ? 100 : 1,
+  price: i === 10 ? 2500 : 10000,
+}))
 export const gifts = [
+  ...editions,
   ...holidaySets,
   ...exoticSets,
   {
@@ -191,7 +215,7 @@ export const gifts = [
   },
 ]
 export const giftableSets = [
-  ...gifts.filter((s) => s.id !== 'zenith' && !exoticSets.includes(s)),
+  ...gifts.filter((s) => !s.limit && s.id !== 'zenith' && !exoticSets.includes(s)),
   ...pieceSets.filter((set) => set.wins > 0),
 ]
 export const frames = ['Napfény', 'Lagúna', 'Orchidea', 'Korall', 'Sarki fény', 'Holdfény']

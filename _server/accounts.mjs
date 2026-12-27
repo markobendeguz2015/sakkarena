@@ -211,6 +211,7 @@ export function createAccounts({
     if (
       [
         '/claimEvent',
+        '/vault',
         '/admin',
         '/report',
         '/pulse',

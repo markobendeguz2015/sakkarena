@@ -64,10 +64,15 @@ export function drawChest(d, key, random = randomInt, purchased = false) {
   let winner
   if ((d.sinceExotic || 0) >= 40) {
     winner = 5
+  } else if (purchased && d.odds) {
+    const [exotic,mythic]=d.odds
+    const n=random(100)
+    const rest=random(70)
+    winner=n<exotic?5:n<exotic+mythic?4:rest<40?0:rest<58?1:rest<66?2:3
   } else if (purchased) {
     const ticket = random(100)
     winner = ticket < 10 ? 5 : ticket < 30 ? 4 : ticket < 70 ? 0 : ticket < 88 ? 1 : ticket < 96 ? 2 : 3
-  } else if (random(4) === 0 && options.includes(5)) {
+  } else if (d.odds ? random(100)<d.odds[2] : random(4) === 0 && options.includes(5)) {
     // Three of five non-wood chests appear. 3/5 × 1/4 = 15% overall.
     winner = 5
   } else {
@@ -129,7 +134,7 @@ export function christmasRoll(d, random = randomInt) {
     ...holidaySets.filter((s) => !d.owned.includes(s.id)).map((s) => s.id),
   ]
   let item
-  if (random(100) < 20 && pool.length) {
+  if (random(100) < (d.odds?.[3] ?? 20) && pool.length) {
     item = pool[random(pool.length)]
     ;(holidayItems.includes(item) ? d.items : d.owned).push(item)
   }

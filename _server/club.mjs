@@ -1,3 +1,4 @@
+import { vault } from './vault.mjs'
 import { engineRatings } from '../src/profile.js'
 import { advanceDaily, computerProgress } from './daily.mjs'
 import { designer } from './designer.mjs'
@@ -33,6 +34,7 @@ export function club(db, now, ErrorType, owner) {
   const write = (id, data) =>
     db.prepare('INSERT OR REPLACE INTO cosmetics VALUES(?,?)').run(id, JSON.stringify(data))
   const ops = operations(db, now, ErrorType, owner, snapshot, write)
+  const special = vault(db,ops,snapshot,write,now,ErrorType)
   const hub = setupHub(db, snapshot, write, ops, now, ErrorType)
   const design = designer(db, visit, write, ErrorType)
   function snapshot(id) {
@@ -54,11 +56,13 @@ export function club(db, now, ErrorType, owner) {
     }
     week(data)
     prepare(data)
+    data.odds = special.settings().odds
     return data
   }
   function visit(id) {
     const data = snapshot(id)
     const day = Math.floor(Date.parse(data.questDate) / 86400000)
+    special.backup(id,data,true)
     if (data.loginDay !== day) {
       data.chain = data.loginDay === day - 1 ? data.chain + 1 : 1
       data.loginDay = day
@@ -121,6 +125,7 @@ export function club(db, now, ErrorType, owner) {
     }
   }
   function request(path, body, id, admin) {
+    if (path === '/vault') return special.request(id,body,admin)
     if (path === '/design') return design(body, id, admin)
     if (['/claimEvent', '/admin', '/gift', '/redeem', '/report', '/pulse'].includes(path))
       return ops.handle(path, body, id, admin)
