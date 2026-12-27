@@ -1,3 +1,4 @@
+import { trials } from './mosaic.js'
 import { clubCall, currentAccount } from './account.js'
 import { editions, ultra } from './piece-sets.js'
 import { revealChest } from './prize-view.js'
@@ -80,6 +81,9 @@ export function vaultPanel(top, target) {
   const box = document.createElement('details')
   box.className = 'vaultAdmin'
   box.innerHTML = `<summary>♛ Alapítói eszközök</summary>
+ <details><summary>Ládák próbanyitása</summary><small>A próba nem fogyaszt ládát és nem ad jutalmat.</small>
+ <select id="trialKind" aria-label="Ládatípus">${trials.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select>
+ <button data-op="trial">Próbanyitás</button><section id="trialStage"></section></details>
  <button data-op="preview">Játékosként megtekintés</button>
  <button data-op="shop">Titkos bolt</button>
  <button data-op="founder">Titkos Alapító láda · napi 1 kulcs és 1–20 érme</button>
@@ -131,6 +135,16 @@ export function vaultPanel(top, target) {
     const b = e.target,
       op = b.dataset.op
     if (!op) return
+    if(op==='trial'){
+      b.disabled=true
+      const stage=q('#trialStage')
+      try {
+        await revealChest(stage,await api('trial',{item:Number(q('#trialKind').value)}))
+        stage.replaceChildren()
+      } catch {stage.textContent='A próba nem sikerült.'}
+      finally {b.disabled=false}
+      return
+    }
     if (op === 'shop') return secretShop()
     const id = target.value
     if (['access', 'backup', 'history', 'restore', 'letter'].includes(op) && !id) {

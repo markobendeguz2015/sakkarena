@@ -1,3 +1,4 @@
+import { relics } from './mosaic.js'
 import { signedSets, weeklySet } from './lots.js'
 import { holidaySets } from './holiday.js'
 // Display-space colours for the two sides. The same models also produce the flat board atlases.
@@ -167,6 +168,7 @@ export const editions = [
 }))
 export const ultra = { id: 'ultra', name: 'U.L.T.R.A', wins: 0, finish: 'gem', light: '#bffff2', dark: '#340066', accent: '#ff59ed', glow: 0.72, limit: 1, price: 356000 }
 export const gifts = [
+  ...relics,
   ultra,
   ...signedSets,
   ...editions,
@@ -219,7 +221,7 @@ export const gifts = [
   },
 ]
 export const giftableSets = [
-  ...gifts.filter((s) => !s.limit && s.id !== 'zenith' && !exoticSets.includes(s)),
+  ...gifts.filter((s) => !s.limit && !s.rarity && s.id !== 'zenith' && !exoticSets.includes(s)),
   ...pieceSets.filter((set) => set.wins > 0),
 ]
 export const frames = ['Napfény', 'Lagúna', 'Orchidea', 'Korall', 'Sarki fény', 'Holdfény']

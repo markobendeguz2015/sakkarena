@@ -75,7 +75,7 @@ export async function revealChest(root, reveal) {
       : item?.symbol || ''
     return `<span class="loot"><b>◈${r.coins}</b>${picture}${r.set ? `<i style="background:url(assets/sets/${r.set}.webp) 100% 0/600% 200%"></i>` : ''}</span>`
   }
-  stage.innerHTML = `<h3>${reveal.founder ? '♛ Alapító láda' : batch ? reveal.results.length + ' láda' : results.length===1 ? chests[reveal.winner][0] : 'Öt láda'}</h3>
+  stage.innerHTML = `<h3>${reveal.label || (reveal.founder ? '♛ Alapító láda' : batch ? reveal.results.length + ' láda' : results.length===1 ? chests[reveal.winner][0] : 'Öt láda')}</h3>
     <button class="unlock" aria-label="Ládák felnyitása">${results.map(r=>`<span class="vaultRow"><span class="boxArt" style="--metal:${chests[r.winner][1]}"><i></i><b>◆</b>${art(r)}</span><span class="lootName">${r.founder ? 'Alapító láda' : r.label || chests[r.winner][0]}</span></span>`).join('')}</button>
     <small>Koppints a ládára!</small><button class="primary" data-dismiss hidden>Rendben</button>`
   stage.scrollIntoView({block:'nearest'})

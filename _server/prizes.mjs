@@ -28,6 +28,12 @@ export function gameRewards(d, g, i, won, points) {
     const pieces = m.after?.split(' ')[0] || ''
     return !pieces.includes(i ? 'q' : 'Q') && pieces.includes(i ? 'Q' : 'q')
   })
+  if(won && moves.length) {
+    const left=g.match.limit-g.match.times[side]
+    const goals=[!moves.some(m=>m.color!==side && m.captured),points[1-i]-points[i]>=500,left>0 && left<1000]
+    d.feats??=[]
+    goals.forEach((ok,index)=>{if(ok&&!d.feats.includes(index))d.feats.push(index)})
+  }
   d.playCount++
   d.unbeaten = won || !g.winner ? (d.unbeaten || 0) + 1 : 0
   d.pass.xp += won ? 30 : g.winner ? 5 : 15
@@ -84,7 +90,7 @@ export function drawChest(d, key, random = randomInt, purchased = false) {
   d.sinceExotic = winner === 5 ? 0 : (d.sinceExotic || 0) + 1
   return { options, winner }
 }
-function roll(d, player, key, purchased, forced) {
+export function roll(d, player, key, purchased, forced) {
   const { options, winner } =
     forced === undefined
       ? drawChest(d, key, randomInt, purchased)

@@ -1,3 +1,4 @@
+import { mosaicView, featView } from './mosaic-view.js'
 import { waitForDaily } from './daily-sync.js'
 import { chestView, prizeView, revealChest } from './prize-view.js'
 import { clubCall, currentAccount } from './account.js'
@@ -19,7 +20,7 @@ export function hub(modal, player, back, tab = 0) {
       'Heti kihívások',
       'ArénaPass',
       'Jutalmazási rendszer',
-      'Különleges teljesítmények',
+      'Teljesítményjutalmak', 'Kirakósok',
     ][tab],
     '<section id="socialHub"></section>',
   )
@@ -57,6 +58,8 @@ export function hub(modal, player, back, tab = 0) {
           ? '<p>A heti kihívásokhoz jelentkezz be.</p>'
           : '<p>A ládákhoz és közösségi funkciókhoz jelentkezz be.</p>') + button('login', 'Bejelentkezés')
     else if (!state) html += '<p>Betöltés…</p>'
+    else if(tab===8) html=mosaicView(d,player)
+    else if(tab===7) html=featView(d)+prizeView(tab,d)
     else if (tab >= 5) html = prizeView(tab, d)
     else if (tab === 1)
       html =
@@ -126,7 +129,7 @@ export function hub(modal, player, back, tab = 0) {
       state = await clubCall('hub', body)
       account.player.owned = state.rewards.owned
       account.rewards = state.rewards
-      if (state.reveal?.options || state.reveal?.results) await revealChest(root, state.reveal)
+      if (state.reveal?.options || state.reveal?.results || state.reveal?.winner !== undefined) await revealChest(root, state.reveal)
       render()
       root.querySelector('output').textContent = state.notice
     } catch {
@@ -152,7 +155,21 @@ export function hub(modal, player, back, tab = 0) {
     if (action === 'back') return back()
     if (action === 'login') return document.getElementById('account').click()
     if (action === 'retry') return load()
+    if(!action)return
     const body = { action }
+    if(action==='mosaic'){
+      body.kind=b.dataset.kind
+      body.item=b.dataset.item
+      if(['feat','pyramid'].includes(body.kind))body.item=Number(body.item)
+      if(body.kind==='date'){
+        body.item=root.querySelector('#birthMonth').value+'-'+root.querySelector('#birthDay').value
+        const date=new Date('2000-'+body.item)
+        if(!Number.isFinite(+date)||date.toISOString().slice(5,10)!==body.item)return alert('Válassz érvényes hónapot és napot!')
+        if(!confirm('Születésnap · '+body.item+' (hónap-nap). Csak egyszer állítható be. Mentés?'))return
+      }
+      if(body.kind==='ticket')body.item=root.querySelector('#goldItem').value
+      if(['forge','ticket','choice'].includes(body.kind)&&!confirm('Beváltod erre? '+(catalog[body.item]?.name||b.textContent)))return
+    }
     if (Number(b.dataset.count) >= 100 && !confirm('Egyszerre kinyitsz ' + b.dataset.count + ' ládát ebből a típusból?')) return
     if (b.dataset.count) body.count = Number(b.dataset.count)
     if (action === 'bonus') body.key = b.dataset.key

@@ -338,3 +338,54 @@ for (const size of [100, 1000]) test(size + ' chests require a full stack and cr
   assert.equal(rewards.coins, reveal.results.reduce((sum, r) => sum + r.coins, 0))
   assert.throws(open)
 })
+
+test('all admin trial boxes leave inventory and guarantees intact',t=>{
+  const {c}=setup(t)
+  const before=c.visit('a')
+  for(let item=0;item<17;item++){
+    assert.throws(()=>c.request('/vault',{op:'trial',item},'b',false))
+    assert.ok(c.request('/vault',{op:'trial',item},'a',true).notice.startsWith('Próba'))
+  }
+  assert.deepEqual(c.read('a'),before)
+})
+test('mosaic prizes consume independent balances once',t=>{
+  const {request,patch}=setup(t)
+  const get=(kind,item)=>request({action:'mosaic',kind,item}).rewards
+  request()
+  patch({playCount:30})
+  assert.ok(get('forge','mosaic1').owned.includes('mosaic1'))
+  assert.throws(()=>get('forge','mosaic2'))
+  assert.equal(get('egg').owned.length,2)
+  assert.equal(get('stars').owned.length,3)
+  assert.equal(get('secret').owned.length,4)
+  const offer=get('draw').offer
+  assert.equal(offer.length,3)
+  assert.throws(()=>get('draw'))
+  assert.ok(get('choice',offer[0]).items.includes(offer[0]))
+  assert.throws(()=>get('choice',offer[1]))
+  assert.throws(()=>get('ticket','ultra'))
+  assert.ok(get('ticket',offer[1]).items.includes(offer[1]))
+  assert.throws(()=>get('ticket',offer[2]))
+  assert.throws(()=>get('date','02-31'))
+  get('date','03-29')
+  assert.equal(get('birthday').birthdayYear,'2026')
+  assert.throws(()=>get('birthday'))
+  assert.throws(()=>get('anniversary'))
+  assert.equal(get('pyramid',0).pyramid,1)
+  assert.throws(()=>get('pyramid',0))
+})
+
+test('Academy feats check lost pieces, 500 point gap and remaining clock',t=>{
+  const {c,request}=setup(t)
+  const seats=['b','a'].map(id=>({player:{identity:{id,registered:true}}}))
+  const match=new Match()
+  match.options.minutes=1
+  for(const move of ['f3','e5','g4','Qh4#'])match.play(move)
+  match.times.b=59001
+  c.review({seats,match,winner:seats[1],durations:[[],[]],points:[850,350]})
+  const d=request().rewards
+  assert.deepEqual(d.feats,[0,1,2])
+  assert.equal(request({action:'mosaic',kind:'feat',item:1}).rewards.coins,d.coins+500)
+  assert.throws(()=>request({action:'mosaic',kind:'feat',item:1}))
+  assert.throws(()=>request({action:'mosaic',kind:'feat',item:0},'b'))
+})

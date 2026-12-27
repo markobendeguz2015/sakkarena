@@ -1,3 +1,4 @@
+import { previewBox } from './mosaic.mjs'
 import { editions, ultra } from '../src/piece-sets.js'
 import { mail } from './hub.mjs'
 import { randomInt } from 'node:crypto'
@@ -33,6 +34,10 @@ export function vault(db, ops, read, write, now, ErrorType) {
         throw new ErrorType(status)
       }
       const d = read(id)
+      if(b.op==='trial'){
+        if(!admin)fail(403)
+        return previewBox(d,JSON.parse(player(id).data),b.item,fail)
+      }
       const stock = () =>
         editions.map((s) => ({
           id: s.id,

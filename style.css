@@ -4140,3 +4140,12 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 #installOffer button { margin:0; width:100% }
 #installOffer label { display:flex; flex-direction:row; align-items:center; justify-content:center; gap:9px; margin:4px 0; color:#ded4ed }
 #installOffer input { width:18px; height:18px; accent-color:var(--gold) }
+
+.mosaics,.mosaicSet {display:grid;gap:12px;min-width:0}
+.mosaics article {min-width:0;line-height:1.5}
+.mosaics progress {width:100%;accent-color:#e4b878}
+.mosaics select {max-width:100%;min-width:0}
+.mosaics #birthMonth,.mosaics #birthDay {width:45%;margin:2%}
+.mosaicSet {padding:12px;border-radius:14px;border:1px solid var(--shine);justify-items:center;background:linear-gradient(125deg,#221336,#443060)}
+.mosaicSet strong {color:var(--shine)}
+#trialStage:empty {display:none}

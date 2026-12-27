@@ -1,3 +1,4 @@
+import { mosaic } from './mosaic.mjs'
 import { prizeAction } from './prizes.mjs'
 import { randomUUID } from 'node:crypto'
 import { catalog, cost, hasItem } from '../src/catalog.js'
@@ -111,7 +112,7 @@ export function setupHub(db, read, write, ops, now, ErrorType) {
         case undefined:
           break
         default:
-          reveal = prizeAction(data, b, profile(id), fail)
+          reveal = (b.action === 'mosaic' ? mosaic : prizeAction)(data, b, profile(id), fail)
           notice = reveal.notice
           mail(data, notice, now())
       }
