@@ -1710,3 +1710,4 @@ navigation({
   },
 })
 startNotices(() => match.options.sound)
+if (!online && (!match.history.length || match.over)) window.offerArenaInstall?.(modal)

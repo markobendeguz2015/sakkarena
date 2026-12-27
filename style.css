@@ -4133,3 +4133,10 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .ultraCard b { color:#ffdf98 }
 .careerPanel progress { width:100%; accent-color:#87faed }
 .careerPanel button { width:100%; margin-top:18px }
+
+#installOffer { display:grid; gap:12px; text-align:center }
+#installOffer img { justify-self:center; border-radius:21px; box-shadow:0 6px 20px #14082066 }
+#installOffer p { margin:0 0 6px; line-height:1.55 }
+#installOffer button { margin:0; width:100% }
+#installOffer label { display:flex; flex-direction:row; align-items:center; justify-content:center; gap:9px; margin:4px 0; color:#ded4ed }
+#installOffer input { width:18px; height:18px; accent-color:var(--gold) }
