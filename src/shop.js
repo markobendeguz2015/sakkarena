@@ -1,3 +1,4 @@
+import { ultraCard } from './vault.js'
 import { christmasActive, winterActive, winterPacks, holidayComplete } from './holiday.js'
 import { chestBundles, merchant } from './prizes.js'
 import { hub } from './hub.js'
@@ -98,7 +99,7 @@ export async function shop(modal, back, player, apply) {
     <button class="secondary" data-deal="${deal}" data-price="${price}" ${coins < price || hasItem(deal, player, data) ? 'disabled' : ''}>${hasItem(deal, player, data) ? 'Már megvan' : price + ' érme'}</button></article>`
       : ''
     root.innerHTML = `${trader}<div class="shopBalance">${account ? '◈ ' + coins + ' Arénaérme' : 'Vendég'}</div><details class="legend"><summary>Ritkasági sorrend</summary><ol>${legend}</ol></details>
- <div class="shopViews"><button data-layout="row" aria-pressed="${!grid}">Vízszintes</button><button data-layout="grid" aria-pressed="${grid}">Rácsnézet</button></div>
+ <div class="ultraSlot"></div><div class="shopViews"><button data-layout="row" aria-pressed="${!grid}">Vízszintes</button><button data-layout="grid" aria-pressed="${grid}">Rácsnézet</button></div>
  ${winter}
  ${holidayComplete(data) ? '<p>Karácsonyi gyűjtemény kész · −40% a mitikus és exotikus tárgyakra</p>' : ''}
  ${row('Ládacsomagok', 'shopBundles', null, packs)}
@@ -115,6 +116,7 @@ export async function shop(modal, back, player, apply) {
  ${data.sale ? '<p>Akció · −' + data.sale.percent + '% · ' + new Date(data.sale.until).toLocaleString('hu-HU') + '-ig</p>' : ''}
  ${wallet}
  <button class="secondary" data-back>${back ? 'Vissza a jutalmakhoz' : 'Vissza a játékhoz'}</button>`
+    ultraCard(root.querySelector('.ultraSlot'),data,async()=>render(await refreshRewards()))
   }
   let busy = false
   root.onclick = async (e) => {

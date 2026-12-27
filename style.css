@@ -4119,3 +4119,17 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .arenaPair[style*="--lot-hue"] i { filter:hue-rotate(var(--lot-hue)) }
 #flatBoard .w .sprite { filter:hue-rotate(var(--lot-w,0deg)) drop-shadow(0 1px 2px #28142740) }
 #flatBoard .b .sprite { filter:hue-rotate(var(--lot-b,0deg)) drop-shadow(0 1px 2px #28142740) }
+
+.ultraCard, .careerPanel {
+  width:100%; padding:18px; border:1px solid #cfaaff; border-radius:18px;
+  background:radial-gradient(ellipse at top left,#185165,transparent 65%),linear-gradient(125deg,#140f2a,#51256d);
+  color:#fff; margin:12px 0;
+}
+.ultraCard { display:flex; grid-column:1/-1; align-items:center; justify-content:center; gap:18px; white-space:normal }
+.ultraCard:disabled { opacity:1 }
+.ultraCard > span:last-child { display:grid; gap:6px; text-align:left }
+.ultraCard strong,.careerPanel strong { font-size:1.22rem; color:#affff6 }
+.ultraCard small { color:#ffbafa }
+.ultraCard b { color:#ffdf98 }
+.careerPanel progress { width:100%; accent-color:#87faed }
+.careerPanel button { width:100%; margin-top:18px }

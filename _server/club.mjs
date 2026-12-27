@@ -59,6 +59,7 @@ export function club(db, now, ErrorType, owner) {
     week(data)
     prepare(data)
     data.odds = special.settings().odds
+    data.ultraSold = !!db.prepare("SELECT 1 FROM editions WHERE kind='ultra'").get()
     return data
   }
   function visit(id) {

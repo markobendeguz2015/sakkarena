@@ -1,8 +1,32 @@
 import { clubCall, currentAccount } from './account.js'
-import { editions } from './piece-sets.js'
+import { editions, ultra } from './piece-sets.js'
 import { revealChest } from './prize-view.js'
 const api = (op, fields = {}) => clubCall('vault', { op, ...fields })
 const optionList = editions.map((s) => '<option value="' + s.id + '">' + s.name + '</option>').join('')
+export function ultraCard(root,data,refresh) {
+  const account=currentAccount()
+  const owned=data.owned?.includes(ultra.id)
+  const button=document.createElement('button')
+  button.type='button'
+  button.className='ultraCard'
+  button.innerHTML=`<span class="arenaPair" style="--gift:url(assets/sets/ultra.webp)"><i></i><i></i></span>
+    <span><strong>U.L.T.R.A</strong><small>Mágikus · 001/001</small>
+    <b>${owned?'Saját készlet':data.ultraSold?'Elkelt':'356 000 Arénaérme'}</b></span>`
+  button.disabled=!account||owned||data.ultraSold||data.coins<ultra.price
+  button.onclick=async e=>{
+    e.stopPropagation()
+    if(!confirm('Megveszed az egyetlen U.L.T.R.A készletet 356 000 Arénaérméért?'))return
+    button.disabled=true
+    try {
+      const result=await api('buy',{item:ultra.id,price:ultra.price})
+      Object.assign(account.rewards,result)
+      Object.assign(account.player,{owned:result.owned,serials:result.serials})
+      document.dispatchEvent(new Event('arena:refresh'))
+    } catch {alert('A vásárlás nem sikerült. Ellenőrizd a készletet és az egyenlegedet.')}
+    await refresh()
+  }
+  root.append(button)
+}
 export async function secretShop() {
   const dialog = document.createElement('dialog')
   dialog.className = 'rareShop'
@@ -15,13 +39,14 @@ export async function secretShop() {
   const root = dialog.querySelector('section')
   async function render(op, fields) {
     try {
-      const { stock, coins, serials, owned, cfg } = await api(op, fields)
+      const { stock, coins, serials, owned, cfg, ultraSold } = await api(op, fields)
       const account = currentAccount()
       Object.assign(account.rewards, { coins, serials, owned })
       account.player.owned = owned
       account.player.serials = serials
       document.dispatchEvent(new Event('arena:refresh'))
       root.innerHTML = '<strong>◈ ' + coins + ' Arénaérme</strong>'
+      ultraCard(root,{coins,owned,ultraSold},()=>render('shop'))
       for (const s of editions) {
         const left = stock.find((x) => x.id === s.id).left
         const tier = cfg.tiers[cfg.labels[s.id]]

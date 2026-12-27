@@ -1,3 +1,4 @@
+import { career, stages, nextRobot } from './career.js'
 import { founderStudio } from './founder.js'
 import { ownerCursor } from './cursors.js'
 import { recordComputerMove } from './daily-sync.js'
@@ -86,6 +87,7 @@ function saveProfiles(sync = true) {
   online?.setProfile(players.player)
 }
 function updateScores() {
+  journey.finish(match)
   const changed = score(players, match)
   if (changed) {
     saveProfiles()
@@ -142,6 +144,7 @@ let match = restore(),
   hint,
   suggesting = false
 let hover, focus, toastTimer, resetCursor
+const journey = career(scoped('sakkarena.career.v1'))
 const engine = new Engine()
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const canPlay = () =>
@@ -300,7 +303,7 @@ function status() {
   $('hint').disabled = !!online || !canPlay() || suggesting
   $('hint').hidden = $('undo').hidden = !!online
   const latest = latestResult(players.player, match.rewardUndo?.player)
-  $('undo').disabled = !match.canUndo || match.review !== null || !latest
+  $('undo').disabled = (journey.active(match) && match.over) || !match.canUndo || match.review !== null || !latest
   $('undo').title = latest ? '' : 'Azóta újabb partit fejeztél be.'
 }
 function setupCollection(second = false) {
@@ -361,7 +364,7 @@ function player(id, color, data, fallback) {
   root.classList.toggle('active', active)
   $('clock-' + color).classList.toggle('active', active)
   const heading = root.querySelector('h2')
-  heading.textContent = heading.title = data?.name || fallback
+  heading.textContent = heading.title = id==='opponent' && journey.active(match) ? journey.state.name+' · Robot' : data?.name || fallback
   if (id === 'player' && titleName()) heading.textContent += ' · ' + titleName()
   if (id === 'player' && signedInPlayer()?.arena) {
     heading.classList.add('royalName')
@@ -506,6 +509,7 @@ function render(move) {
         : '…'
       : displayCode(online.seat.code)
   }
+  $('level').disabled = journey.active(match)
   $('levelName').textContent = levels[level].name
   $('level').querySelector('.bars').outerHTML = bars(level)
   $('level').ariaLabel = 'Nehézségi szint – ' + levels[level].name
@@ -922,7 +926,7 @@ $('resign').onclick = () => {
 function rematchControls() {
   const available = match.over && (!online || (!online.stopped && online.supportsRematch))
   const waiting = online?.seat.requested
-  const label = waiting
+  const label = journey.active(match) ? 'Karrier folytatása' : waiting
     ? 'Várakozás az ellenfélre…'
     : online?.offered
       ? 'Visszavágó elfogadása'
@@ -964,6 +968,7 @@ function startRematch(next) {
 function rematch() {
   if (!match.over) return
   if (online) return online.requestRematch()
+  if(journey.active(match)) return showCareer()
   startRematch(match.rematch())
 }
 $('again').onclick = rematch
@@ -1041,6 +1046,7 @@ async function result(winner) {
     ${celebrate ? mateCelebration(icon) : ''}
     <p>${match.result().replace('Matt! ', '')}</p>
     <div id="standings"></div><div class="competitionInfo" id="cupSummary"></div>
+    ${journey.active(match)?`<p>Karrier · ${journey.state.wins===10?'Világbajnok lettél!':journey.state.wins+'/10 győzelem'}</p>`:''}
     ${unlockNotice(winner)}
     ${matchReward(match, icon)}
     <button id="analyze" class="secondary">${icon('book')}Elemzés kérése</button>
@@ -1660,7 +1666,31 @@ if (!resumeRoom()) {
   computerMove()
 }
 
+function showCareer() {
+  if(online) return notify('Előbb lépj ki az online szobából.')
+  const {wins,games,level}=journey.state
+  const playing=journey.active(match)&&!match.over
+  const bot=playing?journey.state:nextRobot(wins===10?0:wins,level)
+  modal('Karrier mód',`<section class="careerPanel">
+    <strong>${stages[wins] || '♛ Világbajnok'}</strong>
+    <p>${wins}/10 győzelem · ${games} befejezett parti</p>
+    <progress max="10" value="${wins}"></progress>
+    <h3>${bot.name} · ${levels[bot.level].name}</h3>
+    <p>Győzz tízszer a robotok ellen! Minden parti után változik az ellenfél erőssége. Vereséggel és döntetlennel nem veszítesz szintet.</p>
+    <small>Világossal játszol, időkorlát nélkül. A haladásod ebben a böngészőben marad meg.</small>
+    <button class="primary" id="careerStart">${playing?'Vissza a partihoz':wins===10?'Új karrier indítása':'Parti indítása'}</button>
+  </section>`)
+  $('careerStart').onclick=()=>{
+    if(playing)return $('modal').close()
+    if(!match.over && match.history.length && !confirm('Lecseréled a folyamatban lévő partit a karrierpartira?'))return
+    const game=new Match()
+    game.options={...match.options}
+    journey.begin(game)
+    startRematch(game)
+  }
+}
 navigation({
+  career:showCareer,
   icon,
   player: players.player,
   statistics: () => statisticsPanel(players.player, modal),

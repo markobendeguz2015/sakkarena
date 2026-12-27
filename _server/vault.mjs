@@ -1,4 +1,4 @@
-import { editions } from '../src/piece-sets.js'
+import { editions, ultra } from '../src/piece-sets.js'
 import { mail } from './hub.mjs'
 import { randomInt } from 'node:crypto'
 
@@ -39,9 +39,10 @@ export function vault(db, ops, read, write, now, ErrorType) {
           left: s.limit - db.prepare('SELECT count(*) n FROM editions WHERE kind=?').get(s.id).n,
         }))
       if (['shop', 'buy'].includes(b.op)) {
-        if (!admin && !d.secretAccess) fail(403)
+        const publicSale = b.op === 'buy' && b.item === ultra.id
+        if (!publicSale && !admin && !d.secretAccess) fail(403)
         if (b.op === 'buy') {
-          const s = editions.find((s) => s.id === b.item)
+          const s = publicSale ? ultra : editions.find((s) => s.id === b.item)
           if (!s || b.price !== s.price || d.coins < s.price || d.owned.includes(s.id)) fail()
           const serial = db.prepare('SELECT count(*) n FROM editions WHERE kind=?').get(s.id).n + 1
           if (serial > s.limit) fail()
@@ -51,8 +52,9 @@ export function vault(db, ops, read, write, now, ErrorType) {
           ;(d.serials ??= {})[s.id] = String(serial).padStart(3, '0') + '/' + String(s.limit).padStart(3, '0')
           mail(d, s.name + ' · ' + d.serials[s.id], now())
           write(id, d)
+          if (publicSale) return {coins:d.coins, owned:d.owned,serials:d.serials}
         }
-        return { stock: stock(), coins: d.coins, serials: d.serials || {}, owned: d.owned, cfg }
+        return { ultraSold: d.ultraSold, stock: stock(), coins: d.coins, serials: d.serials || {}, owned: d.owned, cfg }
       }
       if (!admin) fail(403)
       const text = (v, max) => typeof v === 'string' && v.trim() && v.length <= max && !/[<>]/.test(v)

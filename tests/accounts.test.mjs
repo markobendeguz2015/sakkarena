@@ -1061,3 +1061,20 @@ test('weekly auction holds funds, refunds outbid players and closes once at Buda
   assert.deepEqual(results.map(r=>r.status).sort(),[200,409])
   assert.equal(results.find(r=>r.status===200).serials.signed0,'001/001')
 })
+
+test('ULTRA is purchase-only with one shared public and private copy',async t=>{
+  const {login,post}=await setup(t,{arenaEmail:address})
+  const admin=await login(),player=await login('buyer@example.org')
+  const buy=token=>post('vault',{op:'buy',item:'ultra',price:356000},token)
+  assert.equal((await buy(player)).status,409)
+  for(const token of [admin,player]){
+    const {id}=await post('me',{},token)
+    await post('gift',{id,item:'coins',amount:400000},admin)
+    assert.notEqual((await post('gift',{id,item:'ultra'},admin)).status,200)
+  }
+  const wallet=await post('club',{},player)
+  assert.equal((await buy(player)).coins,wallet.coins-356000)
+  assert.equal((await post('vault',{op:'shop'},admin)).ultraSold,true)
+  assert.equal((await buy(admin)).status,409)
+  assert.equal((await post('me',{},player)).rewards.serials.ultra,'001/001')
+})

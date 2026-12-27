@@ -2,7 +2,7 @@ import { currentAccount } from './account.js'
 import { portrait } from './profile-editor.js'
 
 const $ = (id) => document.getElementById(id)
-export function navigation({ icon, player, live, club, store, statistics, monthly }) {
+export function navigation({ career, icon, player, live, club, store, statistics, monthly }) {
   const account = currentAccount()
   const bar = $('topbar'),
     groups = $('categories'),
@@ -102,6 +102,7 @@ export function navigation({ icon, player, live, club, store, statistics, monthl
   ])
   group('rewardMenu', 'Akadémia', [
     ['Fejlődés', 'book', click('learn')],
+    ['Karrier mód', 'crown', career],
     ['Jutalmak', 'trophy', click('rewards')],
     ['Különleges teljesítmények', 'star', () => club(7)],
     ['Heti kihívások', 'flag', () => club(4)],
