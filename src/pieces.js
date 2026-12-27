@@ -68,7 +68,7 @@ function glaze(finish, stone, gold, cut = false) {
     varying vec3 vNormal, vPosition;
     varying float height; varying vec3 localPos;
     uniform vec3 tint, trim;
-    uniform float finish, rank;
+    uniform float finish, rank, studioGlow;
     float lobe(vec3 r, vec3 light, float size) {
       return pow(max(0.,dot(r,normalize(light))),size);
     }
@@ -172,6 +172,7 @@ function glaze(finish, stone, gold, cut = false) {
         if(abs((localPos.x+.07) - .64*(localPos.y-1.16)) < .023 && localPos.y>1.16 && localPos.y<1.459)
           cl *= .24;
       #endif
+      cl += studioGlow * trim * (.08 + .52 * rim);
       gl_FragColor = vec4(cl, 1.);
     }`,
   })
@@ -419,6 +420,7 @@ export function pieceLibrary() {
   for (const color of ['w', 'b']) {
     const palette = (palettes[color] = {
       finish: { value: 0 },
+      studioGlow: { value: 0 },
       rank: { value: 0 },
       tint: { value: new T.Color() },
       trim: { value: new T.Color() },
@@ -433,6 +435,7 @@ export function pieceLibrary() {
       const palette = palettes[color]
       const set = sets[color]
       palette.finish.value = { metal: 1, gem: 2, royal: 3 }[set.finish] || 0
+      palette.studioGlow.value = set.glow || 0
       palette.rank.value = { pro: 1, master: 2, grandmaster: 3, arena: 4, sunforge: 3, phantom: 2, eclipse: 3, nova: 2 }[set.id] || 0
       if (set.finish) {
         palette.tint.value.set(color === 'w' ? set.light : set.dark).convertLinearToSRGB()

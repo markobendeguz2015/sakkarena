@@ -4083,3 +4083,28 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
     cursor: var(--owner-cursor) !important;
   }
 }
+
+#player .avatar:has(.floatingCrown) { overflow: visible }
+.floatingCrown {
+  position:absolute; top:-.93em; left:50%; translate:-50% 0; z-index:3;
+  color:#ffe193; font: bold 21px/1 serif; pointer-events:none;
+  text-shadow:0 1px 3px #301749,0 0 8px #f4ad42;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .floatingCrown { animation: founderFloat 2.6s ease-in-out infinite alternate }
+}
+@keyframes founderFloat { to { transform:translateY(4px) rotate(6deg) } }
+.founderStudio {
+  background:linear-gradient(125deg,#203854,#412559); padding:14px;
+  border:1px solid #aa98f3; border-radius:16px; margin:12px 0;
+}
+.founderStudio summary { color:#b5edff; font-weight:700; cursor:pointer }
+.founderStudio label { display:flex; flex-direction:row; align-items:center; justify-content:space-between; margin:12px 0 }
+.founderStudio input { width:auto; padding:0; accent-color:#b298ff }
+.founderStudio input[type=color] { width:52px; height:32px }
+.founderStudio input[type=range] { width:48% }
+.founderStudio button { margin-top:12px }
+.studioPreview { display:flex; --pieces:url(assets/sets/founder.webp); background:#171329; border-radius:10px; padding:10px; margin-top:10px }
+.studioPreview div { position:relative; width:16.666%; aspect-ratio:1 }
+#flatBoard.studio-w .w .sprite { filter:var(--studio-w) }
+#flatBoard.studio-b .b .sprite { filter:var(--studio-b) }

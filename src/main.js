@@ -1,3 +1,4 @@
+import { founderStudio } from './founder.js'
 import { ownerCursor } from './cursors.js'
 import { recordComputerMove } from './daily-sync.js'
 import { cityWins } from './catalog.js'
@@ -52,6 +53,7 @@ for (const el of document.querySelectorAll('[data-icon]')) {
 }
 await restoreAccount()
 const cursorPicker = signedInPlayer()?.arena ? ownerCursor(scoped('sakkarena.cursor')) : null
+const studio = cursorPicker ? founderStudio(scoped('sakkarena.studio')) : null
 if(currentAccount()) await import('./designer.js').then(m=>m.loadDesigns()).catch(()=>{})
 const key = scoped('sakkarena.v1')
 const roomKey = scoped('sakkarena.online.v1')
@@ -156,7 +158,10 @@ function notify(text) {
   $('toast').hidden = false
   toastTimer = setTimeout(() => ($('toast').hidden = true), 2900)
 }
-const currentSets = () => boardSets(players, match.options, online?.remoteProfile)
+function currentSets() {
+  const sets = boardSets(players, match.options, online?.remoteProfile)
+  return studio?.apply(sets, match.options) ?? sets
+}
 function boardStars() {
   const local = match.options.mode === 'local' ? players.local.progress?.stars : 0
   return Math.max(players.player.progress?.stars || 0, local || 0)
@@ -301,6 +306,7 @@ function status() {
 function setupCollection(second = false) {
   const who = second ? players.local : players.player
   collectionButton($('openSets'), who, icon, (set) => {
+    if (!second) studio?.disable()
     if (set) who.pieceSet = set.id
     else delete who.pieceSet
     saveProfiles(!second)
@@ -1504,6 +1510,7 @@ $('settings').onclick = () => {
       'Játszma mentése (PGN)</button>',
   )
   cursorPicker?.($('openSets'))
+  studio?.menu($('openSets'), draw)
   cosmetics($('cosmetics'), players.player, notify)
   backgroundPicker($('backgrounds'), icon('check'), notify)
   setupCollection()
