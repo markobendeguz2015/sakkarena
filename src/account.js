@@ -5,6 +5,16 @@ import { renderGoogle } from './google-signin.js'
 // Never accept an API address from a link, saved game or another player.
 const api = location.hostname.endsWith('.github.io') ? 'https://sakkarena.up.railway.app' : location.origin
 const sessionKey = 'sakkarena.session.v1'
+// A home-screen web app can be restarted while the player checks Mail.
+// Keep only the short-lived challenge, never the address or the six-digit code.
+const challengeKey = 'sakkarena.pendingLogin.v1'
+function pendingLogin() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(challengeKey))
+    if (saved?.until > Date.now() && /^[\w-]{43}$/.test(saved.challenge)) return saved.challenge
+    localStorage.removeItem(challengeKey)
+  } catch {}
+}
 const $ = (id) => document.getElementById(id)
 let token, account, pending, saving
 let startupNotice = ''
@@ -31,7 +41,7 @@ async function call(path, body = {}, auth = false) {
       credentials: 'omit',
       cache: 'no-store',
       redirect: 'error',
-      referrerPolicy: 'no-referrer',
+      referrerPolicy: 'strict-origin',
       signal: controller.signal,
       keepalive: path === 'profile',
     })
@@ -152,6 +162,7 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
     '<label class="copyGuest"><input type="checkbox" name="copy">Új fióknál átmásolom a vendégprofilomat a képpel és az eredményekkel együtt.</label>'
   const close = () => $('modal').close()
   function signIn(token) {
+    localStorage.removeItem(challengeKey)
     localStorage.setItem(sessionKey, token)
     location.reload()
   }
@@ -213,19 +224,25 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
       }
       return
     }
-    const { active, panel } = view('Bejelentkezés', '<p role="status">Kapcsolódás…</p>' + guest)
+    const challenge = pendingLogin()
+    if (challenge) return codeForm('', challenge)
+    const { active, panel } = view('Bejelentkezés', '<p role="status">Kapcsolódás…</p><button class="primary" id="retryLogin" hidden>Újrapróbálás</button>' + guest)
     $('guest').onclick = close
+    $('retryLogin').onclick = show
     call('status')
       .then((result) => {
         if (!active()) return
+        if (result.emailEnabled && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) return emailForm()
         if (result.google) return googleForm(result.google, result.emailEnabled)
         if (result.emailEnabled) return emailForm()
         panel.querySelector('p').textContent =
-          'A bejelentkezés még nincs bekapcsolva. Vendégként a profilod és a játszmád ebben a böngészőben marad.'
-        $('guest').className = 'primary'
+          'A belépési kódok küldése jelenleg szünetel. Próbáld újra később.'
+        $('retryLogin').hidden = false
       })
       .catch(() => {
-        if (active()) panel.querySelector('p').textContent = unavailable
+        if (!active()) return
+        panel.querySelector('p').textContent = unavailable
+        $('retryLogin').hidden = false
       })
   }
 
@@ -315,7 +332,10 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
         localStorage.setItem('sakkarena.check', '1')
         localStorage.removeItem('sakkarena.check')
         const { challenge } = await call('code', { email })
-        if (active()) codeForm(email, challenge)
+        if (active()) {
+          localStorage.setItem(challengeKey, JSON.stringify({ challenge, until: Date.now() + 600000 }))
+          codeForm(email, challenge)
+        }
       } catch (err) {
         error(
           err.name === 'SecurityError'
@@ -331,7 +351,8 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
   function codeForm(email, challenge) {
     const { active, error } = view(
       'Belépési kód',
-      '<p>A kódot ide küldtük<br><strong id="sentTo"></strong></p>' +
+      (email ? '<p>A kódot ide küldtük<br><strong id="sentTo"></strong></p>' :
+        '<p>Folytathatod a belépést. Írd be a legutóbb e-mailben kapott hatjegyű kódot.</p>') +
         '<form id="verifyCode"><label>Hatjegyű kód<input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></label>' +
         '<p class="note">A kód 10 percig érvényes. Ha nem találod a levelet, nézd meg a spam mappát is.</p>' +
         copyGuest +
@@ -339,11 +360,14 @@ export function setupAccount({ modal, notify, player, inRoom, edit }) {
         '<button class="primary">Belépés</button></form>' +
         '<button class="secondary" id="anotherCode">Másik cím vagy új kód</button>',
     )
-    $('sentTo').textContent = email
+    if (email) $('sentTo').textContent = email
     const form = $('verifyCode')
     const field = form.elements.code
     field.focus()
-    $('anotherCode').onclick = () => emailForm(email)
+    $('anotherCode').onclick = () => {
+      localStorage.removeItem(challengeKey)
+      emailForm(email)
+    }
     form.onsubmit = async (e) => {
       e.preventDefault()
       const submit = form.querySelector('button')
