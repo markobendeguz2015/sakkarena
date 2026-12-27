@@ -6,6 +6,6 @@ WORKDIR /app/_server
 COPY src /app/src/
 COPY assets /app/assets/
 COPY vendor /app/vendor/
-COPY index.html style.css /app/
+COPY index.html style.css app.webmanifest sw.js /app/
 COPY _server/*.mjs ./
 CMD ["node", "start.mjs"]

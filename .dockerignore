@@ -9,3 +9,6 @@
 !_server/
 _server/*
 !_server/*.mjs
+
+!app.webmanifest
+!sw.js
