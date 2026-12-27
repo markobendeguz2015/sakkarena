@@ -1,3 +1,4 @@
+import { chestIcon } from './chest-art.js'
 import { ultraCard } from './vault.js'
 import { christmasActive, winterActive, winterPacks, holidayComplete } from './holiday.js'
 import { chestBundles, merchant } from './prizes.js'
@@ -77,7 +78,7 @@ export async function shop(modal, back, player, apply) {
           Object.entries(winterPacks).filter(([id])=>id !== 'christmas' || christmasActive(data.questDate))
             .map(
               ([id, pack]) =>
-                `<article class="winterCard" style="--start:#78d9ff;--end:#b384ff"><strong>${pack.name}</strong><span class="treasure" style="--metal:${id === 'christmas' ? '#83e7d4' : '#9d84ed'};font-size:12px"><i>❄</i></span><small>${id === 'christmas' ? '1 db · '+(data.odds?.[3]??20)+'% esély karácsonyi tárgyra · Nyitható 2027. január 16-ig' : '2 db · garantált ládatípus'}</small><button class="secondary" data-winter="${id}" ${account && coins < pack.price ? 'disabled' : ''}>${pack.price} érme</button></article>`,
+                `<article class="winterCard" style="--start:#78d9ff;--end:#b384ff"><strong>${pack.name}</strong>${chestIcon(pack.winner)}<small>${id === 'christmas' ? '1 db · '+(data.odds?.[3]??20)+'% esély karácsonyi tárgyra · Nyitható 2027. január 16-ig' : '2 db · garantált ládatípus'}</small><button class="secondary" data-winter="${id}" ${account && coins < pack.price ? 'disabled' : ''}>${pack.price} érme</button></article>`,
             )
             .join(''),
         )
@@ -85,7 +86,7 @@ export async function shop(modal, back, player, apply) {
     const packs = [...chestBundles]
       .map(
         ([n, price]) => `<article style="--start:#ffcf80;--end:#f5a364">
-      <strong>${n} láda</strong><span class="treasure" style="--metal:#bc8046;font-size:12px" aria-hidden="true"><i style="background:#452849;height:auto;width:26%">◆</i></span>
+      <strong>${n} láda</strong>${chestIcon(9)}
       <small>${(price / n).toLocaleString('hu-HU')} érme / láda</small>
       <button class="secondary" data-pack="${n}" ${account && coins < price ? 'disabled' : ''}>${price} érme</button></article>`,
       )

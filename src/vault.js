@@ -1,3 +1,4 @@
+import { chestIcon } from './chest-art.js'
 import { trials } from './mosaic.js'
 import { clubCall, currentAccount } from './account.js'
 import { editions, ultra } from './piece-sets.js'
@@ -82,11 +83,11 @@ export function vaultPanel(top, target) {
   box.className = 'vaultAdmin'
   box.innerHTML = `<summary>♛ Alapítói eszközök</summary>
  <details><summary>Ládák próbanyitása</summary><small>A próba nem fogyaszt ládát és nem ad jutalmat.</small>
- <select id="trialKind" aria-label="Ládatípus">${trials.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select>
+ <div id="trialIcon"></div><select id="trialKind" aria-label="Ládatípus">${trials.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select>
  <button data-op="trial">Próbanyitás</button><section id="trialStage"></section></details>
  <button data-op="preview">Játékosként megtekintés</button>
  <button data-op="shop">Titkos bolt</button>
- <button data-op="founder">Titkos Alapító láda · napi 1 kulcs és 1–20 érme</button>
+ <button data-op="founder">${chestIcon(11)}Titkos Alapító láda · napi 1 kulcs és 1–20 érme</button>
  <label>Saját győzelmi üzenet<input id="victoryText" maxlength="100"></label><button data-op="victory">Üzenet mentése</button>
  <details><summary>Ládaesélyek</summary>
  ${['Vásárolt · Exotikus', 'Vásárolt · Misztikus', 'Jutalom, napi és kulcsos · Exotikus', 'Karácsonyi · tárgy'].map((n) => `<label>${n} (%)<input type="number" min="0" max="100" required></label>`).join('')}
@@ -107,6 +108,9 @@ export function vaultPanel(top, target) {
  <select aria-label="Mentés" id="snapshots"></select><button data-op="restore">Profil helyreállítása</button></details><p role="status"></p>`
   top.append(box)
   const q = (s) => box.querySelector(s)
+  const showTrial = () => { q('#trialIcon').innerHTML = chestIcon(Number(q('#trialKind').value)) }
+  q('#trialKind').onchange = showTrial
+  showTrial()
   const status = q('p')
   const inputs = [...box.querySelectorAll('input[type=number]')]
   for (const b of box.querySelectorAll('button')) b.className = 'secondary'

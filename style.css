@@ -4149,3 +4149,20 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .mosaicSet {padding:12px;border-radius:14px;border:1px solid var(--shine);justify-items:center;background:linear-gradient(125deg,#221336,#443060)}
 .mosaicSet strong {color:var(--shine)}
 #trialStage:empty {display:none}
+
+.treasure,.boxArt,.boxArt>i {
+  --band:linear-gradient(90deg,transparent 11%,var(--shade) 11% 13%,var(--trim) 13% 18%,#fff9 18% 19%,transparent 19% 81%,var(--trim) 81% 86%,var(--shade) 86% 89%,transparent 89%);
+  border-color:var(--trim);
+  background:var(--band),linear-gradient(115deg,#fff3,transparent 32% 62%,#fff2 66%,transparent 71%),linear-gradient(135deg,var(--metal) 12%,var(--shade) 92%);
+  box-shadow:inset 0 -0.5em 0.9em #09032266,0 0 1.4em color-mix(in srgb,var(--metal) 50%,transparent);
+}
+.treasure:before {background:var(--trim);box-shadow:0 2px var(--shade)}
+.treasure>i,.boxArt>b,#shop .treasure>i {
+  display:grid;place-items:center;line-height:1;height:1.75em;width:26%;left:37%;
+  border:1px solid var(--trim);border-radius:24%;background:var(--shade);color:var(--trim);
+  box-shadow:0 0 .6em var(--metal);text-shadow:0 0 .3em var(--trim);font-style:normal
+}
+.boxArt>i {box-shadow:inset 0 .25em .4em #fff4}
+.vaultActions strong .treasure,.vaultAdmin button .treasure {font-size:6px;vertical-align:middle;margin:0 10px 0 0;pointer-events:none;flex:none}
+#trialIcon {text-align:center}
+#trialIcon .treasure,.mosaics .treasure,#shop .treasure {font-size:12px}

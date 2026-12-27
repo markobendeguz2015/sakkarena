@@ -15,6 +15,7 @@ const files = [
   "src/backgrounds.js",
   "src/board.js",
   "src/career.js",
+  "src/chest-art.js",
   "src/catalog.js",
   "src/channel.js",
   "src/club.js",
@@ -83,7 +84,7 @@ const files = [
 ]
 const scope = self.registration.scope
 const prefix = 'sakkarena:' + scope + ':'
-const version = prefix + '2'
+const version = prefix + '3'
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache => cache.addAll(files.map(path =>
     new Request(new URL(path, scope), {cache:'reload'})))))

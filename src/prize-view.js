@@ -3,17 +3,17 @@ import { catalog } from './catalog.js'
 import { dailyTasks } from './daily.js'
 import { exoticSets } from './piece-sets.js'
 import { chests, achievements, levelPrize, road } from './prizes.js'
-const chest = (i) =>
-  `<span class="treasure" style="--metal:${chests[i][1]}" aria-hidden="true"><i>◆</i></span>`
+import { chestIcon as chest, chestArt } from './chest-art.js'
+import { trials } from './mosaic.js'
 const rules = '<small>Gép ellen, gyors- és versenypartikban is teljesíthető.</small>'
 export function chestView(d) {
   const opened = d.dailyOpened === d.questDate
   const inventory = (action, n, label) =>
     n
-      ? `<div class="vaultActions"><strong>${label} · ${n} db</strong><button class="secondary" data-action="${action}">Láda kinyitása</button><button class="primary" data-action="${action}" data-count="5" ${n < 5 ? 'disabled' : ''}>5 nyitása egyszerre</button>${[100, 1000].filter(size => n >= size).map(size => `<button class="primary" style="grid-column:1/-1" data-action="${action}" data-count="${size}">${size} láda nyitása egyszerre</button>`).join('')}</div>`
+      ? `<div class="vaultActions"><strong>${chest(label)}${label} · ${n} db</strong><button class="secondary" data-action="${action}">Láda kinyitása</button><button class="primary" data-action="${action}" data-count="5" ${n < 5 ? 'disabled' : ''}>5 nyitása egyszerre</button>${[100, 1000].filter(size => n >= size).map(size => `<button class="primary" style="grid-column:1/-1" data-action="${action}" data-count="${size}">${size} láda nyitása egyszerre</button>`).join('')}</div>`
       : ''
   return `<article class="dailyVault"><h3>Napi láda</h3>
-<button class="dailyBox" data-action="daily" ${opened ? 'disabled' : ''}>${chest(0)}<strong>${opened ? 'Ma már kinyitottad' : 'Kinyitom'}</strong></button>
+<button class="dailyBox" data-action="daily" ${opened ? 'disabled' : ''}>${chest(7)}<strong>${opened ? 'Ma már kinyitottad' : 'Kinyitom'}</strong></button>
 <small>Naponta egy ingyenes nyitás. Éjfélkor frissül budapesti idő szerint.</small></article>
 <article id="chests"><h3>Saját ládák · ${(d.chests || 0) + (d.purchasedChests || 0) + Object.values(winterPacks).filter(p=>p.winner !== 6 || christmasActive(d.questDate)).reduce((n, p) => n + (d[p.inventory] || 0), 0)}</h3>
 ${inventory('open', d.chests, 'Jutalomláda')}
@@ -75,8 +75,13 @@ export async function revealChest(root, reveal) {
       : item?.symbol || ''
     return `<span class="loot"><b>◈${r.coins}</b>${picture}${r.set ? `<i style="background:url(assets/sets/${r.set}.webp) 100% 0/600% 200%"></i>` : ''}</span>`
   }
+  const box = r => {
+    const type = r.founder ? 11 : trials.includes(r.label) ? r.label : r.winner
+    const {style,symbol} = chestArt(type)
+    return `<span class="boxArt" style="${style}"><i></i><b>${symbol}</b>${art(r)}</span>`
+  }
   stage.innerHTML = `<h3>${reveal.label || (reveal.founder ? '♛ Alapító láda' : batch ? reveal.results.length + ' láda' : results.length===1 ? chests[reveal.winner][0] : 'Öt láda')}</h3>
-    <button class="unlock" aria-label="Ládák felnyitása">${results.map(r=>`<span class="vaultRow"><span class="boxArt" style="--metal:${chests[r.winner][1]}"><i></i><b>◆</b>${art(r)}</span><span class="lootName">${r.founder ? 'Alapító láda' : r.label || chests[r.winner][0]}</span></span>`).join('')}</button>
+    <button class="unlock" aria-label="Ládák felnyitása">${results.map(r=>`<span class="vaultRow">${box(r)}<span class="lootName">${r.founder ? 'Alapító láda' : r.label || chests[r.winner][0]}</span></span>`).join('')}</button>
     <small>Koppints a ládára!</small><button class="primary" data-dismiss hidden>Rendben</button>`
   stage.scrollIntoView({block:'nearest'})
   const button = stage.querySelector('.unlock')
