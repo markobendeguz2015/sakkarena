@@ -1,8 +1,8 @@
 export const relics = [
-  ['Isteni', 'Napkorona', 'fff2bc', '750918', 'ff5353'],
-  ['Kozmikus', 'Szingularitás', 'ccd4ff', '100f26', '9d95d5'],
-  ['Mennyei', 'Égbolt', 'e3ffff', '124370', '6aeaff'],
-  ['Dimenziós', 'Térkapu', 'f3cdff', '390565', 'c687ff'],
+  ['Isteni', 'Napkorona', 'ffdf65', '840c13', 'ff5353'],
+  ['Kozmikus', 'Szingularitás', 'bab3ff', '211747', '9d95d5'],
+  ['Mennyei', 'Égbolt', '72dfff', '14456c', '6aeaff'],
+  ['Dimenziós', 'Térkapu', 'eda1ff', '520576', 'c687ff'],
   ['Végtelen', 'Örök fény', 'ffffff', '293043', 'f6faff'],
 ].map(([rarity, name, light, dark, accent], i) => ({
   rarity,

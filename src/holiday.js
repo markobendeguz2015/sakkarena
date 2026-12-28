@@ -6,8 +6,8 @@ export const holidaySets = [
     name: 'Mézeskalács',
     wins: 0,
     finish: 'royal',
-    light: '#ffe2b1',
-    dark: '#78301f',
+    light: '#ffcf92',
+    dark: '#773121',
     accent: '#ff685b',
   },
   {
@@ -15,8 +15,8 @@ export const holidaySets = [
     name: 'Karácsonyi őrség',
     wins: 0,
     finish: 'royal',
-    light: '#f5edd6',
-    dark: '#144b3c',
+    light: '#ffebbd',
+    dark: '#075437',
     accent: '#ef495e',
   },
   {
@@ -24,8 +24,8 @@ export const holidaySets = [
     name: 'Hókristály',
     wins: 0,
     finish: 'gem',
-    light: '#d8fcff',
-    dark: '#392775',
+    light: '#dafbff',
+    dark: '#463589',
     accent: '#96e9ff',
   },
 ]
