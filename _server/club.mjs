@@ -1,3 +1,4 @@
+import { bosses } from '../src/academy.js'
 import { auctions } from './auction.mjs'
 import { vault } from './vault.mjs'
 import { engineRatings } from '../src/profile.js'
@@ -158,6 +159,15 @@ export function club(db, now, ErrorType, owner) {
             data.coins += 10 * ops.multiplier()
           }
           if (won) {
+            if (match.bossId !== undefined && match.game.isCheckmate()) {
+              const boss = bosses[match.bossId]
+              data.bossWins ??= []
+              if (!data.bossWins.includes(match.bossId)) {
+                data.bossWins.push(match.bossId)
+                data.chests = (data.chests || 0) + boss.chests
+                mail(data, 'FinalBoss · ' + boss.name + ' legyőzve · +' + boss.chests + ' láda', now())
+              }
+            }
             data.wins = (data.wins || 0) + 1
             data.monthly++
             data.coins += (10 + (data.victory ? 0 : 15)) * ops.multiplier()

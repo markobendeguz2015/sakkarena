@@ -1,3 +1,4 @@
+import { positionFor } from './academy.js'
 import { Chess } from '../vendor/chess.js'
 import { colorName, pieceName } from './game.js'
 import { sprite } from './controls.js'
@@ -226,7 +227,7 @@ function showReport(modal, match, theme, entries) {
   function show(i, suggestion = false) {
     index = i
     const { move, best, label, loss, reason, continuation } = entries[index]
-    const board = new Chess(move.before)
+    const board = positionFor(match.randomId, move.before)
     const shown = board.move(suggestion ? best : move.lan)
     draw(board, shown.from, shown.to, [], !suggestion && loss >= 50)
     $('ply').textContent = colorName[move.color] + ' · ' + (index + 1) + ' / ' + entries.length

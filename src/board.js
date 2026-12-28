@@ -193,8 +193,13 @@ export function createBoard(canvas) {
       view = model
       if (move && view.animate) {
         const targets = { [move.to]: move.from }
-        if (move.isKingsideCastle()) targets['f' + move.to[1]] = 'h' + move.to[1]
-        if (move.isQueensideCastle()) targets['d' + move.to[1]] = 'a' + move.to[1]
+        if (move.castle960) {
+          delete targets[move.to]
+          const short = move.isKingsideCastle()
+          targets[(short ? 'g' : 'c') + move.to[1]] = move.from
+          targets[(short ? 'f' : 'd') + move.to[1]] = move.to
+        } else if (move.isKingsideCastle()) targets['f' + move.to[1]] = 'h' + move.to[1]
+        else if (move.isQueensideCastle()) targets['d' + move.to[1]] = 'a' + move.to[1]
         motion = { targets, start: performance.now(), duration: 310, move }
       } else if (motion && motion.move !== view.last) motion = null
       requestPaint()

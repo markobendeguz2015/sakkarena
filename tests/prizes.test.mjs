@@ -389,3 +389,20 @@ test('Academy feats check lost pieces, 500 point gap and remaining clock',t=>{
   assert.throws(()=>request({action:'mosaic',kind:'feat',item:1}))
   assert.throws(()=>request({action:'mosaic',kind:'feat',item:0},'b'))
 })
+
+test('FinalBoss first mate gives its chest bonus only once per account', t => {
+  const { c, request } = setup(t)
+  const match = new Match()
+  match.bossId = 2
+  match.options.level = 3
+  match.options.minutes = 0
+  for (const move of ['e4','e5','Bc4','Nc6','Qh5','Nf6','Qxf7#']) match.play(move)
+  const body = { ...JSON.parse(match.serialize()), completed:true, date:'2026-03-29', side:'w' }
+  assert.throws(() => c.request('/computerProgress', {...body,bossId:1},'a'))
+  c.request('/computerProgress',body,'a')
+  const first = request().rewards
+  assert.deepEqual(first.bossWins,[2])
+  assert.ok(first.chests >= 3)
+  c.request('/computerProgress',{...body,id:crypto.randomUUID()},'a')
+  assert.equal(request().rewards.chests,first.chests)
+})

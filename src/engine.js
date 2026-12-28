@@ -73,7 +73,8 @@ export class Engine {
       const send = (command) => worker.postMessage(command)
       const search = () => {
         send('setoption name Skill Level value ' + skill)
-        send('position startpos moves ' + history.map((m) => m.lan).join(' '))
+        send('setoption name UCI_Chess960 value ' + Boolean(game.start960))
+        send('position ' + (game.start960 ? 'fen ' + game.start960 : 'startpos') + ' moves ' + history.map((m) => m.lan).join(' '))
         send('go ' + (hint ? 'movetime 440' : limit))
       }
       worker.onerror = fail

@@ -93,7 +93,7 @@ export function analyze(match, signal, progress) {
       current = null
       clearTimeout(timer)
       timer = setTimeout(fail, 15000)
-      send('position startpos' + (i ? ' moves ' + moves.slice(0, i).join(' ') : ''))
+      send('position ' + (match.game.start960 ? 'fen ' + match.game.start960 : 'startpos') + (i ? ' moves ' + moves.slice(0, i).join(' ') : ''))
       send('go depth 11 movetime 180')
     }
     signal.addEventListener('abort', abort, { once: true })
@@ -102,6 +102,7 @@ export function analyze(match, signal, progress) {
     worker.onmessage = ({ data }) => {
       if (typeof data !== 'string') return
       if (data === 'uciok') {
+        if (match.game.start960) send('setoption name UCI_Chess960 value true')
         send('setoption name Hash value 16')
         send('isready')
       } else if (data === 'readyok') search()

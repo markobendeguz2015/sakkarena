@@ -4186,3 +4186,17 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
   :root:not(.board-view) .stage > :is(.clocks,.tools) { grid-column:2; justify-self:center; }
   #flatBoard { border-width:2px; outline-offset:-2px; }
 }
+.bossList { display:grid; gap:12px; margin:18px 0 }
+.bossList button {
+  display:flex; align-items:center; gap:10px; text-align:left; padding:14px 10px;
+  border:1px solid #ffffff36; border-radius:16px; background:linear-gradient(115deg,#175079,#251d42);
+}
+.bossList [data-boss="1"] { background:linear-gradient(115deg,#903d29,#361b37) }
+.bossList [data-boss="2"] { background:linear-gradient(115deg,#543790,#16122a) }
+.bossList i { width:clamp(36px,12vw,60px); aspect-ratio:1; background:var(--boss) 100% 100% / 600% 200% }
+.bossList span { display:grid; gap:4px; white-space:normal }
+.bossList small { color:#eee0ff }
+.bossList b { margin-left:auto; color:var(--gold); font-size:12px; white-space:normal }
+.randomRank { display:flex; border-radius:8px; overflow:hidden; margin:16px 0 }
+.randomRank span { flex:1; text-align:center; font:clamp(20px,6.6vw,35px)/1.4 serif; background:#725578 }
+.randomRank span:nth-child(even) { background:#463557 }

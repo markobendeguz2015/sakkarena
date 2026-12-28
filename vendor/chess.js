@@ -1325,6 +1325,7 @@ class Move {
          */
         this.san = chess['_moveToSan'](internal, chess['_moves']({ legal: true }));
         this.lan = fromAlgebraic + toAlgebraic;
+        if (internal.castle960) this.castle960 = true;
         this.before = chess.fen();
         // Generate the FEN for the 'after' key
         chess['_makeMove'](internal);
@@ -2443,8 +2444,9 @@ class Chess {
          */
         if (forPiece === undefined || forPiece === KING) {
             if (!singleSquare || lastSquare === this._kings[us]) {
+                if (this._rooks960) this._castles960(moves, us, them);
                 // king-side castling
-                if (this._castling[us] & BITS.KSIDE_CASTLE) {
+                if (!this._rooks960 && this._castling[us] & BITS.KSIDE_CASTLE) {
                     const castlingFrom = this._kings[us];
                     const castlingTo = castlingFrom + 2;
                     if (!this._board[castlingFrom + 1] &&
@@ -2456,7 +2458,7 @@ class Chess {
                     }
                 }
                 // queen-side castling
-                if (this._castling[us] & BITS.QSIDE_CASTLE) {
+                if (!this._rooks960 && this._castling[us] & BITS.QSIDE_CASTLE) {
                     const castlingFrom = this._kings[us];
                     const castlingTo = castlingFrom - 2;
                     if (!this._board[castlingFrom - 1] &&
@@ -2554,6 +2556,46 @@ class Chess {
             moveNumber: this._moveNumber,
         });
     }
+    // Chess960 uses king-to-rook coordinates (UCI_Chess960), even when
+    // either piece is already on its destination or the two swap squares.
+    enable960(left, right) {
+        this._rooks960 = {};
+        for (const [color, base] of [[WHITE, 112], [BLACK, 0]]) {
+            this._rooks960[color] = [
+                { square: base + left, flag: BITS.QSIDE_CASTLE },
+                { square: base + right, flag: BITS.KSIDE_CASTLE },
+            ];
+        }
+    }
+    _castles960(moves, us, them) {
+        const king = this._kings[us];
+        const base = king & ~7;
+        for (const { square, flag } of this._rooks960[us]) {
+            if (!(this._castling[us] & flag)) continue;
+            const short = flag === BITS.KSIDE_CASTLE;
+            const kingEnd = base + (short ? 6 : 2);
+            const rookEnd = base + (short ? 5 : 3);
+            let clear = true;
+            for (let i = Math.min(king, square, kingEnd, rookEnd);
+                 i <= Math.max(king, square, kingEnd, rookEnd); i++) {
+                if (i !== king && i !== square && this._board[i]) clear = false;
+            }
+            // Final safety is checked after relocating both pieces by _moves.
+            for (let i = king; clear && i !== kingEnd; i += Math.sign(kingEnd - king))
+                if (this._attacked(them, i)) clear = false;
+            if (clear && !this._attacked(them, king))
+                moves.push({ color: us, from: king, to: square, piece: KING, flags: flag,
+                    castle960: { kingEnd, rookEnd } });
+        }
+    }
+    _relocate960(move, undo) {
+        const { kingEnd, rookEnd } = move.castle960;
+        this._clear(undo ? kingEnd : move.from);
+        this._clear(undo ? rookEnd : move.to);
+        this._set(undo ? move.from : kingEnd, { type: KING, color: move.color });
+        this._set(undo ? move.to : rookEnd, { type: ROOK, color: move.color });
+        this._kings[move.color] = undo ? move.from : kingEnd;
+    }
     _movePiece(from, to) {
         this._hash ^= this._pieceKey(from);
         this._board[to] = this._board[from];
@@ -2578,7 +2620,10 @@ class Chess {
         if (move.captured) {
             this._hash ^= this._pieceKey(move.to);
         }
-        this._movePiece(move.from, move.to);
+        if (move.castle960) {
+            this._relocate960(move, false);
+            this._castling[us] = 0;
+        } else this._movePiece(move.from, move.to);
         // if ep capture, remove the captured pawn
         if (move.flags & BITS.EP_CAPTURE) {
             if (this._turn === BLACK) {
@@ -2594,7 +2639,7 @@ class Chess {
             this._set(move.to, { type: move.promotion, color: us });
         }
         // if we moved the king
-        if (this._board[move.to].type === KING) {
+        if (!move.castle960 && this._board[move.to].type === KING) {
             this._kings[us] = move.to;
             // if we castled, move the rook next to the king
             if (move.flags & BITS.KSIDE_CASTLE) {
@@ -2610,22 +2655,23 @@ class Chess {
             // turn off castling
             this._castling[us] = 0;
         }
+        const rookOrigins = this._rooks960 || ROOKS;
         // turn off castling if we move a rook
         if (this._castling[us]) {
-            for (let i = 0, len = ROOKS[us].length; i < len; i++) {
-                if (move.from === ROOKS[us][i].square &&
-                    this._castling[us] & ROOKS[us][i].flag) {
-                    this._castling[us] ^= ROOKS[us][i].flag;
+            for (let i = 0, len = rookOrigins[us].length; i < len; i++) {
+                if (move.from === rookOrigins[us][i].square &&
+                    this._castling[us] & rookOrigins[us][i].flag) {
+                    this._castling[us] ^= rookOrigins[us][i].flag;
                     break;
                 }
             }
         }
         // turn off castling if we capture a rook
         if (this._castling[them]) {
-            for (let i = 0, len = ROOKS[them].length; i < len; i++) {
-                if (move.to === ROOKS[them][i].square &&
-                    this._castling[them] & ROOKS[them][i].flag) {
-                    this._castling[them] ^= ROOKS[them][i].flag;
+            for (let i = 0, len = rookOrigins[them].length; i < len; i++) {
+                if (move.to === rookOrigins[them][i].square &&
+                    this._castling[them] & rookOrigins[them][i].flag) {
+                    this._castling[them] ^= rookOrigins[them][i].flag;
                     break;
                 }
             }
@@ -2702,6 +2748,10 @@ class Chess {
         const us = this._turn;
         const them = swapColor(us);
         if (move.flags & BITS.NULL_MOVE) {
+            return move;
+        }
+        if (move.castle960) {
+            this._relocate960(move, true);
             return move;
         }
         this._movePiece(move.to, move.from);

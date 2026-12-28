@@ -1,3 +1,4 @@
+import { backRank, bosses, positionFor } from './academy.js'
 import { career, stages, nextRobot } from './career.js'
 import { founderStudio } from './founder.js'
 import { ownerCursor } from './cursors.js'
@@ -24,7 +25,7 @@ import {
 } from './account.js'
 import { cancelAnalysis, dailyPuzzle, learningMenu, requestAnalysis } from './learning.js'
 import { editProfile, portrait } from './profile-editor.js'
-import { activeSet, atlas, boardSets } from './piece-sets.js'
+import { activeSet, atlas, boardSets, gifts } from './piece-sets.js'
 import { collectionButton, unlockNotice } from './collection.js'
 import { createBoard } from './board.js'
 import { Engine, levels } from './engine.js'
@@ -163,6 +164,7 @@ function notify(text) {
 }
 function currentSets() {
   const sets = boardSets(players, match.options, online?.remoteProfile)
+  if (match.bossId !== undefined) sets.b = gifts.find(s => s.id === bosses[match.bossId].set)
   return studio?.apply(sets, match.options) ?? sets
 }
 function boardStars() {
@@ -364,7 +366,9 @@ function player(id, color, data, fallback) {
   root.classList.toggle('active', active)
   $('clock-' + color).classList.toggle('active', active)
   const heading = root.querySelector('h2')
-  heading.textContent = heading.title = id==='opponent' && journey.active(match) ? journey.state.name+' · Robot' : data?.name || fallback
+  const challenge = bosses[match.bossId]?.name || (match.randomId !== undefined ? 'RandomSakk #' + match.randomId :
+    journey.active(match) ? journey.state.name + ' · Robot' : null)
+  heading.textContent = heading.title = (id === 'opponent' && challenge) || data?.name || fallback
   if (id === 'player' && titleName()) heading.textContent += ' · ' + titleName()
   if (id === 'player' && signedInPlayer()?.arena) {
     heading.classList.add('royalName')
@@ -509,7 +513,7 @@ function render(move) {
         : '…'
       : displayCode(online.seat.code)
   }
-  $('level').disabled = journey.active(match)
+  $('level').disabled = journey.active(match) || match.bossId !== undefined
   $('levelName').textContent = levels[level].name
   $('level').querySelector('.bars').outerHTML = bars(level)
   $('level').ariaLabel = 'Nehézségi szint – ' + levels[level].name
@@ -926,7 +930,7 @@ $('resign').onclick = () => {
 function rematchControls() {
   const available = match.over && (!online || (!online.stopped && online.supportsRematch))
   const waiting = online?.seat.requested
-  const label = journey.active(match) ? 'Karrier folytatása' : waiting
+  const label = match.bossId !== undefined ? 'FinalBoss' : journey.active(match) ? 'Karrier folytatása' : waiting
     ? 'Várakozás az ellenfélre…'
     : online?.offered
       ? 'Visszavágó elfogadása'
@@ -951,7 +955,7 @@ function rematchControls() {
               ? 'Elküldtük a visszavágó kérését.'
               : online?.offered
                 ? 'Az ellenfeled visszavágót kér.'
-                : 'A visszavágón színt cseréltek, és az órák újraindulnak.'
+                : match.bossId !== undefined ? 'Válassz újra főellenséget!' : 'A visszavágón színt cseréltek, és az órák újraindulnak.'
   }
 }
 
@@ -968,6 +972,7 @@ function startRematch(next) {
 function rematch() {
   if (!match.over) return
   if (online) return online.requestRematch()
+  if (match.bossId !== undefined) return showBosses()
   if(journey.active(match)) return showCareer()
   startRematch(match.rematch())
 }
@@ -1577,7 +1582,7 @@ $('settings').onclick = () => {
     const { game, options } = match
     const name = (color) => {
       const own = options.side === color
-      if (!own && options.mode === 'computer') return 'Számítógép / ' + levels[options.level].name
+      if (!own && options.mode === 'computer') return bosses[match.bossId]?.name || 'Számítógép / ' + levels[options.level].name
       return $(own ? 'player' : 'opponent')
         .querySelector('h2')
         .textContent.replace(/["\\]/g, '')
@@ -1666,6 +1671,52 @@ if (!resumeRoom()) {
   computerMove()
 }
 
+function startAcademy(bossId, randomId, level) {
+  if (online) return notify('Előbb lépj ki az online szobából.')
+  if (!match.over && match.history.length && !confirm('Lecseréled a folyamatban lévő partit?')) return
+  const game = new Match()
+  game.options = { ...match.options, mode: 'computer', side: 'w', flip: false, minutes: 0, level }
+  game.bossId = bossId
+  game.randomId = randomId
+  game.game = positionFor(randomId)
+  startRematch(game)
+}
+
+function showBosses() {
+  if (online) return notify('Előbb lépj ki az online szobából.')
+  const account = currentAccount()
+  const won = account?.rewards?.bossWins || []
+  modal('FinalBoss', `<p>Válassz főellenséget! Világossal játszol, időkorlát nélkül.</p>
+    <p class="note">${account ? 'Minden főellenség ellen az első mattért jár a ládajutalom.' : 'Vendégként is játszhatsz. A ládajutalomhoz a parti előtt jelentkezz be.'}</p>
+    <div class="bossList">${bosses.map((boss,i) => `
+      <button data-boss="${i}" style="--boss:url(assets/sets/${boss.set}.webp)">
+        <i></i><span><strong>${boss.name}</strong><small>${levels[boss.level].name}</small></span>
+        <b>${match.bossId === i && !match.over ? 'Folytatás' : won.includes(i) ? '✓ Legyőzve' : '+' + boss.chests + ' láda'}</b>
+      </button>`).join('')}</div>`)
+  document.querySelectorAll('[data-boss]').forEach(button => button.onclick = () => {
+    const id = Number(button.dataset.boss)
+    if (match.bossId === id && !match.over) return $('modal').close()
+    startAcademy(id, undefined, bosses[id].level)
+  })
+}
+
+function showRandom() {
+  if (online) return notify('Előbb lépj ki az online szobából.')
+  const id = Math.floor(Math.random() * 960)
+  const symbols = { R:'♖', N:'♘', B:'♗', K:'♔', Q:'♕' }
+  modal('RandomSakk', `<section class="careerPanel">
+    <strong>Sakk960 · #${id}</strong>
+    <div class="randomRank">${[...backRank(id)].map(p => '<span>'+symbols[p]+'</span>').join('')}</div>
+    <p>Mindkét oldal ugyanabban a kisorsolt sorrendben kezd. Világossal játszol a gép ellen, időkorlát nélkül.</p>
+    <p>Sáncoláshoz koppints a királyra, majd a saját bástyádra. A király a g vagy a c oszlopra kerül.</p>
+    <label>Nehézség<select id="randomLevel">${levels.map((l,i) => `<option value="${i}" ${i===match.options.level?'selected':''}>${l.name}</option>`).join('')}</select></label>
+    <button class="primary" id="randomStart">Parti indítása</button>
+    <button class="secondary" id="randomDraw">Új sorsolás</button>
+  </section>`)
+  $('randomDraw').onclick = showRandom
+  $('randomStart').onclick = () => startAcademy(undefined, id, Number($('randomLevel').value))
+}
+
 function showCareer() {
   if(online) return notify('Előbb lépj ki az online szobából.')
   const {wins,games,level}=journey.state
@@ -1692,6 +1743,8 @@ function showCareer() {
 navigation({
   editProfile: () => showProfile(),
   career:showCareer,
+  finalBoss:showBosses,
+  randomSakk:showRandom,
   icon,
   player: players.player,
   statistics: () => statisticsPanel(players.player, modal),

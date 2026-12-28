@@ -1,5 +1,5 @@
 import { Match } from '../src/game.js'
-import { Chess } from '../vendor/chess.js'
+import { positionFor } from '../src/academy.js'
 import { dailyTasks, dailyScores } from '../src/daily.js'
 
 export function advanceDaily(data, moves, side) {
@@ -27,9 +27,9 @@ export function computerProgress(data, body, ErrorType, finished) {
     moves.length > 512
   )
     throw new ErrorType(400)
-  const game = new Chess()
   const history = []
   try {
+    const game = positionFor(body.randomId)
     for (const lan of moves) {
       if (typeof lan !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(lan) || game.isGameOver())
         throw new Error()
@@ -52,7 +52,7 @@ export function computerProgress(data, body, ErrorType, finished) {
       throw new ErrorType(400)
     let match
     try {
-      match = new Match({ id: body.id, moves, options: body.options, times: body.times, ending: body.ending })
+      match = new Match({ randomId: body.randomId, bossId: body.bossId, id: body.id, moves, options: body.options, times: body.times, ending: body.ending })
     } catch {
       throw new ErrorType(400)
     }

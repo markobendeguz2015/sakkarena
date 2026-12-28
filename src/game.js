@@ -1,4 +1,4 @@
-import { Chess } from '../vendor/chess.js'
+import { bosses, positionFor } from './academy.js'
 import { themes, defaultTheme } from './themes.js'
 
 export const colorName = { w: 'Világos', b: 'Sötét' }
@@ -24,7 +24,7 @@ export const other = (color) => (color === 'w' ? 'b' : 'w')
 
 export class Match {
   id = globalThis.crypto.randomUUID()
-  game = new Chess()
+  game = positionFor()
   history = []
   options = { ...defaults }
   times = { w: 0, b: 0 }
@@ -44,7 +44,25 @@ export class Match {
     if (saved.options?.minutes === undefined && (saved.moves.length || this.options.mode === 'online'))
       this.options.minutes = 0
     if (!Object.hasOwn(themes, this.options.theme)) this.options.theme = defaultTheme
-    for (const move of saved.moves) this.history.push(this.game.move(move))
+    if (saved.randomId !== undefined || saved.bossId !== undefined) {
+      if (this.options.mode !== 'computer') throw new Error('Érvénytelen játékmód')
+      if (saved.randomId !== undefined) {
+        this.randomId = saved.randomId
+        this.game = positionFor(this.randomId)
+      }
+      if (saved.bossId !== undefined) {
+        const boss = bosses[saved.bossId]
+        if (!Number.isInteger(saved.bossId) || !boss || this.randomId !== undefined ||
+            this.options.level !== boss.level || this.options.side !== 'w' || this.options.minutes !== 0)
+          throw new Error('Érvénytelen főellenség')
+        this.bossId = saved.bossId
+      }
+    }
+    for (const move of saved.moves) {
+      const input = this.randomId === undefined ? move :
+        { from: move.slice(0, 2), to: move.slice(2, 4), promotion: move[4] }
+      this.history.push(this.game.move(input))
+    }
     if (
       !['b', 'w'].includes(this.options.side) ||
       !['computer', 'local', 'online'].includes(this.options.mode) ||
@@ -73,7 +91,7 @@ export class Match {
   }
   get position() {
     if (this.review === null) return this.game
-    return new Chess(this.history[this.review]?.before)
+    return positionFor(this.randomId, this.history[this.review]?.before)
   }
   get computer() {
     return this.options.mode === 'computer' && this.game.turn() !== this.options.side && !this.over
@@ -142,6 +160,10 @@ export class Match {
     const next = new Match()
     const side = other(this.options.side)
     next.options = { ...this.options, side, flip: side === 'b' }
+    if (this.randomId !== undefined) {
+      next.randomId = this.randomId
+      next.game = positionFor(this.randomId)
+    }
     return next
   }
   result() {
@@ -162,6 +184,8 @@ export class Match {
   serialize() {
     return JSON.stringify({
       id: this.id,
+      randomId: this.randomId,
+      bossId: this.bossId,
       customTilt: true,
       options: this.options,
       moves: this.history.map((m) => m.lan),
