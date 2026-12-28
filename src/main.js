@@ -1754,7 +1754,7 @@ function earnRewards(tab = 0) {
       button.onclick = () => { if (i !== tab) earnRewards(i) }
     })
   }
-  if (tab === 0) return openTreasury(panel)
+  if (tab === 0) return openTreasury(panel, players.player)
   hub(panel, players.player, () => earnRewards(), tab === 1 ? 8 : 6)
 }
 navigation({

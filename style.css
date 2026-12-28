@@ -4202,7 +4202,7 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .randomRank span:nth-child(even) { background:#463557 }
 #treasury .treasureSet {
   position:relative; isolation:isolate; overflow:hidden; width:100%; min-height:108px;
-  margin:8px 0; padding:14px; display:flex; align-items:center; gap:16px;
+  margin:8px 0; padding:14px; display:grid; gap:5px;
   background:linear-gradient(112deg,var(--deep),#19142f 68%);
   border:1px solid var(--shine); border-radius:17px; color:white; text-align:left;
   white-space:normal; opacity:1;
@@ -4216,10 +4216,17 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
   .treasureSet[data-set=treasure3]::before { animation:treasureShine 3s ease-in-out infinite alternate }
 }
 @keyframes treasureShine { to { transform:translateX(65%) } }
-.treasureSet>span:last-child { display:grid; gap:5px; min-width:0; overflow-wrap:anywhere }
+.treasureSet img { width:100%; aspect-ratio:3; display:block; margin:4px 0 }
 .treasureSet small { color:var(--shine); text-shadow:0 1px 3px #000 }
 .treasureSet b { color:var(--gold); font-size:13px }
-.treasureSet:disabled b { color:#ccc4da }
+.setFilters { display:flex; align-items:center; justify-content:space-between; margin:12px 0 }
+.setFilters label { display:flex; align-items:center; gap:8px; margin:0 }
+.setFilters input { width:18px; height:18px; accent-color:var(--gold) }
+.setCount { color:var(--gold); font-size:14px }
+#treasury input[type=search] { width:100%; margin-top:12px; padding:12px; font-size:16px; border:1px solid #ffffff42; border-radius:12px; color:white; background:#150f27 }
+#treasury input::placeholder { color:#c8bfdc }
+#flatBoard .sprite { inset:-1% -23% -3% }
+#flatBoard [data-piece=p] .sprite { inset:-14% -34% -9% }
 .languageOptions { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0 }
 .languageOptions button { flex:1; padding:10px 6px; border:1px solid #ffffff36; border-radius:12px; background:#ffffff0b; color:white; font-size:14px }
 .languageOptions button[aria-pressed=true] { border-color:var(--gold); color:var(--gold); background:#ffcc5522 }

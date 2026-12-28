@@ -224,6 +224,14 @@ Isteni|Divine|神圣
 Megismételhetetlen|One of a kind|独一无二
 Győzelmenként 10 érme, minden ötödikért egy láda is jár. A gép elleni és az online győzelmek számítanak.|Earn 10 coins per win and a chest every fifth win. Computer and online wins count.|每胜一局获得10枚金币，每胜五局再得一个宝箱。人机和在线对战均计入。
 Havi győzelmek|Wins this month|本月胜局
+Összes bábukészlet|All piece sets|全部棋子套装
+Saját készletek|My sets|我的套装
+Keresés a készletek között|Search piece sets|搜索棋子套装
+Exkluzív|Exclusive|专属
+Karácsonyi láda|Christmas chest|圣诞宝箱
+Exotikus láda|Exotic chest|奇珍宝箱
+Különleges jutalom|Special reward|特殊奖励
+Nincs találat|No results|没有结果
 Összegyűjtve|Collected|已积累
 Nyitás|Opens|开放日期
 Átvétel|Claim|领取

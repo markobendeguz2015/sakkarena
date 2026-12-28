@@ -135,6 +135,7 @@ export function flatBoard(onClick) {
           square = 'abcdefgh'[x] + (8 - y)
         const piece = pieces.find((p) => p.square === square)
         cell.dataset.square = square
+        cell.dataset.piece = piece?.type || ''
         cell.dataset.label = labels && (i % 8 === 0 || i >= 56) ? square : ''
         cell.className = [
           (x + y) % 2 ? 'dark' : '',

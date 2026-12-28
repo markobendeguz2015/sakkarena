@@ -71,7 +71,13 @@ export function createBoard(canvas) {
       cast.position.z = 0.115
       cast.rotation.z = -0.48
       contact.material.map = cast.material.map = shadow
-      obj.add(models[id].clone(), contact, cast)
+      // Broaden the silhouettes without letting tall crowns obscure the next rank.
+      const model = models[id].clone()
+      const width = { p: 1.36, n: 1.2, b: 1.24, r: 1.22, q: 1.14, k: 1.13 }[piece.type]
+      model.scale.x *= width
+      model.scale.z *= piece.type === 'p' ? 1.26 : width
+      model.scale.y *= piece.type === 'p' ? 1.22 : 1.07
+      obj.add(model, contact, cast)
       cache.push(obj)
     }
     obj.userData.square = piece.square
@@ -105,7 +111,7 @@ export function createBoard(canvas) {
     for (const i of [-1, 1])
       for (const j of [-1, 1]) {
         for (const y of phone.matches ? [0] : [-0.36, 0]) corners.push(new T.Vector3(i * edge, y, j * edge))
-        corners.push(new T.Vector3(i * 3.76, 1.31, j * 3.77), new T.Vector3(i * 0.66, 1.76, j * 3.57))
+        corners.push(new T.Vector3(i * 3.85, 1.56, j * 3.85), new T.Vector3(i * 3.66, 1.87, j * 3.6))
       }
     corners.forEach((p) => p.project(camera))
     const top = Math.max(...corners.map((p) => p.y)),
