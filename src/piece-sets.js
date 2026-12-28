@@ -166,7 +166,7 @@ export const editions = [
   limit: i === 10 ? 100 : 1,
   price: i === 10 ? 2500 : 10000,
 }))
-export const ultra = { id: 'ultra', name: 'U.L.T.R.A', wins: 0, finish: 'gem', light: '#54ffdd', dark: '#5400a0', accent: '#ff59ed', glow: 0.72, limit: 1, price: 356000 }
+export const ultra = { id: 'ultra', name: 'U.L.T.R.A', wins: 0, finish: 'gem', light: '#ffdd75', dark: '#061c36', accent: '#00edff', glow: 0.24, limit: 1, price: 356000 }
 export const gifts = [
   ...relics,
   ultra,

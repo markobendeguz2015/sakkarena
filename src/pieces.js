@@ -46,10 +46,17 @@ const stem = [
 ]
 
 const vertexShader = `
+  uniform float rank;
   varying vec3 vNormal, vPosition;
   varying float height; varying vec3 localPos;
   void main() {
-    vec4 pos = modelMatrix * vec4(position,1.);
+    vec3 shape = position;
+    // U.L.T.R.A has a hexagonal plinth. Keep the upper silhouettes intact.
+    if (rank > 4.5 && position.y < .35 && length(position.xz) > .18) {
+      float face = mod(atan(position.z,position.x),1.047198) - .523599;
+      shape.xz *= mix(1.0, .94 / cos(face), 1.0-smoothstep(.22,.35,position.y));
+    }
+    vec4 pos = modelMatrix * vec4(shape,1.);
     vPosition = pos.xyz;
     vNormal = normalize(mat3(modelMatrix) * normal);
     height = pos.y; localPos = position;
@@ -133,7 +140,17 @@ function glaze(finish, stone, gold, cut = false) {
             cl += mix(trim,highlight,.32) * (gleam + .13*smoothstep(.62,.95,-r.y));
           #endif
         }
-        if (rank > 3.5) {
+        if (rank > 4.5) {
+          float h = localPos.y;
+          if (length(localPos.xz) > .18) {
+            float sector = abs(cos(6. * atan(localPos.z,localPos.x)));
+            if (abs(h-.16)<.088 || abs(h-.30)<.024 || abs(h-.71)<.029) {
+              cl = vec3(.015,.055,.12) + .13 * rim;
+              if (abs(h-.16-.05*sector)<.019 || abs(h-.30)<.012 || abs(h-.71)<.016)
+                cl = trim + vec3(.16,.08,.08);
+            }
+          }
+        } else if (rank > 3.5) {
           float h = localPos.y;
           float angle = atan(localPos.z,localPos.x);
           float arch = abs(cos(8.*angle));
@@ -436,7 +453,7 @@ export function pieceLibrary() {
       const set = sets[color]
       palette.finish.value = { metal: 1, gem: 2, royal: 3 }[set.finish] || 0
       palette.studioGlow.value = set.glow || 0
-      palette.rank.value = { pro: 1, master: 2, grandmaster: 3, arena: 4, sunforge: 3, phantom: 2, eclipse: 3, nova: 2 }[set.id] || 0
+      palette.rank.value = { pro: 1, master: 2, grandmaster: 3, arena: 4, ultra: 5, sunforge: 3, phantom: 2, eclipse: 3, nova: 2 }[set.id] || 0
       if (set.finish) {
         palette.tint.value.set(color === 'w' ? set.light : set.dark).convertLinearToSRGB()
         palette.trim.value.set(set.accent).convertLinearToSRGB()
