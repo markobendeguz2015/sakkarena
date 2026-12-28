@@ -4035,7 +4035,8 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
   :root { --width: calc(100% - 12px); }
   .stage { gap:8px; }
   .board { aspect-ratio:1; width:100%; max-height:none; }
-  #flatBoard { width:calc(100% - 6px); }
+  :root:not(.board-view) .stage > .board { width:100vw; }
+  #flatBoard { border-width:2px; outline-offset:-2px; }
   .stage .tools { gap:4px; }
   .stage .tools > button { padding:0 10px; }
 }
@@ -4166,3 +4167,22 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .vaultActions strong .treasure,.vaultAdmin button .treasure {font-size:6px;vertical-align:middle;margin:0 10px 0 0;pointer-events:none;flex:none}
 #trialIcon {text-align:center}
 #trialIcon .treasure,.mosaics .treasure,#shop .treasure {font-size:12px}
+
+@media (orientation:landscape) and (max-height:510px) and (min-width:630px) {
+  :root:not(.board-view) main {
+    grid-template-rows:auto auto 1fr;
+    align-items:start;
+    row-gap:6px;
+  }
+  :root:not(.board-view) .stage { display:contents; }
+  :root:not(.board-view) .stage > .board {
+    grid-area:1 / 1 / 4 / 2;
+    height:calc(100svh - var(--head) - 6px);
+    max-height:none;
+    aspect-ratio:auto;
+    position:sticky;
+    top:3px;
+  }
+  :root:not(.board-view) .stage > :is(.clocks,.tools) { grid-column:2; justify-self:center; }
+  #flatBoard { border-width:2px; outline-offset:-2px; }
+}

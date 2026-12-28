@@ -79,18 +79,20 @@ export function createBoard(canvas) {
     pieces.add(obj)
     return obj
   }
+  const phone = matchMedia('(max-width: 600px), (max-height: 510px) and (orientation: landscape)')
   function placeCamera() {
     const { clientWidth: w, clientHeight: h } = canvas
     if (!w || !h) return
     const { tilt, yaw } = view
-    const key = [w, h, tilt, yaw, devicePixelRatio].join()
+    const key = [w, h, tilt, yaw, devicePixelRatio, phone.matches, view.labels].join()
     if (key === lastSize) return
     lastSize = key
     renderer.setPixelRatio(Math.min(2, Math.max(1.25, devicePixelRatio)))
     renderer.setSize(w, h, false)
     const a = (tilt * Math.PI) / 180,
       b = (yaw * Math.PI) / 180
-    camera.position.setFromSphericalCoords(21, Math.PI / 2 - a, b)
+    // Reduce foreshortening on phones so the back ranks stay easy to tap.
+    camera.position.setFromSphericalCoords(phone.matches ? 50 : 21, Math.PI / 2 - a, b)
     camera.lookAt(0, 0, 0)
     camera.aspect = w / h
     camera.zoom = 1
@@ -98,10 +100,11 @@ export function createBoard(canvas) {
     camera.updateMatrixWorld()
     camera.updateProjectionMatrix()
     // Fit the rails and the silhouette of the tallest pieces to the viewport.
+    const edge = phone.matches ? (view.labels ? 4.21 : 4.04) : 4.405
     const corners = []
     for (const i of [-1, 1])
       for (const j of [-1, 1]) {
-        for (const y of [-0.36, 0]) corners.push(new T.Vector3(i * 4.405, y, j * 4.405))
+        for (const y of [-0.36, 0]) corners.push(new T.Vector3(i * edge, y, j * edge))
         corners.push(new T.Vector3(i * 3.76, 1.31, j * 3.77), new T.Vector3(i * 0.66, 1.76, j * 3.57))
       }
     corners.forEach((p) => p.project(camera))
@@ -119,9 +122,9 @@ export function createBoard(canvas) {
     pieces.clear()
     const { flip, labels, last, selected, legal, check, hint, hover, focus } = view
     setTheme(view.theme)
-    const labelKey = [flip, labels].join()
+    const labelKey = [flip, labels, phone.matches].join()
     if (oldLabels !== labelKey) {
-      coordinates(flip, labels)
+      coordinates(flip, labels, phone.matches)
       oldLabels = labelKey
     }
     if (last) for (const sq of [last.from, last.to]) mark(sq, 'last')
