@@ -50,7 +50,7 @@ export function vault(db, ops, read, write, now, ErrorType) {
           d.chests = (d.chests || 0) + reward.chests
           d.bankedWins = d.bankedChests = 0
           if (reward.available) d.collectedWins = d.monthly
-          mail(d, 'Kincseskamra · +' + reward.coins + ' érme · +' + reward.chests + ' láda', now())
+          mail(d, 'Kincsek · +' + reward.coins + ' érme · +' + reward.chests + ' láda', now())
           write(id,d)
         }
         const sold = treasures.filter(s => db.prepare('SELECT 1 FROM editions WHERE kind=?').get(s.id)).map(s=>s.id)

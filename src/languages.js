@@ -77,7 +77,7 @@ Arénabolt|Arena shop|竞技场商店
 Aukciósház|Auction house|拍卖行
 Kirakósok|Puzzles|拼图
 ArénaPass|Arena Pass|竞技场通行证
-Kincseskamra|Treasure vault|藏宝库
+Kincsek|Treasures|宝藏
 Kincsesládák|Chests|宝箱
 Jutalmazási rendszer|Reward system|奖励系统
 Titkos bolt|Secret shop|秘密商店
@@ -221,10 +221,9 @@ Túlvilági|Otherworldly|异界
 Végtelen|Infinite|无限
 Isteni|Divine|神圣
 Megismételhetetlen|One of a kind|独一无二
-Havi kincsek|Monthly treasures|本月宝藏
 Győzelmenként 10 érme, minden ötödikért egy láda is jár. A gép elleni és az online győzelmek számítanak.|Earn 10 coins per win and a chest every fifth win. Computer and online wins count.|每胜一局获得10枚金币，每胜五局再得一个宝箱。人机和在线对战均计入。
 Havi győzelmek|Wins this month|本月胜局
-A kamrában|In the vault|库中宝藏
+Összegyűjtve|Collected|已积累
 Nyitás|Opens|开放日期
 Átvétel|Claim|领取
 láda|chests|宝箱

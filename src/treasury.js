@@ -5,7 +5,7 @@ import { tr } from './languages.js'
 
 export function openTreasury(modal) {
   const account = currentAccount()
-  modal('Kincseskamra','<section id="treasury">Betöltés…</section>')
+  modal('Kincsek','<section id="treasury">Betöltés…</section>')
   const root = document.getElementById('treasury')
   const call = (op, fields = {}) => clubCall('vault', {op, ...fields})
   async function load(op = 'treasury', item) {
@@ -26,11 +26,10 @@ export function openTreasury(modal) {
       if (!root.isConnected) return
       const amount = (coins,boxes) => '◈ ' + coins + ' · ' + boxes + ' ' + tr('láda')
       root.innerHTML = `<div class="careerPanel">
-        <strong>Havi kincsek</strong>
         <p>Győzelmenként 10 érme, minden ötödikért egy láda is jár. A gép elleni és az online győzelmek számítanak.</p>
         ${d ? `<div>${tr('Havi győzelmek')} · ${d.monthly}</div>
           <progress value="${d.monthly%5}" max="5"></progress>
-          <p>${tr('A kamrában')} · ${amount(10*d.pending,d.boxes)}</p>
+          <p>${tr('Összegyűjtve')} · ${amount(10*d.pending,d.boxes)}</p>
           <small>${tr('Nyitás')} · ${d.opens} · Budapest</small>
           <button id="collectMonthly" class="primary" ${d.coins||d.chests?'':'disabled'}>${tr('Átvétel')} · ${amount(d.coins,d.chests)}</button>
           <p>${tr('Egyenleg')} · ◈ ${d.balance}</p>

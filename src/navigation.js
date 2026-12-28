@@ -117,7 +117,7 @@ export function navigation({ treasury, language, editProfile, career, finalBoss,
     ['Aukciósház', 'gavel', account ? () => import('./auction.js').then(m=>m.auction()) : click('account')],
     ['Kirakósok', 'star', () => club(8)],
     ['ArénaPass', 'crown', () => club(5)],
-    ['Kincseskamra', 'crown', treasury],
+    ['Kincsek', 'crown', treasury],
     ['Kincsesládák', 'box', () => club(0)],
     ['Jutalmazási rendszer', 'trophy', () => club(6)],
   ])
