@@ -75,18 +75,30 @@ export function table(scene, repaint) {
   scene.add(keys)
   function coordinates(flip, visible, compact) {
     keys.visible = visible
+    keys.position.y = compact ? 0.006 : -0.003
     if (!visible) return
     const ctx = canvas.getContext('2d')
     const unit = canvas.width / 8.7
     ctx.setTransform(unit, 0, 0, unit, 1024, 1024)
     ctx.clearRect(-4.35, -4.35, 8.7, 8.7)
-    const offset = compact ? 4.115 : 4.19
+    const offset = 4.19
     ctx.font = compact ? 'bold .18px Georgia, serif' : 'bold .205px Georgia, serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = '#ffdda3'
     for (let i = 0; i < 8; i++) {
       const n = flip ? 7 - i : i
+      if (compact) {
+        // Put coordinates inside the edge squares to leave the full width for play.
+        ctx.lineWidth = 0.045
+        ctx.strokeStyle = '#281634'
+        ctx.fillStyle = '#fff6db'
+        for (const [label, x, y] of [['ABCDEFGH'[n], i - 3.13, 3.88], [8 - n, -3.88, i - 3.86]]) {
+          ctx.strokeText(label, x, y)
+          ctx.fillText(label, x, y)
+        }
+        continue
+      }
       for (const sign of [-1, 1]) {
         ctx.fillText('ABCDEFGH'[n], i - 3.5, sign * offset + 0.015)
         ctx.fillText(8 - n, sign * offset, i - 3.5 + 0.012)

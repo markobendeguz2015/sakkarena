@@ -77,6 +77,7 @@ Arénabolt|Arena shop|竞技场商店
 Aukciósház|Auction house|拍卖行
 Kirakósok|Puzzles|拼图
 ArénaPass|Arena Pass|竞技场通行证
+Szerezhető jutalmak|Earnable rewards|可获奖励
 Kincsek|Treasures|宝藏
 Kincsesládák|Chests|宝箱
 Jutalmazási rendszer|Reward system|奖励系统

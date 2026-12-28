@@ -19,7 +19,7 @@ const flat = (color, opacity) =>
 export function createBoard(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(26, 1, 1, 60)
+    camera = new T.PerspectiveCamera(26, 1, 8, 180)
   const { coordinates, setTheme } = table(scene, requestPaint),
     { models, applySets } = pieceLibrary(),
     shadow = shadowMap()
@@ -92,7 +92,7 @@ export function createBoard(canvas) {
     const a = (tilt * Math.PI) / 180,
       b = (yaw * Math.PI) / 180
     // Reduce foreshortening on phones so the back ranks stay easy to tap.
-    camera.position.setFromSphericalCoords(phone.matches ? 50 : 21, Math.PI / 2 - a, b)
+    camera.position.setFromSphericalCoords(phone.matches ? 145 : 30, Math.PI / 2 - a, b)
     camera.lookAt(0, 0, 0)
     camera.aspect = w / h
     camera.zoom = 1
@@ -100,11 +100,11 @@ export function createBoard(canvas) {
     camera.updateMatrixWorld()
     camera.updateProjectionMatrix()
     // Fit the rails and the silhouette of the tallest pieces to the viewport.
-    const edge = phone.matches ? (view.labels ? 4.21 : 4.04) : 4.405
+    const edge = phone.matches ? 4.01 : 4.32
     const corners = []
     for (const i of [-1, 1])
       for (const j of [-1, 1]) {
-        for (const y of [-0.36, 0]) corners.push(new T.Vector3(i * edge, y, j * edge))
+        for (const y of phone.matches ? [0] : [-0.36, 0]) corners.push(new T.Vector3(i * edge, y, j * edge))
         corners.push(new T.Vector3(i * 3.76, 1.31, j * 3.77), new T.Vector3(i * 0.66, 1.76, j * 3.57))
       }
     corners.forEach((p) => p.project(camera))

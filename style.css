@@ -4225,3 +4225,36 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .languageOptions button[aria-pressed=true] { border-color:var(--gold); color:var(--gold); background:#ffcc5522 }
 .languageOptions svg { display:block; width:32px; height:22px; border-radius:3px; margin:0 auto 6px }
 .languageOptions button { display:block; height:auto; }
+
+.earnTabs {
+  display:grid;
+  grid-template-columns:1fr 1fr 1.4fr;
+  gap:4px;
+  margin-bottom:16px;
+}
+.earnTabs button {
+  min-width:0;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  padding:10px 3px;
+  font-size:clamp(12px,3vw,14px);
+  border-radius:12px;
+  border:1px solid #ffffff36;
+  background:#ffffff0b;
+}
+.earnTabs button[aria-pressed=true] {
+  background:linear-gradient(120deg,#ffedb5,#ffc172);
+  color:#291d35;
+}
+@media (min-width:861px) and (min-height:511px) {
+  :root:not(.board-view) .stage { gap:10px }
+  :root:not(.board-view) .board {
+    aspect-ratio:1.04;
+    max-height:calc(100svh - var(--head) - 145px);
+  }
+  :root:not(.board-view) main { padding-bottom:10px }
+}
+@media (max-width:600px), (max-height:510px) and (orientation:landscape) {
+  #flatBoard { border:0; outline:0 }
+  .board-view .stage { padding-inline:max(0px,env(safe-area-inset-left)) max(0px,env(safe-area-inset-right)) }
+}

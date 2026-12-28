@@ -1744,8 +1744,21 @@ function showCareer() {
     startRematch(game)
   }
 }
+function earnRewards(tab = 0) {
+  const tabs = ['Kincsek', 'Kirakósok', 'Jutalmazási rendszer']
+  function panel(title, content) {
+    modal('Szerezhető jutalmak', `<div class="earnTabs" role="group" aria-label="Szerezhető jutalmak">
+      ${tabs.map((label, i) => `<button aria-pressed="${i === tab}">${label}</button>`).join('')}
+    </div>${content}`)
+    document.querySelectorAll('.earnTabs button').forEach((button, i) => {
+      button.onclick = () => { if (i !== tab) earnRewards(i) }
+    })
+  }
+  if (tab === 0) return openTreasury(panel)
+  hub(panel, players.player, () => earnRewards(), tab === 1 ? 8 : 6)
+}
 navigation({
-  treasury: () => openTreasury(modal),
+  earnRewards,
   language: () => languagePanel(modal),
   editProfile: () => showProfile(),
   career:showCareer,
