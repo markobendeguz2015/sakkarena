@@ -1,3 +1,5 @@
+import { treasury } from './treasury.mjs'
+import { treasures } from '../src/treasures.js'
 import { previewBox } from './mosaic.mjs'
 import { editions, ultra } from '../src/piece-sets.js'
 import { mail } from './hub.mjs'
@@ -34,6 +36,27 @@ export function vault(db, ops, read, write, now, ErrorType) {
         throw new ErrorType(status)
       }
       const d = read(id)
+      if (b.op === 'language') {
+        if (!['hu','en','zh'].includes(b.language)) fail(400)
+        d.language = b.language
+        write(id,d)
+        return { language: d.language }
+      }
+      if (b.op === 'treasury' || b.op === 'collect') {
+        const reward = treasury(d)
+        if (b.op === 'collect') {
+          if (!reward.coins && !reward.chests) fail()
+          d.coins += reward.coins
+          d.chests = (d.chests || 0) + reward.chests
+          d.bankedWins = d.bankedChests = 0
+          if (reward.available) d.collectedWins = d.monthly
+          mail(d, 'Kincseskamra · +' + reward.coins + ' érme · +' + reward.chests + ' láda', now())
+          write(id,d)
+        }
+        const sold = treasures.filter(s => db.prepare('SELECT 1 FROM editions WHERE kind=?').get(s.id)).map(s=>s.id)
+        return { ...treasury(d), balance:d.coins, monthly:d.monthly, sold, owned:d.owned,
+          receipt:b.op === 'collect' ? reward : null }
+      }
       if(b.op==='trial'){
         if(!admin)fail(403)
         return previewBox(d,JSON.parse(player(id).data),b.item,fail)
@@ -44,10 +67,10 @@ export function vault(db, ops, read, write, now, ErrorType) {
           left: s.limit - db.prepare('SELECT count(*) n FROM editions WHERE kind=?').get(s.id).n,
         }))
       if (['shop', 'buy'].includes(b.op)) {
-        const publicSale = b.op === 'buy' && b.item === ultra.id
+        const publicSale = b.op === 'buy' && [ultra, ...treasures].find(s => s.id === b.item)
         if (!publicSale && !admin && !d.secretAccess) fail(403)
         if (b.op === 'buy') {
-          const s = publicSale ? ultra : editions.find((s) => s.id === b.item)
+          const s = publicSale || editions.find((s) => s.id === b.item)
           if (!s || b.price !== s.price || d.coins < s.price || d.owned.includes(s.id)) fail()
           const serial = db.prepare('SELECT count(*) n FROM editions WHERE kind=?').get(s.id).n + 1
           if (serial > s.limit) fail()

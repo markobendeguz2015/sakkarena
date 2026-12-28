@@ -4200,3 +4200,28 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .randomRank { display:flex; border-radius:8px; overflow:hidden; margin:16px 0 }
 .randomRank span { flex:1; text-align:center; font:clamp(20px,6.6vw,35px)/1.4 serif; background:#725578 }
 .randomRank span:nth-child(even) { background:#463557 }
+#treasury .treasureSet {
+  position:relative; isolation:isolate; overflow:hidden; width:100%; min-height:108px;
+  margin:8px 0; padding:14px; display:flex; align-items:center; gap:16px;
+  background:linear-gradient(112deg,var(--deep),#19142f 68%);
+  border:1px solid var(--shine); border-radius:17px; color:white; text-align:left;
+  white-space:normal; opacity:1;
+}
+.treasureSet::before { content:""; position:absolute; inset:0; z-index:-1;
+  background:radial-gradient(ellipse at 12% 40%,var(--shine),transparent 58%); opacity:.5 }
+.treasureSet[data-set=treasure0]::before { background:radial-gradient(#fff 1px,transparent 1.5px) 0 0/21px 31px,radial-gradient(#fff 1px,transparent 1.5px) 7px 8px/37px 24px; mask-image:linear-gradient(90deg,black,transparent 60%) }
+.treasureSet[data-set=treasure5]::before { background:#ff334c; clip-path:polygon(23% 0,14% 52%,21% 47%,10% 100%,26% 40%,19% 46%) }
+.treasureSet[data-set=treasure4] { box-shadow:inset 0 0 20px #ffc34355 }
+@media(prefers-reduced-motion:no-preference) {
+  .treasureSet[data-set=treasure3]::before { animation:treasureShine 3s ease-in-out infinite alternate }
+}
+@keyframes treasureShine { to { transform:translateX(65%) } }
+.treasureSet>span:last-child { display:grid; gap:5px; min-width:0; overflow-wrap:anywhere }
+.treasureSet small { color:var(--shine); text-shadow:0 1px 3px #000 }
+.treasureSet b { color:var(--gold); font-size:13px }
+.treasureSet:disabled b { color:#ccc4da }
+.languageOptions { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0 }
+.languageOptions button { flex:1; padding:10px 6px; border:1px solid #ffffff36; border-radius:12px; background:#ffffff0b; color:white; font-size:14px }
+.languageOptions button[aria-pressed=true] { border-color:var(--gold); color:var(--gold); background:#ffcc5522 }
+.languageOptions svg { display:block; width:32px; height:22px; border-radius:3px; margin:0 auto 6px }
+.languageOptions button { display:block; height:auto; }

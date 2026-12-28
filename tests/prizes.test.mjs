@@ -22,7 +22,7 @@ function setup(t) {
     db
       .prepare('UPDATE cosmetics SET data=? WHERE player=?')
       .run(JSON.stringify({ ...c.visit('a'), ...d }), 'a')
-  return { c, request, patch, monday: () => (now += 120000) }
+  return { c, request, patch, setDate: value => { now = Date.parse(value) }, monday: () => (now += 120000) }
 }
 test('daily and earned chests reveal wood plus three distinct types, with one server payout', (t) => {
   const { request, patch, monday } = setup(t)
@@ -405,4 +405,41 @@ test('FinalBoss first mate gives its chest bonus only once per account', t => {
   assert.ok(first.chests >= 3)
   c.request('/computerProgress',{...body,id:crypto.randomUUID()},'a')
   assert.equal(request().rewards.chests,first.chests)
+})
+
+test('treasury opens in Budapest on the last day, preserves later wins and prevents double claims', t => {
+  const {c,patch,setDate} = setup(t)
+  patch({monthly:9})
+  const vault = op => c.request('/vault',{op},'a')
+  assert.throws(()=>vault('collect'))
+  setDate('2026-03-30T22:00:00Z')
+  const first=vault('collect')
+  assert.equal(first.receipt.coins,90)
+  assert.equal(first.receipt.chests,1)
+  assert.throws(()=>vault('collect'))
+  patch({monthly:10})
+  setDate('2026-05-01T10:00:00Z')
+  const next=vault('collect')
+  assert.equal(next.receipt.coins,10)
+  assert.equal(next.receipt.chests,1)
+  assert.equal(next.monthly,0)
+  assert.throws(()=>vault('collect'))
+})
+
+test('each treasure has one serial globally and language is private to the account', async t => {
+  const {c,patch}=setup(t)
+  const {treasures}=await import('../src/treasures.js')
+  patch({coins:1000000})
+  const vault=(op,b={},id='a')=>c.request('/vault',{op,...b},id)
+  for(const s of treasures){
+    const order={item:s.id,price:s.price}
+    assert.throws(()=>vault('buy',{...order,price:1}))
+    assert.equal(vault('buy',order).serials[s.id],'001/001')
+    assert.throws(()=>vault('buy',order))
+  }
+  assert.equal(vault('treasury',{},'b').sold.length,6)
+  vault('language',{language:'zh'})
+  assert.equal(c.visit('a').language,'zh')
+  assert.equal(c.visit('b').language,undefined)
+  assert.throws(()=>vault('language',{language:'xx'}))
 })

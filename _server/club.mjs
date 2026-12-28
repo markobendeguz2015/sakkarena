@@ -1,3 +1,4 @@
+import { rollTreasury } from './treasury.mjs'
 import { bosses } from '../src/academy.js'
 import { auctions } from './auction.mjs'
 import { vault } from './vault.mjs'
@@ -43,10 +44,7 @@ export function club(db, now, ErrorType, owner) {
   function snapshot(id) {
     const data = read(id)
     const month = date.format(now()).slice(0, 7)
-    if (data.month !== month) {
-      data.month = month
-      data.monthly = 0
-    }
+    rollTreasury(data, month)
     data.coins ??= 0
     data.items ??= []
     for (const key of Object.keys(catalog)) {

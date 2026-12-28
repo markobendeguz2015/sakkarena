@@ -1,3 +1,4 @@
+import { treasures } from './treasures.js'
 import { relics } from './mosaic.js'
 import { signedSets, weeklySet } from './lots.js'
 import { holidaySets } from './holiday.js'
@@ -168,6 +169,7 @@ export const editions = [
 }))
 export const ultra = { id: 'ultra', name: 'U.L.T.R.A', wins: 0, finish: 'gem', light: '#ffdd75', dark: '#061c36', accent: '#00edff', glow: 0.24, limit: 1, price: 356000 }
 export const gifts = [
+  ...treasures,
   ...relics,
   ultra,
   ...signedSets,

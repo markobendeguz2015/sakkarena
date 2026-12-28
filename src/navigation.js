@@ -1,8 +1,9 @@
+import { tr } from './languages.js'
 import { currentAccount } from './account.js'
 import { portrait } from './profile-editor.js'
 
 const $ = (id) => document.getElementById(id)
-export function navigation({ editProfile, career, finalBoss, randomSakk, icon, player, live, club, store, statistics, monthly }) {
+export function navigation({ treasury, language, editProfile, career, finalBoss, randomSakk, icon, player, live, club, store, statistics, monthly }) {
   const account = currentAccount()
   const bar = $('topbar'),
     groups = $('categories'),
@@ -116,6 +117,7 @@ export function navigation({ editProfile, career, finalBoss, randomSakk, icon, p
     ['Aukciósház', 'gavel', account ? () => import('./auction.js').then(m=>m.auction()) : click('account')],
     ['Kirakósok', 'star', () => club(8)],
     ['ArénaPass', 'crown', () => club(5)],
+    ['Kincseskamra', 'crown', treasury],
     ['Kincsesládák', 'box', () => club(0)],
     ['Jutalmazási rendszer', 'trophy', () => club(6)],
   ])
@@ -125,6 +127,7 @@ export function navigation({ editProfile, career, finalBoss, randomSakk, icon, p
     'Profil',
     [
       ['Profil szerkesztése', 'user-round', editProfile],
+      ['Nyelv', 'flag', language],
       ['Statisztikák', 'history', statistics],
       ['Üzenetek', 'scroll-text', () => club(1)],
       [account ? 'Fiókom' : 'Bejelentkezés', 'user-round', click('account')],
@@ -137,7 +140,7 @@ export function navigation({ editProfile, career, finalBoss, randomSakk, icon, p
               'chevron-left',
               () => {
                 $('account').click()
-                if ($('logout') && confirm('Kijelentkezel a SakkArénából?')) $('logout').click()
+                if ($('logout') && confirm(tr('Kijelentkezel a SakkArénából?'))) $('logout').click()
               },
             ],
           ]

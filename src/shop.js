@@ -1,3 +1,4 @@
+import { treasures } from './treasures.js'
 import { chestIcon } from './chest-art.js'
 import { ultraCard } from './vault.js'
 import { christmasActive, winterActive, winterPacks, holidayComplete } from './holiday.js'
@@ -19,7 +20,7 @@ export const tiers = [
   [Infinity, 'Exotikus', 'Kék–lila', '#6380ff', '#bb60ff'],
 ]
 const tint = ([, , , start, end]) => `--start:${start};--end:${end || start}`
-const legend = tiers.map((t) => `<li style="${tint(t)}"><b>${t[1]}</b> · ${t[2]}</li>`).join('')
+const legend = [...tiers,...treasures.map(s=>[0,s.rarity,s.color,s.accent,s.end])].map((t) => `<li style="${tint(t)}"><b>${t[1]}</b> · ${t[2]}</li>`).join('')
 
 export async function shop(modal, back, player, apply) {
   const account = currentAccount()

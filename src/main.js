@@ -1,3 +1,5 @@
+import { openTreasury } from './treasury.js'
+import { setupLanguage, languagePanel, tr } from './languages.js'
 import { backRank, bosses, positionFor } from './academy.js'
 import { career, stages, nextRobot } from './career.js'
 import { founderStudio } from './founder.js'
@@ -54,6 +56,7 @@ for (const el of document.querySelectorAll('[data-icon]')) {
   if (el.ariaLabel) el.title = el.ariaLabel
 }
 await restoreAccount()
+setupLanguage(scoped('sakkarena.language'), currentAccount())
 const cursorPicker = signedInPlayer()?.arena ? ownerCursor(scoped('sakkarena.cursor')) : null
 const studio = cursorPicker ? founderStudio(scoped('sakkarena.studio')) : null
 if(currentAccount()) await import('./designer.js').then(m=>m.loadDesigns()).catch(()=>{})
@@ -368,6 +371,7 @@ function player(id, color, data, fallback) {
   const heading = root.querySelector('h2')
   const challenge = bosses[match.bossId]?.name || (match.randomId !== undefined ? 'RandomSakk #' + match.randomId :
     journey.active(match) ? journey.state.name + ' · Robot' : null)
+  heading.toggleAttribute('data-default', !data?.name)
   heading.textContent = heading.title = (id === 'opponent' && challenge) || data?.name || fallback
   if (id === 'player' && titleName()) heading.textContent += ' · ' + titleName()
   if (id === 'player' && signedInPlayer()?.arena) {
@@ -1673,7 +1677,7 @@ if (!resumeRoom()) {
 
 function startAcademy(bossId, randomId, level) {
   if (online) return notify('Előbb lépj ki az online szobából.')
-  if (!match.over && match.history.length && !confirm('Lecseréled a folyamatban lévő partit?')) return
+  if (!match.over && match.history.length && !confirm(tr('Lecseréled a folyamatban lévő partit?'))) return
   const game = new Match()
   game.options = { ...match.options, mode: 'computer', side: 'w', flip: false, minutes: 0, level }
   game.bossId = bossId
@@ -1741,6 +1745,8 @@ function showCareer() {
   }
 }
 navigation({
+  treasury: () => openTreasury(modal),
+  language: () => languagePanel(modal),
   editProfile: () => showProfile(),
   career:showCareer,
   finalBoss:showBosses,

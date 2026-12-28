@@ -1,3 +1,4 @@
+import { languageButtons } from "./languages.js"
 import { avatars, playerName, thumbnail } from './profile.js'
 import { pieceName } from './game.js'
 
@@ -50,6 +51,7 @@ export function editProfile(player, second, modal, save, signedIn = false) {
      </form>`,
   )
   const form = document.getElementById('profileEditor')
+  if (!second) form.prepend(languageButtons())
   const { nickname, file } = form.elements
   const error = form.querySelector('[role=alert]')
   const submit = form.querySelector('.primary')
