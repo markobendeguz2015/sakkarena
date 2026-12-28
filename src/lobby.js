@@ -1,4 +1,3 @@
-import { isDesign } from './avatar.js'
 import { rankBadge } from './ranks.js'
 import { lobbyIdentity } from './account.js'
 import { communityView, communityMenu } from './community.js'
@@ -78,7 +77,7 @@ export function setupLobby({
       wins: current.wins,
       losses: current.losses,
       pieceSet: current.pieceSet,
-      avatar: avatars.includes(current.avatar) || isDesign(current.avatar) ? current.avatar : 'n',
+      avatar: avatars.includes(current.avatar) ? current.avatar : 'n',
     }
   }
 

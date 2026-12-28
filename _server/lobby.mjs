@@ -1,4 +1,3 @@
-import { isDesign } from '../src/avatar.js'
 import { competition } from './competition.mjs'
 import { randomBytes, randomInt, ECDH } from 'node:crypto'
 import { WebSocket, WebSocketServer } from 'ws'
@@ -110,7 +109,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       ...(player.founder && { founder: true }),
       id: player.id,
       name: name && !name.includes('@') ? name : player.alias,
-      avatar: avatars.includes(msg.avatar) || isDesign(msg.avatar) ? msg.avatar : 'n',
+      avatar: avatars.includes(msg.avatar) ? msg.avatar : 'n',
       rating: rating(msg.rating),
     }
     if (player.busy || !player.visible) {

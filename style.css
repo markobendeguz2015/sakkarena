@@ -4166,12 +4166,3 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .vaultActions strong .treasure,.vaultAdmin button .treasure {font-size:6px;vertical-align:middle;margin:0 10px 0 0;pointer-events:none;flex:none}
 #trialIcon {text-align:center}
 #trialIcon .treasure,.mosaics .treasure,#shop .treasure {font-size:12px}
-
-#faceEditor { margin:12px 0; border-radius:14px; padding:14px; background:linear-gradient(135deg,#42335f,#221d38); border:1px solid #9473ba }
-#faceEditor summary { color:var(--gold); cursor:pointer; font-weight:700 }
-.faceSample { width:114px; margin:16px auto; border:3px solid #ffdb91; border-radius:50%; overflow:hidden; box-shadow:0 4px 24px #0e082a88 }
-.faceSample svg,.portrait>svg:not(.icon) {display:block;aspect-ratio:1;border-radius:50%}
-.faceFields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
-#faceEditor label {margin:0;font-size:13px;min-width:0}
-#faceEditor select {width:100%;min-width:0;padding:9px 5px;font-size:14px}
-#faceEditor button {width:100%;margin:6px 0 0}
