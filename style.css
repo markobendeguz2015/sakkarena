@@ -4265,3 +4265,19 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
   #flatBoard { border:0; outline:0 }
   .board-view .stage { padding-inline:max(0px,env(safe-area-inset-left)) max(0px,env(safe-area-inset-right)) }
 }
+#goldArrival, #godExit {
+  position:fixed; inset:auto; top:max(14px,env(safe-area-inset-top)); left:50%;
+  transform:translateX(-50%); z-index:20000; margin:0; width:max-content;
+  max-width:94vw; white-space:normal; text-align:center; font-weight:800;
+  padding:15px 20px; border-radius:18px; border:1px solid #fff4bf;
+  background:linear-gradient(110deg,#f6b548,#fff4b1,#f6be57); color:#43200b;
+  box-shadow:0 6px 26px #e79c3155,0 6px 26px #19071266;
+}
+#goldArrival { pointer-events:none }
+#godExit { top:auto; bottom:max(10px,env(safe-area-inset-bottom)); font-size:14px; padding:10px 16px }
+#ownerPin input,#godTools select { width:100%; margin:7px 0 12px }
+#ownerPin [role=alert] { color:#ffb1a9 }
+#godTools button { margin:4px 0 18px; width:100% }
+.liveEconomy { display:grid; gap:5px; font-size:14px; overflow-wrap:anywhere; padding:14px 0 }
+.liveEconomy strong { color:var(--gold) }
+.liveEconomy h4 { margin:10px 0 2px }

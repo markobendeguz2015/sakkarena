@@ -32,7 +32,7 @@ const files = [
   "src/engine.js",
   "src/founder.js",
   "src/game.js",
-  "src/academy.js",
+  "src/academy.js", "src/owner-tools.js",
   "src/treasury.js", "src/treasures.js", "src/languages.js",
   "src/google-signin.js",
   "src/holiday.js",
@@ -86,7 +86,7 @@ const files = [
 ]
 const scope = self.registration.scope
 const prefix = 'sakkarena:' + scope + ':'
-const version = prefix + '13'
+const version = prefix + '14'
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache => cache.addAll(files.map(path =>
     new Request(new URL(path, scope), {cache:'reload'})))))

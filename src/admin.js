@@ -1,3 +1,4 @@
+import { livePanel } from './owner-tools.js'
 import { studio } from './studio.js'
 import { clubCall } from './account.js'
 import { catalog } from './catalog.js'
@@ -22,6 +23,8 @@ export function dashboard(find, reward) {
   top.innerHTML =
     '<div class="numbers"></div><details><summary>Statisztika és élő partik</summary><div id="metrics"></div><button class="secondary" id="watchLive">Engedélyezett közvetítések</button></details>'
   find('label').before(top)
+  top.querySelector('.numbers').insertAdjacentHTML('afterend','<button class="primary" id="godMode">♛ Isten mód</button>')
+  livePanel(top)
   extra.innerHTML = `
  <details><summary>Moderáció</summary>
  <small>A fent kiválasztott játékos fiókját módosítod.</small>

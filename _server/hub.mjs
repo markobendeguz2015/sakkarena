@@ -113,6 +113,7 @@ export function setupHub(db, read, write, ops, now, ErrorType) {
           break
         default:
           reveal = (b.action === 'mosaic' ? mosaic : prizeAction)(data, b, profile(id), fail)
+          ops.opened(profile(id).name, reveal)
           notice = reveal.notice
           mail(data, notice, now())
       }

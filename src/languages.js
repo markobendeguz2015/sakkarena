@@ -77,6 +77,7 @@ Arénabolt|Arena shop|竞技场商店
 Aukciósház|Auction house|拍卖行
 Kirakósok|Puzzles|拼图
 ArénaPass|Arena Pass|竞技场通行证
+♛ Az Alapító belépett a SakkArénába!|♛ The Founder has joined SakkAréna!|♛ 创始人已进入 SakkAréna！
 Szerezhető jutalmak|Earnable rewards|可获奖励
 Kincsek|Treasures|宝藏
 Kincsesládák|Chests|宝箱

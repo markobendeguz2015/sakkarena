@@ -35,6 +35,24 @@ export function startNotices(sound) {
       const account = currentAccount()
       const before = account?.rewards
       const data = await pulse()
+      if (data.arrival && !shown.has(data.arrival)) {
+        shown.add(data.arrival)
+        let seen = false
+        try {
+          seen = sessionStorage.getItem('lastFounder') === data.arrival
+          sessionStorage.setItem('lastFounder', data.arrival)
+        } catch {}
+        if (!seen) {
+          const banner = document.createElement('div')
+          banner.id = 'goldArrival'
+          banner.role = 'status'
+          banner.textContent = '♛ Az Alapító belépett a SakkArénába!'
+          if (banner.showPopover) banner.popover = 'manual'
+          document.body.append(banner)
+          banner.showPopover?.()
+          setTimeout(() => banner.remove(), 6500)
+        }
+      }
       if (account && account.rewards === before && Number.isSafeInteger(data.coins)) {
         account.rewards = { ...before, coins: data.coins, unread: data.unread }
       }

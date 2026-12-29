@@ -1,3 +1,4 @@
+import { verifyPin } from './owner.mjs'
 import { club } from './club.mjs'
 import { createServer } from 'node:http'
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
@@ -47,6 +48,7 @@ export function createAccounts({
   google,
   now = Date.now,
   arenaEmail,
+  adminVerifier,
   railway = false,
   serveGame,
 }) {
@@ -179,15 +181,18 @@ export function createAccounts({
       permanent,
     )
     db.prepare('INSERT OR REPLACE INTO lastLogin VALUES(?,?)').run(id, now())
+    if (arenaOwner && user === arenaOwner) extras.ops.arrival()
     return { token }
   }
 
   const extras = club(db, now, RequestError, arenaOwner)
+  const unlocked = new Map()
   function authenticated(req, body) {
     const token = /^Bearer ([\w-]{43})$/.exec(req.headers.authorization || '')?.[1]
     if (!validId(token)) throw new RequestError(401)
     const key = digest('session:' + token)
     if (req.url === '/logout') {
+      unlocked.delete(key)
       db.prepare('DELETE FROM sessions WHERE digest=?').run(key)
       return {}
     }
@@ -199,6 +204,21 @@ export function createAccounts({
     if (!row) throw new RequestError(401)
     if (req.url === '/me') db.prepare('UPDATE sessions SET expires=? WHERE digest=? AND expires<?').run(permanent,key,permanent)
     const arena = row.address === arenaOwner
+    if (req.url === '/adminPin') {
+      if (!arena) throw new RequestError(403)
+      if (!adminVerifier) throw new RequestError(503)
+      prune()
+      const quota = digest('admin-pin:' + row.id)
+      limit(quota, 5, 5 * minute)
+      if (!verifyPin(adminVerifier, body.pin)) throw new RequestError(403)
+      db.prepare('DELETE FROM quotas WHERE key=?').run(quota)
+      for (const [session, expires] of unlocked) if (expires <= now()) unlocked.delete(session)
+      unlocked.set(key, now() + 15 * minute)
+      return { unlocked: true }
+    }
+    const admin = arena && ((unlocked.get(key) || 0) > now())
+    if (arena && !admin && ['/admin','/players','/reviews','/dismiss','/gift'].includes(req.url))
+      throw new RequestError(403)
     extras.settle()
     if (arena && req.url === '/players' && typeof body.q === 'string' && body.q.includes('@')) {
       const address = digest('email:' + body.q.trim().toLowerCase())
@@ -232,7 +252,7 @@ export function createAccounts({
         '/gift',
       ].includes(req.url)
     )
-      return extras.request(req.url, body, row.id, arena)
+      return extras.request(req.url, body, row.id, admin || (arena && req.url === '/vault' && ['preview','shop','buy'].includes(body.op)))
     const extrasData = req.url === '/me' ? extras.visit(row.id) : extras.read(row.id)
     const { owned, frame } = extrasData
     if (req.url === '/me') {

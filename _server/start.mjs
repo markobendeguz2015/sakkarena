@@ -36,6 +36,7 @@ const server = createAccounts({
   database: join(data, 'players.sqlite'),
   secret: env.ACCOUNT_SECRET,
   arenaEmail: env.ARENA_SET_EMAIL,
+  adminVerifier: env.ADMIN_PIN_VERIFIER || null,
   railway,
   origins,
   serveGame,

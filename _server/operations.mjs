@@ -1,3 +1,4 @@
+import { liveEconomy } from './owner.mjs'
 import { studio } from './studio.mjs'
 import { mail } from './hub.mjs'
 import { randomBytes } from 'node:crypto'
@@ -79,6 +80,7 @@ export function operations(db, now, ErrorType, owner, read, write) {
       : null
     const wallet = id ? read(id) : null
     return {
+      arrival: get('arrival')?.until > now() ? get('arrival').id : null,
       notice: get('notice'),
       maintenance: !!get('maintenance'),
       warning,
@@ -172,6 +174,12 @@ export function operations(db, now, ErrorType, owner, read, write) {
         write(id, d)
         return grant(id, event.prize, 'Esemény')
       })
+    if (admin && path === '/admin' && b.op === 'live') {
+      pulse(id)
+      const lastMinute = (get('chestActivity') || []).filter(r=>r.time>now()-60000).reduce((sum,r)=>sum+r.count,0)
+      return { lastMinute, ...liveEconomy(db,owner), online:peers.size, today:db.prepare('SELECT games FROM daily WHERE date=?').get(day.format(now()))?.games || 0,
+        chests:get('chestTotal') || 0, recent:get('rareDrops') || [] }
+    }
     if (path !== '/admin' || !admin) return dispatch(path, b, id, admin)
     return atomic(() => {
       const result = tools.run(b) ?? dispatch(path, b, id, admin)
@@ -351,6 +359,21 @@ export function operations(db, now, ErrorType, owner, read, write) {
   return {
     challenge: tools.challenge,
     events: () => ({ weekly: get('weekly'), limited: tools.active() }),
+    arrival: () => put('arrival',{id:uid(),until:now()+45000}),
+    opened: (name, reveal) => {
+      const results = (reveal.results || [reveal]).filter(r=>Number.isInteger(r.winner))
+      if (!results.length) return
+      put('chestTotal',(get('chestTotal') || 0)+results.length)
+      const time = Math.floor(now()/1000)*1000
+      const activity = (get('chestActivity') || []).filter(r=>r.time>time-60000)
+      if (activity.at(-1)?.time === time) activity.at(-1).count += results.length
+      else activity.push({time,count:results.length})
+      put('chestActivity',activity)
+      const rare = results.filter(r=>r.item || r.set).slice(-6).reverse()
+      if (rare.length) {
+        put('rareDrops',[...rare.map(r=>({name, at:now(), prize:r.notice})),...(get('rareDrops') || [])].slice(0,6))
+      }
+    },
     hidden: () => !!get('stealth'),
     rank: (id) => read(id).rank,
     isFounder: (id) => !!owner && player(id)?.address === owner,

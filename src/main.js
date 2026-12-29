@@ -1,3 +1,4 @@
+import { enterAdmin, godMode, preview } from './owner-tools.js'
 import { openTreasury } from './treasury.js'
 import { setupLanguage, languagePanel, tr } from './languages.js'
 import { backRank, bosses, positionFor } from './academy.js'
@@ -168,6 +169,7 @@ function notify(text) {
 function currentSets() {
   const sets = boardSets(players, match.options, online?.remoteProfile)
   if (match.bossId !== undefined) sets.b = gifts.find(s => s.id === bosses[match.bossId].set)
+  if (preview?.pieces) return {w:preview.pieces,b:preview.pieces}
   return studio?.apply(sets, match.options) ?? sets
 }
 function boardStars() {
@@ -193,6 +195,7 @@ function draw(move) {
   board.render(
     {
       ...match.options,
+      theme: preview?.theme || match.options.theme,
       sets: currentSets(),
       pieces,
       last: match.history[index() - 1],
@@ -373,7 +376,7 @@ function player(id, color, data, fallback) {
     journey.active(match) ? journey.state.name + ' · Robot' : null)
   heading.toggleAttribute('data-default', !data?.name)
   heading.textContent = heading.title = (id === 'opponent' && challenge) || data?.name || fallback
-  if (id === 'player' && titleName()) heading.textContent += ' · ' + titleName()
+  if (id === 'player' && (preview?.caption || titleName())) heading.textContent += ' · ' + (preview?.caption || titleName())
   if (id === 'player' && signedInPlayer()?.arena) {
     heading.classList.add('royalName')
     const crown = document.createElement('span')
@@ -405,7 +408,15 @@ function player(id, color, data, fallback) {
       : 'Második játékos profiljának szerkesztése'
   const picture = root.querySelector('.portrait')
   portrait(picture, data?.avatar || 'q')
-  if (id === 'player') decorate(picture)
+  if (id === 'player') {
+    decorate(picture)
+    if (preview?.border) {
+      picture.classList.remove('founderFrame')
+      picture.style.boxShadow = '0 0 0 3px '+preview.border.color
+      picture.classList.toggle('glowing',!!preview.border.id)
+      picture.style.setProperty('--aura',preview.border.color)
+    }
+  }
   picture.style.setProperty('--pieces', atlas(activeSet(data)))
   root.querySelector('.record').hidden = !data
   root.querySelector('.wins').textContent = data?.wins ?? 0
@@ -802,11 +813,11 @@ if (signedInPlayer()?.arena) {
   const button = document.createElement('button')
   button.id = 'admin'
   button.textContent = 'Admin'
-  button.onclick = () => {
+  button.onclick = () => enterAdmin(modal, () => {
     clubPanels(modal, () => $('modal').close()).admin()
-    $('metrics').closest('details').open = true
     $('modalHeading').textContent = 'Admin · Vezérlőpult'
-  }
+    $('godMode').onclick = () => godMode(modal, () => render())
+  })
   $('actions').append(button)
 }
 $('learn').onclick = () =>

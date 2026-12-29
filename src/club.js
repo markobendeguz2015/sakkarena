@@ -47,7 +47,7 @@ export function clubPanels(modal, back) {
       const btn = document.createElement('button')
       btn.className = 'secondary'
       btn.textContent = 'Admin'
-      btn.onclick = admin
+      btn.onclick = () => document.getElementById('admin').click()
       bar.append(btn)
     }
   }

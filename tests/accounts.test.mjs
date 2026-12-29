@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, scryptSync } from 'node:crypto'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,6 +12,8 @@ import { googleLogin } from '../_server/google.mjs'
 import { makeDelivery } from '../_server/mail.mjs'
 import { serveGame } from '../_server/static.mjs'
 
+const testSalt=randomBytes(16).toString('hex')
+const testVerifier=testSalt+':'+scryptSync('fixture',testSalt,32).toString('hex')
 const origin = 'https://game.example'
 const address = 'player@example.org'
 async function setup(t, config = {}) {
@@ -19,6 +21,7 @@ async function setup(t, config = {}) {
   const mails = []
   const server = createAccounts({
     database: ':memory:',
+    adminVerifier:testVerifier,
     origins: [origin],
     secret: randomBytes(32).toString('hex'),
     serveGame,
@@ -47,6 +50,8 @@ async function setup(t, config = {}) {
     assert.equal(req.status, 200)
     const result = await post('verify', { challenge: req.challenge, code: mails.at(-1).code, initial })
     assert.equal(result.status, 200)
+    if (email===config.arenaEmail && !Object.hasOwn(config,'adminVerifier'))
+      assert.equal((await post('adminPin',{pin:'fixture'},result.token)).status,200)
     return result.token
   }
   return { url, post, login, mails, close, tick: (ms) => (time += ms) }
@@ -889,6 +894,7 @@ test('moderation, owner protection, reports and service pause', async (t) => {
   await mod('ban')
   assert.equal((await post('me', {}, user)).status, 401)
   tick(3600001)
+  assert.equal((await post('adminPin', {pin:'fixture'}, admin)).status,200)
   const again = await login(email)
   await mod('permanent')
   assert.equal((await post('me', {}, again)).status, 401)
@@ -905,6 +911,7 @@ test('double event expires and tournament prize settings respect exclusive sets'
   assert.equal((await post('me', {}, member)).rewards.coins, 10)
   assert.equal((await post('club', {}, member)).double, true)
   tick(7200000)
+  assert.equal((await post('adminPin', {pin:'fixture'}, admin)).status,200)
   assert.equal((await post('club', {}, member)).double, false)
   assert.equal((await run('cup', { name: 'Kupa', size: 4, item: 'arena' })).status, 400)
   assert.equal((await run('cup', { name: 'Kupa', size: 4, item: 'goldRain' })).status, 200)
@@ -960,6 +967,7 @@ test('studio access, gifts, ranks, timed claims, clan moderation and audit', asy
   assert.equal((await post('claimEvent', { event }, user)).status, 200)
   assert.equal((await post('claimEvent', { event }, user)).status, 409)
   tick(3600001)
+  assert.equal((await post('adminPin', {pin:'fixture'}, owner)).status,200)
   assert.equal((await post('claimEvent', { event }, owner)).status, 409)
   assert.ok((await post('me', {}, user)).rewards.owned.includes('nova'))
   const { current: code } = await post('hub', { action: 'create', name: 'Huszárok' }, user)
@@ -1077,4 +1085,30 @@ test('ULTRA is purchase-only with one shared public and private copy',async t=>{
   assert.equal((await post('vault',{op:'shop'},admin)).ultraSold,true)
   assert.equal((await buy(admin)).status,409)
   assert.equal((await post('me',{},player)).rewards.serials.ultra,'001/001')
+})
+
+test('owner PIN protects privileged routes and login sends one short-lived golden notice',async t=>{
+  const salt=randomBytes(16).toString('hex')
+  const adminVerifier=salt+':'+scryptSync('test',salt,32).toString('hex')
+  const {post,login,tick}=await setup(t,{arenaEmail:address,adminVerifier})
+  const owner=await login()
+  const guest=await login('other@example.org')
+  const event=(await post('pulse')).arrival
+  assert.ok(event)
+  assert.equal((await post('pulse',{},guest)).arrival,event)
+  assert.equal((await post('adminPin',{pin:'test'},guest)).status,403)
+  assert.equal((await post('admin',{op:'live'},owner)).status,403)
+  assert.equal((await post('vault',{op:'config'},owner)).status,403)
+  assert.equal((await post('adminPin',{pin:'wrong'},owner)).status,403)
+  assert.equal((await post('adminPin',{pin:'test'},owner)).status,200)
+  await post('hub',{action:'daily'},guest)
+  const d=await post('admin',{op:'live'},owner)
+  assert.equal(d.players,2)
+  assert.equal(d.chests,1)
+  assert.equal(d.collectors.length,2)
+  tick(16*60000)
+  assert.equal((await post('pulse')).arrival,null)
+  assert.equal((await post('admin',{op:'live'},owner)).status,403)
+  for(let i=0;i<5;i++) assert.equal((await post('adminPin',{pin:'wrong'},owner)).status,403)
+  assert.equal((await post('adminPin',{pin:'test'},owner)).status,429)
 })
