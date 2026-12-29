@@ -6,7 +6,7 @@ import { catalog } from './catalog.js'
 import { glow, seasonPanel } from './showcase.js'
 import { monthLabel, seasonLabel, titles, auras, cups, seasonItems } from './seasons.js'
 import { clubCall, currentAccount } from './account.js'
-import { frames, giftableSets } from './piece-sets.js'
+import { copyBases, copiedSet, frames, giftableSets } from './piece-sets.js'
 
 const colors = ['#ffc659', '#41e1d9', '#c398ff', '#ff846e', '#78efaa', '#b5ccff']
 export function decorate(picture) {
@@ -161,6 +161,7 @@ export function clubPanels(modal, back) {
       amount: Number(find('#amount').value),
     })
     dashboard(find, reward)
+    personalPanel(target)
     vaultPanel(find('.overview'),target)
     designPanel(
       find('.overview'),
@@ -170,6 +171,7 @@ export function clubPanels(modal, back) {
     input.oninput = () => {
       give.disabled = target.disabled = true
       target.replaceChildren()
+      target.dispatchEvent(new Event("change"))
     }
     action(find('#lookup'), status, async () => {
       input.oninput()
@@ -186,6 +188,7 @@ export function clubPanels(modal, back) {
       }
       results.forEach((r) => target.add(new Option((r.name || 'Játékos') + ' · ' + r.id.slice(0, 10), r.id)))
       target.disabled = give.disabled = false
+      target.dispatchEvent(new Event("change"))
     })
     action(give, status, async () => {
       const id = target.value
@@ -236,5 +239,101 @@ export function clubPanels(modal, back) {
         list.append(card)
       }
     })
+  }
+}
+
+function personalPanel(target) {
+  const box = document.createElement('div')
+  box.className = 'overview'
+  target.after(box)
+  box.innerHTML = `
+    <details><summary>Tárgymásolás</summary>
+      <label>Eredeti bábukészlet<select id="copyBase"></select></label>
+      <label>Színváltozat<input type="range" min="1" max="359" value="140"></label>
+      <img alt="A másolat előnézete" style="width:100%;height:auto">
+      <strong></strong><p>A másolat külön készlet, saját sorszám nélkül.</p>
+      <button class="primary" id="copySet">Másolat küldése</button><output role="status"></output>
+    </details>
+    <details><summary>Az Alapító személyes kihívása</summary>
+      <p></p><button class="secondary" id="readPersonal">Állapot frissítése</button>
+      <button class="secondary" hidden id="cancelPersonal">Kihívás visszavonása</button>
+      <label>Feladat<select id="metric"><option value="games">Partik befejezése</option><option value="wins">Győzelmek</option></select></label>
+      <label>Játszmák száma<input type="number" required min="1" max="10000" value="15"></label>
+      <label>Jutalom Arénaérmében<input type="number" required min="1" max="1000000" value="5000"></label>
+      <label>Napok száma (0 = időkorlát nélkül)<input type="number" required min="0" max="365" value="3"></label>
+      <button class="primary" id="sendPersonal">Kihívás indítása</button><output role="status"></output>
+    </details>`
+  const find = s => box.querySelector(s)
+  const base = find('#copyBase'), slider = find('[type=range]'), preview = find('img')
+  copyBases.forEach(s => base.add(new Option(s.name, s.id)))
+  const variant = () => copiedSet('cp' + slider.value + '-' + base.value)
+  base.onchange = slider.oninput = () => {
+    const s = variant()
+    preview.src = 'assets/' + (s.model === 'wood' ? 'pieces' : 'sets/' + s.model) + '.webp'
+    preview.style.filter = 'hue-rotate(' + s.hue + 'deg)'
+    find('strong').textContent = s.name
+  }
+  base.onchange()
+  const recipient = () => target.selectedOptions[0]?.text
+  const output = find('details:last-child output'), info = find('details:last-child p')
+  const cancel = find('#cancelPersonal'), send = find('#sendPersonal')
+  let challenge, revision = 0
+  async function refresh() {
+    const id = target.value, request = ++revision
+    cancel.hidden = true
+    send.disabled = true
+    challenge = null
+    info.textContent = id ? 'Betöltés…' : 'Keress rá egy játékosra fent.'
+    if (!id) return
+    try {
+      const { personal: p } = await clubCall('admin', { op: 'personalStatus', id })
+      if (request !== revision) return
+      const expired = p?.until && p.until <= Date.now()
+      challenge = p && !p.done && !expired ? p.id : null
+      cancel.hidden = !challenge
+      send.disabled = !!challenge
+      info.textContent = p ? (p.done ? 'Teljesítve' : expired ? 'Lejárt' : 'Aktív') +
+        ' · ' + p.count + '/' + p.goal + (p.metric === 'wins' ? ' győzelem' : ' parti') +
+        ' · ' + p.amount + ' Arénaérme' + (p.until ? ' · ' + new Date(p.until).toLocaleString('hu') : '') : 'Nincs aktív kihívás.'
+    } catch {
+      if (request === revision) info.textContent = 'Nem sikerült betölteni. Frissítsd az állapotot.'
+    }
+  }
+  target.addEventListener('change', () => {
+    box.querySelectorAll('output').forEach(el => el.textContent = '')
+    refresh()
+  })
+  find('#readPersonal').onclick = refresh
+  refresh()
+  action(find('#copySet'), find('output'), async () => {
+    const id = target.value, set = variant()
+    if (!id) return find('output').textContent = 'Válassz játékost a keresőben.'
+    if (!confirm(recipient() + ' · ' + set.name + ' másolatát elküldöd?')) return
+    await clubCall('admin', { op: 'copySet', id, item: set.id })
+    const account = currentAccount()
+    if (account?.id === id) for (const data of [account.player, account.rewards]) {
+      if (data && !(data.owned ??= []).includes(set.id)) data.owned.push(set.id)
+    }
+    if (id === target.value) find('output').textContent = 'Elküldve · ' + set.name
+  })
+  for (const button of [send, cancel]) button.onclick = async () => {
+    const id = target.value, stop = button === cancel
+    const inputs = [...box.querySelectorAll('[type=number]')]
+    if (!id || (!stop && !inputs.every(input => input.reportValidity()))) return
+    const [goal, amount, days] = inputs.map(el => el.valueAsNumber)
+    const metric = find('#metric').value
+    if (!confirm(recipient() + ' · ' + (stop ? 'Visszavonod a kihívást?' :
+      goal + (metric === 'wins' ? ' győzelem' : ' parti') + ' · ' + amount + ' Arénaérme. Indítod?'))) return
+    button.disabled = true
+    try {
+      const result = await clubCall('admin', stop ? { op: 'cancelPersonal', id, challenge } :
+        { op: 'personal', id, metric, goal, amount, days })
+      if (target.value === id) output.textContent = result.label
+    } catch {
+      if (target.value === id) output.textContent = 'Nem sikerült módosítani a kihívást.'
+    } finally {
+      cancel.disabled = false
+      await refresh()
+    }
   }
 }

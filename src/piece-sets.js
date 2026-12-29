@@ -1,6 +1,6 @@
 import { treasures } from './treasures.js'
 import { relics } from './mosaic.js'
-import { signedSets, weeklySet } from './lots.js'
+import { models, rotateColor, signedSets, weeklySet } from './lots.js'
 import { holidaySets } from './holiday.js'
 // Display-space colours for the two sides. The same models also produce the flat board atlases.
 export const pieceSets = [
@@ -246,11 +246,27 @@ export const arenaSet = {
   accent: '#41ffed',
 }
 
+export const copyBases = [...pieceSets, ...gifts, ...models.slice(2)]
+export function copiedSet(id) {
+  const match = typeof id === 'string' && /^cp([1-9]\d{0,2})-([a-zA-Z0-9]+)$/.exec(id)
+  if (!match || +match[1] > 359) return
+  const hue = +match[1], base = copyBases.find(s => s.id === match[2])
+  if (!base) return
+  return {
+    id, hue, model: base.id, name: base.name + ' · ' + hue + '°',
+    rarity: 'Alapítói másolat', copy: true, finish: base.finish || 'metal',
+    light: rotateColor(base.light || '#ffcb84', hue),
+    dark: rotateColor(base.dark || '#522818', hue),
+    accent: rotateColor(base.accent || base.light || '#ffcb84', hue),
+  }
+}
+
 export function highestSet(wins) {
   return pieceSets.findLast((set) => set.wins <= wins) || pieceSets[0]
 }
 
 export function chosenSet(id, wins, arena = false, owned = []) {
+  if (owned.includes(id) && copiedSet(id)) return copiedSet(id)
   if (owned.includes(id) && weeklySet(id)) return weeklySet(id)
   if (owned.includes(id) && gifts.some((s) => s.id === id)) return gifts.find((s) => s.id === id)
   if (owned.includes(id)) return giftableSets.find((s) => s.id === id)
@@ -270,5 +286,5 @@ export function boardSets(players, { mode, side }, remote) {
 }
 
 export function atlas(set) {
-  return set.id === 'wood' ? 'url(./assets/pieces.webp)' : 'url(./assets/sets/' + (set.model || set.id) + '.webp)'
+  return (set.model || set.id) === 'wood' ? 'url(./assets/pieces.webp)' : 'url(./assets/sets/' + (set.model || set.id) + '.webp)'
 }

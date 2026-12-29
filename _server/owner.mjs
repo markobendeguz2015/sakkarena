@@ -1,5 +1,5 @@
 import { scryptSync, timingSafeEqual } from 'node:crypto'
-import { gifts, pieceSets, arenaSet, founderSet } from '../src/piece-sets.js'
+import { copiedSet, gifts, pieceSets, arenaSet, founderSet } from '../src/piece-sets.js'
 import { weeklySet } from '../src/lots.js'
 
 export function verifyPin(verifier, pin) {
@@ -16,7 +16,7 @@ export function liveEconomy(db, owner) {
     json_extract(p.data,'$.wins') AS wins, json_extract(c.data,'$.coins') AS coins,
     json_extract(c.data,'$.owned') AS owned FROM players p LEFT JOIN cosmetics c ON c.player=p.id`).iterate()) {
     const sets = new Set(pieceSets.filter(s=>s.wins <= (row.wins || 0)).map(s=>s.id))
-    for (const id of JSON.parse(row.owned || '[]')) if (ids.has(id) || weeklySet(id)) sets.add(id)
+    for (const id of JSON.parse(row.owned || '[]')) if (ids.has(id) || copiedSet(id) || weeklySet(id)) sets.add(id)
     if (owner && row.address === owner) sets.add(arenaSet.id).add(founderSet.id)
     total += row.coins || 0
     people.push({name: row.name || 'Játékos', coins:row.coins || 0, sets:sets.size})

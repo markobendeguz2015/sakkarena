@@ -6,7 +6,7 @@ import {
   founderSet,
   arenaSet,
   activeSet,
-  atlas,
+  copiedSet, atlas,
   highestSet,
   pieceSets,
 } from './piece-sets.js'
@@ -17,7 +17,7 @@ const nextSet = (player) => pieceSets.find((set) => lockedFor(player, set))
 
 function preview(set) {
   if ([arenaSet, founderSet].includes(set) || set.model || gifts.includes(set))
-    return `<span class="arenaPair" style="--lot-hue:${set.hue || 0}deg;--gift:url(assets/sets/${set.model || set.id}.webp)" aria-hidden="true"><i></i><i></i></span>`
+    return `<span class="arenaPair" style="--lot-hue:${set.hue || 0}deg;--gift:${atlas(set)}" aria-hidden="true"><i></i><i></i></span>`
   const i = pieceSets.indexOf(set)
   return `<span aria-hidden="true" class="pairPreview" style="background-position:${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%"></span>`
 }
@@ -59,6 +59,7 @@ export function collectionButton(button, player, icon, save) {
     const next = nextSet(player)
     const sets = [
       ...(player.arena ? [founderSet, arenaSet] : []),
+      ...(player.owned || []).map(copiedSet).filter(Boolean),
       ...(player.owned || []).map(weeklySet).filter(Boolean),
       ...gifts.filter((s) => player.owned?.includes(s.id)),
       ...pieceSets,

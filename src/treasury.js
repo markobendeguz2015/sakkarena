@@ -3,11 +3,12 @@ import { treasures } from './treasures.js'
 import { waitForDaily } from './daily-sync.js'
 import { tr } from './languages.js'
 
-import { pieceSets, gifts, arenaSet, founderSet, chosenSet, exoticSets, editions, ultra } from './piece-sets.js'
+import { copiedSet, pieceSets, gifts, arenaSet, founderSet, chosenSet, exoticSets, editions, ultra } from './piece-sets.js'
 import { models, weeklySet } from './lots.js'
 import { holidaySets } from './holiday.js'
 
 function source(set) {
+  if (set.copy) return set.rarity
   if (pieceSets.includes(set)) return set.wins ? set.wins + ' ' + tr('győzelem') : tr('Kezdőkészlet')
   if (set.model || models.includes(set) || set.signed) return tr('Aukciósház')
   if (set === founderSet || set === arenaSet) return tr('Exkluzív')
@@ -22,7 +23,7 @@ function source(set) {
 function gallery(root, player, data) {
   const owned = data?.owned || player.owned || []
   const lots = owned.map(weeklySet).filter(Boolean)
-  const sets = [...gifts, ...pieceSets, arenaSet, founderSet, ...lots,
+  const sets = [...gifts, ...pieceSets, arenaSet, founderSet, ...lots, ...owned.map(copiedSet).filter(Boolean),
     ...models.slice(2).filter(base => !lots.some(lot => lot.model === base.id))]
   const list = root.querySelector('.setCatalogue')
   const search = root.querySelector('input[type=search]')
@@ -39,7 +40,7 @@ function gallery(root, player, data) {
       const have = chosenSet(set.id, player.wins, player.arena, owned)
       const sale = treasures.includes(set)
       const sold = data?.sold.includes(set.id)
-      const path = set.id === 'wood' ? 'pieces' : 'sets/' + (set.model || set.id)
+      const path = (set.model || set.id) === 'wood' ? 'pieces' : 'sets/' + (set.model || set.id)
       const label = [set.rarity && tr(set.rarity), set.limit && '1/' + set.limit].filter(Boolean).join(' · ')
       return `<article class="treasureSet" data-set="${set.id}" style="--shine:${set.accent};--deep:${set.end || set.dark || '#67421e'}">
         <strong>${tr(set.name)}</strong>

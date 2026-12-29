@@ -36,30 +36,7 @@ export function weeklySet(id) {
   const accent = '#' + ((Math.imul(Math.floor(week / 12), 2654435761) & 0x7f7f7f) | 0x808080).toString(16)
   // Shift each new run of the twelve designs by the golden angle.
   const hue = ((Math.floor(week / 12) - 247) * 137.508) % 360
-  const rotate = (hex) => {
-    const [r, g, b] = hex
-      .slice(1)
-      .match(/../g)
-      .map((pair) => parseInt(pair, 16))
-    const angle = (hue * Math.PI) / 180,
-      c = Math.cos(angle),
-      s = Math.sin(angle)
-    const y = 0.213 * r + 0.715 * g + 0.072 * b
-    return (
-      '#' +
-      [
-        y + c * (r - y) + s * (b - y),
-        y + c * (g - y) + s * (0.143 * r + 0.14 * g - 0.283 * b),
-        y + c * (b - y) + s * (y - r),
-      ]
-        .map((n) =>
-          Math.max(0, Math.min(255, Math.round(n)))
-            .toString(16)
-            .padStart(2, '0'),
-        )
-        .join('')
-    )
-  }
+  const rotate = hex => rotateColor(hex, hue)
   return {
     ...base,
     id,
@@ -70,4 +47,29 @@ export function weeklySet(id) {
     accent,
     name: base.name + ' · ' + id.slice(5, 7) + '.' + id.slice(7, 9) + '.' + id.slice(9),
   }
+}
+
+export function rotateColor(hex, hue) {
+  const [r, g, b] = hex
+    .slice(1)
+    .match(/../g)
+    .map((pair) => parseInt(pair, 16))
+  const angle = (hue * Math.PI) / 180,
+    c = Math.cos(angle),
+    s = Math.sin(angle)
+  const y = 0.213 * r + 0.715 * g + 0.072 * b
+  return (
+    '#' +
+    [
+      y + c * (r - y) + s * (b - y),
+      y + c * (g - y) + s * (0.143 * r + 0.14 * g - 0.283 * b),
+      y + c * (b - y) + s * (y - r),
+    ]
+      .map((n) =>
+        Math.max(0, Math.min(255, Math.round(n)))
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  )
 }

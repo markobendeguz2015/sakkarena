@@ -108,7 +108,7 @@ test('a loss resets the streak even for a legacy apple owner', async () => {
 
 import { dailyTasks } from '../src/daily.js'
 import { exoticDrop, drawChest } from '../_server/prizes.mjs'
-import { exoticSets, chosenSet, giftableSets } from '../src/piece-sets.js'
+import { copyBases, exoticSets, chosenSet, giftableSets } from '../src/piece-sets.js'
 import { access } from 'node:fs/promises'
 test('daily challenges rotate at Budapest midnight and replay legal computer moves only once', (t) => {
   const { c, request, monday } = setup(t)
@@ -442,4 +442,54 @@ test('each treasure has one serial globally and language is private to the accou
   assert.equal(c.visit('a').language,'zh')
   assert.equal(c.visit('b').language,undefined)
   assert.throws(()=>vault('language',{language:'xx'}))
+})
+
+test('admin variants preserve the original edition and require ownership', t => {
+  const { c } = setup(t)
+  const b = {op:'copySet', id:'b', item:'cp140-ultra'}
+  assert.throws(() => c.request('/admin', b, 'b', false))
+  assert.throws(() => c.request('/admin', {...b,item:'ultra'}, 'a', true))
+  c.request('/admin', b, 'a', true)
+  assert.throws(() => c.request('/admin', b, 'a', true))
+  const owned = c.visit('b').owned
+  assert.deepEqual(owned, [b.item])
+  assert.equal(chosenSet(b.item,0), undefined)
+  assert.equal(chosenSet('ultra',0,false,owned), undefined)
+  for(const s of copyBases) {
+    const id = 'cp140-' + s.id
+    const copy = chosenSet(id,0,false,[id])
+    assert.equal(copy.model,s.id)
+    assert.equal(copy.limit,undefined)
+  }
+})
+test('personal challenges count online and computer results once and expire', t => {
+  const { c, setDate } = setup(t)
+  const b = {op:'personal', id:'a', metric:'games', goal:2, amount:5000, days:1}
+  const admin = body => c.request('/admin',body,'a',true)
+  assert.throws(() => c.request('/admin',b,'b',false))
+  assert.throws(() => admin({...b,amount:-1}))
+  admin(b)
+  assert.throws(() => admin(b))
+  const seats = ['a','b'].map(id => ({player:{identity:{id,registered:true}}}))
+  const match = new Match()
+  match.options.side = 'b'
+  for (const move of ['f3','e5','g4','Qh4#']) match.play(move)
+  const review = () => c.review({seats,match,winner:seats[1],durations:[[],[]],points:[700,350]})
+  review()
+  assert.equal(c.visit('a').personal.count,1)
+  const body = {...JSON.parse(match.serialize()),completed:true,date:'2026-03-29',side:'b'}
+  c.request('/computerProgress',body,'a')
+  c.request('/computerProgress',body,'a')
+  review()
+  const d = c.visit('a')
+  assert.equal(d.personal.count,2)
+  assert.ok(d.coins >= 5000 && d.coins < 10000)
+  admin({...b,metric:'wins'})
+  review()
+  assert.equal(c.visit('a').personal.count,0)
+  admin({op:'cancelPersonal',id:'a',challenge:c.visit('a').personal.id})
+  admin(b)
+  setDate('2026-04-02')
+  review()
+  assert.equal(c.visit('a').personal.count,0)
 })

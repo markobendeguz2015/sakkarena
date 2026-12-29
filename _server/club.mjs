@@ -6,7 +6,7 @@ import { engineRatings } from '../src/profile.js'
 import { advanceDaily, computerProgress } from './daily.mjs'
 import { designer } from './designer.mjs'
 import { prepare, gameRewards } from './prizes.mjs'
-import { setupHub, week, finish, mail } from './hub.mjs'
+import { setupHub, week, finish, advancePersonal, mail } from './hub.mjs'
 import { titles, auras, secrets, seasonItems, archive } from '../src/seasons.js'
 import { operations } from './operations.mjs'
 import { catalog, effects, hasItem, cost } from '../src/catalog.js'
@@ -84,6 +84,7 @@ export function club(db, now, ErrorType, owner) {
         const won = g.winner?.player.identity.id === player
         finish(record, won, now())
         if (g.match?.history?.length >= 2) {
+          advancePersonal(record, won, now())
           gameRewards(record, g, ids.indexOf(player), won, g.points || [350, 350])
           const count = advanceDaily(record, g.match.history, player === ids[0] ? 'w' : 'b')
           if (count) mail(record, 'Napi kihívás · +' + count + ' kincsesláda', now())
@@ -145,6 +146,7 @@ export function club(db, now, ErrorType, owner) {
           db.prepare('INSERT INTO computer_results VALUES(?,?)').run(id, match.id)
           const won = match.winner === match.options.side
           finish(data, won, now())
+          advancePersonal(data, won, now())
           const i = match.options.side === 'w' ? 0 : 1
           const profile = JSON.parse(db.prepare('SELECT data FROM players WHERE id=?').get(id).data)
           const points = [350, 350]

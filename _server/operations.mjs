@@ -3,7 +3,7 @@ import { studio } from './studio.mjs'
 import { mail } from './hub.mjs'
 import { randomBytes } from 'node:crypto'
 import { catalog } from '../src/catalog.js'
-import { giftableSets, frames } from '../src/piece-sets.js'
+import { copiedSet, giftableSets, frames } from '../src/piece-sets.js'
 import { titles, auras, cups, seasonItems } from '../src/seasons.js'
 
 const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' })
@@ -184,7 +184,7 @@ export function operations(db, now, ErrorType, owner, read, write) {
     return atomic(() => {
       const result = tools.run(b) ?? dispatch(path, b, id, admin)
       if (
-        !['dashboard', 'history', 'inspect', 'codes', 'reports', 'audit', 'teams', 'record'].includes(b.op)
+        !['personalStatus', 'dashboard', 'history', 'inspect', 'codes', 'reports', 'audit', 'teams', 'record'].includes(b.op)
       )
         log(
           b.op,
@@ -225,6 +225,37 @@ export function operations(db, now, ErrorType, owner, read, write) {
     if (path === '/gift') return atomic(() => grant(b.id, reward(b), 'Admin'))
     const target = player(b.id)
     switch (b.op) {
+      case 'copySet': {
+        const set = copiedSet(b.item)
+        if (!target || !set) fail()
+        return grant(b.id, { key: 'owned', item: set.id, label: 'Alapítói másolat · ' + set.name }, 'Admin')
+      }
+      case 'personalStatus':
+      case 'personal':
+      case 'cancelPersonal': {
+        if (!target) fail()
+        const d = read(b.id), p = d.personal, at = now()
+        if (b.op === 'personalStatus') return { personal: p || null }
+        const active = p && !p.done && (!p.until || at < p.until)
+        let label
+        if (b.op === 'cancelPersonal') {
+          if (!active || b.challenge !== p.id) fail(409)
+          delete d.personal
+          label = 'A kihívást az Alapító visszavonta.'
+        } else {
+          if (active) fail(409)
+          if (!['games', 'wins'].includes(b.metric)) fail()
+          const goal = num(b.goal, 10000), amount = num(b.amount, 1000000)
+          const days = num(b.days ?? 0, 365, 0)
+          d.personal = { id: uid(), metric: b.metric, goal, amount, count: 0, until: days ? at + days * 86400000 : 0 }
+          label = goal + (b.metric === 'wins' ? ' győzelem' : ' befejezett parti') +
+            ' · ' + amount + ' Arénaérme · ' + (days ? days + ' nap' : 'Időkorlát nélkül')
+        }
+        mail(d, 'Az Alapító személyes kihívása · ' + label, at)
+        d.mail[0].official = true
+        write(b.id, d)
+        return { label }
+      }
       case 'dashboard': {
         pulse(id)
         return {

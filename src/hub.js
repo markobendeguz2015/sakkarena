@@ -101,6 +101,15 @@ export function hub(modal, player, back, tab = 0) {
       if (q)
         html += `<article><h3>${escape(q.name)}</h3>${task(q.metric === 'games' ? 'Heti partik' : 'Heti győzelmek', w[q.metric], q.goal)}<small>${w.claimed ? 'Átvéve' : 'Jutalom'} · ${q.count} láda · hetente egyszer</small></article>`
     }
+    if ((tab === 1 || tab === 4) && d.personal) {
+      const p = d.personal
+      const stateLabel = p.done ? 'Teljesítve · jóváírva' : p.until && p.until <= Date.now() ? 'Lejárt' :
+        p.until ? 'Határidő · ' + new Date(p.until).toLocaleString('hu') : 'Időkorlát nélkül'
+      html = `<section class="setProgress"><strong>♛ Az Alapító személyes kihívása</strong>
+        <p>${p.count} / ${p.goal} ${p.metric === 'wins' ? 'győzelem' : 'befejezett parti'} · ${p.amount} Arénaérme</p>
+        <progress value="${p.count}" max="${p.goal}"></progress>
+        <small>${stateLabel}</small><p>Gép ellen és online is teljesíthető. Mindkét félnek lépnie kell.</p></section>` + html
+    }
     root.innerHTML = `<output role="status"></output>${html}${button('back', 'Vissza')}`
   }
   function tick() {

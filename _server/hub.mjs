@@ -147,3 +147,13 @@ export function setupHub(db, read, write, ops, now, ErrorType) {
       }
     })
 }
+
+export function advancePersonal(data, won, at) {
+  const p = data.personal
+  if (!p || p.done || (p.until && at >= p.until) || (p.metric === 'wins' && !won)) return
+  if (++p.count < p.goal) return
+  p.done = true
+  data.coins += p.amount
+  mail(data, 'Teljesítetted az Alapító személyes kihívását! +' + p.amount + ' Arénaérme', at)
+  data.mail[0].official = true
+}
