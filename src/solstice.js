@@ -20,8 +20,14 @@ export const legends = [
   ['voidLord','V O I D',1500000,1,'pieces','Lebegő árnyak · bábukészlet','#eebaff','#13071e','#b03aff'],
   ['chronos','Chronos',2000000,1,'mate','Megáll az idő · mattanimáció'],
   ['infinity','INFINITY',3000000,1,'pieces','Alakváltó galaxis · bábukészlet','#e6ceff','#201048','#ff70dd'],
+  ['pantherKing','Fekete párduc',480000,7,'frame','Világító szemek · profilkeret'],
+  ['samurai','Szamuráj',720000,5,'name','Két katana · névkeret'],
+  ['polarBoard','Aurora',900000,4,'board','Északi fény · sakktábla'],
+  ['rift','Dimenziótörés',1400000,2,'mate','Repedő üveg · mattanimáció'],
+  ['titan','TITÁN',2500000,1,'pieces','Mozgó páncél · bábukészlet','#ffddaa','#322f3b','#ff6317'],
+  ['eternity','ETERNITY',5000000,1,'pieces','Lebegő csillagok · bábukészlet','#b6fffa','#102462','#75edff'],
 ].map(([id,name,price,limit,slot,description,light,dark,accent]) => ({
-  id,name,price,limit,slot,description,light,dark,accent,legend:true,
+  id,name,price,limit,slot,description,light,dark,accent,legend:true, special:['pantherKing','samurai','polarBoard','rift','titan','eternity'].includes(id),
   rarity:limit===1?'Végtelen':limit<=3?'Univerzális':'Mennyei',
-  finish:'gem',glow:id==='voidLord'?.48:.24
+  finish:id==='titan'?'metal':'gem',glow:id==='voidLord'?.48:.24
 }))

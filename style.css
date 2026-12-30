@@ -4422,3 +4422,38 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 @media(prefers-reduced-motion:reduce) {
   .eruption i,.goldEagle::after,.goldEagle::before,.saturnRing::after,.saturnRing::before,.rareShop .divine[data-tier] {animation:none}
 }
+
+.earnTabs.specialTabs {grid-template-columns:1fr 1.3fr}
+.specialTabs button {min-height:54px}
+.solArt:is(.pantherKing,.polarBoard,.rift),.avatar.pantherKing::after {
+  background:url(assets/special.webp) 0 0/200% 200% no-repeat;
+}
+.avatar.pantherKing {overflow:visible}
+.avatar.pantherKing::after {
+  content:"";position:absolute;inset:-28% -18% -8%;pointer-events:none;
+  filter:drop-shadow(0 0 3px #23ffbe);z-index:2;
+}
+.solArt.polarBoard {background-position:0 100%}
+.solArt.rift {background-position:100% 100%}
+.solArt.samurai {display:flex;justify-content:center;gap:14px;background:none}
+.solArt.samurai::before,.solArt.samurai::after,.samuraiName::before,.samuraiName::after {
+  content:"";background:url(assets/special.webp) 78% 0/600% 200% no-repeat;
+  transform:rotate(12deg) scaleX(-1);
+}
+.solArt.samurai::before,.solArt.samurai::after {width:35%;height:100%}
+.solArt.samurai::after,.samuraiName::after {transform:rotate(-12deg)}
+.polarSky::after {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:linear-gradient(112deg,transparent 15%,#4fffc353 34%,#28ffff20 42%,#9f63ff66 52%,transparent 73%) 0 0/240% 100%;
+  box-shadow:inset 0 0 22px #44ffdf85;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .avatar.pantherKing::after {animation:pantherLight 2s alternate infinite}
+  .polarSky::after {animation:auroraLight 6s ease-in-out infinite alternate}
+  #flatBoard[data-w=titan] .w .sprite,#flatBoard[data-b=titan] .b .sprite,.arenaPair[style*="titan.webp"] i {animation:armorShift 2.4s steps(6) infinite}
+  #flatBoard[data-w=eternity] .w .sprite,#flatBoard[data-b=eternity] .b .sprite,.arenaPair[style*="eternity.webp"] i {animation:starFloat 2.8s ease-in-out infinite alternate}
+}
+@keyframes pantherLight {to{filter:brightness(1.6) drop-shadow(0 0 4px #00ffa2)}}
+@keyframes auroraLight {to{background-position-x:100%;filter:hue-rotate(35deg)}}
+@keyframes armorShift {30%,70%{scale:1.04 .94;filter:drop-shadow(0 0 4px #ff601c)}}
+@keyframes starFloat {from{translate:0 -1%}to{translate:0 -8%;filter:drop-shadow(0 2px 6px #72efff);opacity:.88}}

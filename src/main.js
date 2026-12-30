@@ -195,7 +195,7 @@ function draw(move) {
   board.render(
     {
       ...match.options,
-      theme: preview?.theme || (currentAccount()?.rewards?.specials?.board === 'volcanic' ? 'lava' : match.options.theme),
+      theme: preview?.theme || (currentAccount()?.rewards?.specials?.board === 'volcanic' ? 'lava' : currentAccount()?.rewards?.specials?.board === 'polarBoard' ? 'ocean' : match.options.theme),
       sets: currentSets(),
       pieces,
       last: match.history[index() - 1],
@@ -414,8 +414,9 @@ function player(id, color, data, fallback) {
   portrait(picture, data?.avatar || 'q')
   const luxury = id === 'player' ? currentAccount()?.rewards?.specials : data?.specials
   edit.classList.toggle('dragonKing', !luxury?.frame && (id === 'player' ? !!currentAccount()?.rewards?.dragon : !!data?.dragon))
-  for (const key of ['wolfKing','fireCrown','goldEagle','saturnRing']) edit.classList.toggle(key,luxury?.frame === key)
-  heading.classList.toggle('immortalName',luxury?.name === 'immortal')
+  for (const key of ['wolfKing','fireCrown','goldEagle','saturnRing','pantherKing']) edit.classList.toggle(key,luxury?.frame === key)
+  heading.classList.toggle('immortalName',['immortal','samurai'].includes(luxury?.name))
+  heading.classList.toggle('samuraiName',luxury?.name === 'samurai')
   edit.classList.toggle('seraphWing',luxury?.wings === 'seraph' && luxury?.frame !== 'goldEagle')
   if (id === 'player') updateSky(luxury)
   if (id === 'player') {
@@ -497,6 +498,11 @@ function setIcon(id, name, label) {
 }
 function updateSky(luxury) {
   const stage = document.querySelector('.stage > .board')
+  const polar = luxury?.board === 'polarBoard'
+  if (stage && polar !== stage.classList.contains('polarSky')) {
+    stage.classList.toggle('polarSky',polar)
+    requestAnimationFrame(()=>draw())
+  }
   const volcano = luxury?.board === 'volcanic'
   if (stage && volcano !== stage.classList.contains('erupting')) {
     stage.classList.toggle('erupting',volcano)

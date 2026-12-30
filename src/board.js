@@ -58,7 +58,10 @@ export function createBoard(canvas) {
     oldLabels
   const pool = new Map()
   function figure(piece) {
-    const id = (['omega','atlantis','infinity'].includes(view.sets[piece.color].id) ? 'omega' : '') + piece.color + piece.type
+    const kind = view.sets[piece.color].id
+    const prefix = ['omega','atlantis','infinity'].includes(kind) ? 'omega' :
+      ['titan','eternity'].includes(kind) ? kind : ''
+    const id = prefix + piece.color + piece.type
     if (!pool.has(id)) pool.set(id, [])
     const cache = pool.get(id)
     let obj = cache.find((g) => !g.parent)
@@ -159,7 +162,9 @@ export function createBoard(canvas) {
         lift = 0.27
       }
       const set = view.sets[piece.color]
-      if (!still.matches && set.id === 'voidLord') lift += .12 + .06*Math.sin(performance.now()/480 + obj.position.x)
+      if (set.id === 'titan') obj.children[0].getObjectByName('gear').rotation.y =
+        still.matches ? 0 : Math.floor(performance.now()/90)*Math.PI/48
+      if (!still.matches && ['eternity','voidLord'].includes(set.id)) lift += .12 + .06*Math.sin(performance.now()/480 + obj.position.x)
       if (set.id === 'infinity') {
         const phase = still.matches ? 0 : performance.now()/650
         const base = models['omega'+piece.color+piece.type]
@@ -169,7 +174,7 @@ export function createBoard(canvas) {
       obj.children[1].material.opacity = 0.9 * Math.exp(-lift * 6)
     }
     clearTimeout(colorTimer)
-    if (Object.values(view.sets).some(s=>['omega','infinity','voidLord'].includes(s.id))) {
+    if (Object.values(view.sets).some(s=>['omega','infinity','voidLord','eternity','titan'].includes(s.id))) {
       cycleOmega(view.sets, still.matches ? 0 : performance.now())
       if (!still.matches && !canvas.hidden) colorTimer = setTimeout(requestPaint, 50)
     }

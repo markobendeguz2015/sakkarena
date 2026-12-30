@@ -278,15 +278,34 @@ export function specialShop(legend = false) {
   dialog.onclose = () => dialog.remove()
   dialog.querySelector('button').onclick = () => dialog.close()
   dialog.showModal()
-  if (legend) dialog.querySelector('h2').textContent = 'Legendák kincstára'
+  let special = true
+  const heading = dialog.querySelector('h2')
+  if (legend) {
+    heading.textContent = 'Különlegességek'
+    const tabs = document.createElement('div')
+    tabs.className = 'earnTabs specialTabs'
+    tabs.innerHTML = '<button aria-pressed="true">S.P.E.C.!AL</button><button aria-pressed="false">Legendák kincstára</button>'
+    heading.after(tabs)
+    for (const button of tabs.children) button.onclick = () => {
+      special = button === tabs.firstElementChild
+      for (const other of tabs.children) other.setAttribute('aria-pressed',String(other === button))
+      showItems()
+    }
+  }
   const root = dialog.querySelector('section'), info = dialog.querySelector('p')
+  let data
+  function showItems() {
+    if (!data) return
+    root.replaceChildren()
+    const items = legend ? legends.filter(item=>item.special === special) : collection
+    for (const item of items) specialCard(root,item,data,render)
+  }
   async function render() {
     try {
       const account = currentAccount()
-      const data = account ? await api(legend ? 'legends' : 'specials') : {}
+      data = account ? await api(legend ? 'legends' : 'specials') : {}
       info.textContent = account ? 'Egyenleg · '+data.coins.toLocaleString('hu-HU')+' Arénaérme' : 'Vásárláshoz jelentkezz be.'
-      root.replaceChildren()
-      for (const item of legend ? legends : collection) specialCard(root,item,data,render)
+      showItems()
     } catch { info.textContent = 'A bolt most nem érhető el.' }
   }
   render()

@@ -569,3 +569,21 @@ test('Legend stock, serials, toggles and single-edition ownership', t => {
   assert.equal(toggle('a').specials.frame,null)
   assert.throws(()=>buy('goldEagle',650000))
 })
+
+test('S.P.E.C.!AL shares stock enforcement but has a separate selection', async t=>{
+  const {legends}=await import('../src/solstice.js')
+  const {c}=setup(t)
+  const special=legends.filter(s=>s.special)
+  assert.equal(legends.length-special.length,8)
+  assert.deepEqual(special.map(s=>[s.price,s.limit]),[[480000,7],[720000,5],[900000,4],[1400000,2],[2500000,1],[5000000,1]])
+  for(const id of ['a','b']) for(let i=0;i<12;i++)
+    c.request('/gift',{id,item:'coins',amount:1000000},'a',true)
+  for(const s of special){
+    const buy=(id)=>c.request('/vault',{op:'legendBuy',item:s.id,price:s.price},id)
+    const result=buy('a')
+    assert.equal(result.left[s.id],s.limit-1)
+    if(s.slot==='pieces') assert.equal(chosenSet(s.id,0,false,result.owned).id,s.id)
+    else assert.equal(result.specials[s.slot],s.id)
+    if(s.limit===1) assert.throws(()=>buy('b'))
+  }
+})

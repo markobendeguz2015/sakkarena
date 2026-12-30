@@ -72,7 +72,9 @@ async function render() {
       for (const special of [arenaSet, founderSet, ...gifts, ...lots.slice(2)]) {
         for (const [holder, key] of holders) {
           holder.remove(holder.children[0])
-          holder.add(models[(['omega','atlantis','infinity'].includes(special.id) ? 'omega' : '') + key])
+          const prefix = ['omega','atlantis','infinity'].includes(special.id) ? 'omega' :
+            ['titan','eternity'].includes(special.id) ? special.id : ''
+          holder.add(models[prefix + key])
           holder.children.reverse()
         }
         applySets({ w: special, b: special })

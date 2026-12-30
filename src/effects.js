@@ -160,6 +160,43 @@ export async function playMate(id, origin, stones = [], snapshot) {
   const tone = colors[id]
   const tau = Math.PI * 2
   layer(stage, duration, (c, w, h, t) => {
+    if (id === 'rift') {
+      const x=origin?.x ?? w/2, y=origin?.y ?? h/2
+      const radius=Math.hypot(w,h)*Math.min(1,t*3)
+      c.translate(x,y)
+      c.globalAlpha=Math.min(1,(1-t)*3)
+      const glow=c.createRadialGradient(0,0,0,0,0,Math.max(1,radius))
+      glow.addColorStop(0,'#efc9ff')
+      glow.addColorStop(.08,'#7d13c9bb')
+      glow.addColorStop(1,'#13022288')
+      c.fillStyle=glow
+      c.fillRect(-x,-y,w,h)
+      c.lineWidth=1.6
+      c.strokeStyle='#e3faff'
+      c.shadowColor='#ad53ff'
+      c.shadowBlur=6
+      const point=(i,j)=>{
+        const angle=i*tau/18+.095*Math.sin(71*i+37*j)
+        const r=radius*(j/7)**2*(1+.08*Math.sin(i+j))
+        return [r*Math.cos(angle),r*Math.sin(angle)]
+      }
+      for(let i=0;i<18;i++) for(let j=0;j<7;j++){
+        c.save()
+        const shift=Math.max(0,t-.38)**2
+        c.translate(...point(i,j).map(v=>v*shift*(1+Math.sin(i*3+j))))
+        c.rotate(shift*Math.sin(i+j))
+        c.beginPath()
+        c.moveTo(...point(i,j))
+        c.lineTo(...point(i,j+1))
+        c.lineTo(...point((i+1)%18,j+1))
+        c.closePath()
+        c.fillStyle='rgba(198,180,255,'+(.11+.1*Math.cos(i*j))+')'
+        c.fill()
+        c.stroke()
+        c.restore()
+      }
+      return
+    }
     if (id === 'poseidon') {
       c.globalAlpha = Math.min(1,(1-t)*5)
       const water = c.createLinearGradient(0,0,0,h)

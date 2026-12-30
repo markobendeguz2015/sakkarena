@@ -79,7 +79,7 @@ function glaze(finish, stone, gold, cut = false) {
     varying vec3 vNormal, vPosition;
     varying float height; varying vec3 localPos;
     uniform vec3 tint, trim;
-    uniform float finish, rank, studioGlow, galaxy;
+    uniform float finish, rank, studioGlow, galaxy, starlight;
     float lobe(vec3 r, vec3 light, float size) {
       return pow(max(0.,dot(r,normalize(light))),size);
     }
@@ -199,7 +199,12 @@ function glaze(finish, stone, gold, cut = false) {
         float star = fract(sin(dot(dust,vec3(3.1,17.1,9.3)))*1531.);
         cl += vec3(.24,.09,.43)*(.6+.4*sin(height*12.+galaxy)) + step(.98,star)*vec3(.85);
       }
-      gl_FragColor = vec4(cl, 1.);
+      if (starlight > 0.) {
+        vec3 cell = floor(localPos*52.);
+        float sparkle = step(.964,fract(sin(dot(cell,vec3(19.2,38.7,7.3)))*4573.));
+        cl += sparkle * vec3(.8,1.,1.) + trim * rim * .58;
+        gl_FragColor = vec4(cl,min(1.,.65 + rim*.65 + sparkle));
+      } else gl_FragColor = vec4(cl, 1.);
     }`,
   })
 }
@@ -469,6 +474,7 @@ export function pieceLibrary() {
   for (const color of ['w', 'b']) {
     const palette = (palettes[color] = {
       finish: { value: 0 },
+      starlight: { value: 0 },
       galaxy: { value: 0 },
       studioGlow: { value: 0 },
       rank: { value: 0 },
@@ -480,6 +486,34 @@ export function pieceLibrary() {
     const mitre = glaze(palette, color === 'w', false, true)
     for (const type of 'pnbrqk') {
       library[color + type] = build(type, body, metal, mitre)
+      let armor, stars
+      Object.defineProperty(library,'titan'+color+type,{
+        get() {
+          if (armor) return armor
+          armor = build(type, body, metal, mitre, true)
+          const gear = new T.Group()
+          gear.name = 'gear'
+          for (let i=0;i<12;i++) {
+            const a = i*Math.PI/6
+            const tooth = new T.Mesh(new T.BoxGeometry(.115,.12,.08), i%2 ? body : metal)
+            tooth.position.set(.35*Math.sin(a),.21,.35*Math.cos(a))
+            tooth.rotation.y = a
+            gear.add(tooth)
+          }
+          armor.add(gear)
+          return armor
+        }
+      })
+      Object.defineProperty(library,'eternity'+color+type,{
+        get() {
+          if (!stars) {
+            const spectral = glaze(palette,color==='w',false)
+            spectral.transparent = true
+            stars = build(type,spectral,metal,spectral)
+          }
+          return stars
+        }
+      })
       let crystal
       Object.defineProperty(library, 'omega' + color + type, {
         get: () => crystal ??= build(type, body, metal, mitre, true),
@@ -491,6 +525,7 @@ export function pieceLibrary() {
       const palette = palettes[color]
       const set = sets[color]
       palette.finish.value = { metal: 1, gem: 2, royal: 3 }[set.finish] || 0
+      palette.starlight.value = set.id === "eternity" ? 1 : 0
       palette.galaxy.value = set.id === "infinity" ? 1 : 0
       palette.studioGlow.value = set.glow || 0
       palette.rank.value = { pro: 1, master: 2, grandmaster: 3, arena: 4, ultra: 5, sunforge: 3, phantom: 2, eclipse: 3, nova: 2 }[set.id] || 0
