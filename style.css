@@ -4281,3 +4281,11 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .liveEconomy { display:grid; gap:5px; font-size:14px; overflow-wrap:anywhere; padding:14px 0 }
 .liveEconomy strong { color:var(--gold) }
 .liveEconomy h4 { margin:10px 0 2px }
+
+#rewardMenuList summary.linkItem { cursor:pointer; align-items:center; gap:8px; line-height:1.3 }
+#rewardMenuList summary::-webkit-details-marker { display:none }
+#rewardMenuList summary .icon:last-child { margin-left:auto; width:15px }
+#rewardMenuList details[open] summary .icon:last-child { transform:rotate(180deg) }
+#rewardMenuList details[open] { background:#160e294d; border-radius:10px }
+#rewardMenuList details button.linkItem { padding-left:28px }
+#rewardMenuList summary:hover { background:#ffffff0d }

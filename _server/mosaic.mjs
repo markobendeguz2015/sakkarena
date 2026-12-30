@@ -1,5 +1,4 @@
 import { randomInt } from 'node:crypto'
-import { catalog, hasItem } from '../src/catalog.js'
 import { available, costs, pyramid, annual, specialBoxes, relics, trials, feats } from '../src/mosaic.js'
 import { christmasRoll, roll } from './prizes.mjs'
 
@@ -81,20 +80,5 @@ export function mosaic(d, b, player, fail) {
     d.owned.push(item)
     return { notice: set.name + ' · Elkészült a készlet!' }
   }
-  const eligible = (id) => Object.hasOwn(catalog, id) && !catalog[id].chestOnly && !hasItem(id, player, d)
-  if (kind === 'draw') {
-    d.offer = d.offer?.filter(eligible)
-    if (d.offer?.length || available(d, 'choice') < costs.choice) fail()
-    const pool = Object.keys(catalog).filter(eligible)
-    if (!pool.length) fail()
-    d.offer = []
-    while (pool.length && d.offer.length < 3) d.offer.push(pool.splice(randomInt(pool.length), 1)[0])
-    return { notice: 'Válassz egy tárgyat!' }
-  }
-  if (!['choice', 'ticket'].includes(kind) || typeof item !== 'string' || !eligible(item)) fail()
-  if (kind === 'choice' && !d.offer?.includes(item)) fail()
-  spend(kind)
-  if (kind === 'choice') delete d.offer
-  d.items.push(item)
-  return { notice: catalog[item].name + ' · Megszerezted!' }
+  fail()
 }

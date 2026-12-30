@@ -79,7 +79,16 @@ export function navigation({ earnRewards, language, editProfile, career, finalBo
     panel.hidden = true
     panel.setAttribute('role', 'group')
     panel.setAttribute('aria-label', title)
-    for (const [name, symbol, action] of items) {
+    function appendItem(parent, [name, symbol, action]) {
+      if (Array.isArray(action)) {
+        const section = document.createElement('details')
+        section.name = id + 'Sections'
+        section.innerHTML = '<summary class="linkItem">' + icon(symbol) + '<span>' + name +
+          '</span>' + icon('chevron-down') + '</summary>'
+        action.forEach(item => appendItem(section, item))
+        parent.append(section)
+        return
+      }
       const button = document.createElement('button')
       button.className = 'linkItem'
       if (name === 'Alkalmazás telepítése') button.id = 'installGame'
@@ -90,8 +99,9 @@ export function navigation({ earnRewards, language, editProfile, career, finalBo
         trigger.focus({ preventScroll: true })
         action()
       }
-      panel.append(button)
+      parent.append(button)
     }
+    items.forEach(item => appendItem(panel, item))
     wrap.append(trigger, panel)
     ;(profileGroup ? bar : groups).append(wrap)
   }
@@ -104,13 +114,17 @@ export function navigation({ earnRewards, language, editProfile, career, finalBo
   ])
   group('rewardMenu', 'Akadémia', [
     ['Fejlődés', 'book', click('learn')],
-    ['Karrier mód', 'crown', career],
-    ['FinalBoss', 'crown', finalBoss],
-    ['RandomSakk', 'shuffle', randomSakk],
+    ['Játékmódok', 'shuffle', [
+      ['Karrier mód', 'crown', career],
+      ['FinalBoss', 'crown', finalBoss],
+      ['RandomSakk', 'shuffle', randomSakk],
+    ]],
     ['Jutalmak', 'trophy', click('rewards')],
     ['Teljesítményjutalmak', 'star', () => club(7)],
-    ['Heti kihívások', 'flag', () => club(4)],
-    ['Havi kihívások', 'clock-3', monthly],
+    ['Időszakos kihívások', 'flag', [
+      ['Heti kihívások', 'flag', () => club(4)],
+      ['Havi kihívások', 'clock-3', monthly],
+    ]],
   ])
   group('shopMenu', 'ChessShop', [
     ['Arénabolt', 'shopping-bag', click('arenaShop')],

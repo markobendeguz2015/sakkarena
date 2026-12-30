@@ -67,6 +67,8 @@ Klánok|Clans|战队
 Most nincs élő parti|No live games right now|暂无直播对局
 Akadémia|Academy|学院
 Fejlődés|Training|训练
+Játékmódok|Game modes|游戏模式
+Időszakos kihívások|Periodic challenges|周期挑战
 Karrier mód|Career mode|生涯模式
 Jutalmak|Rewards|奖励
 Jutalmak ·|Rewards ·|奖励 ·

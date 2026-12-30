@@ -58,7 +58,7 @@ export function hub(modal, player, back, tab = 0) {
           ? '<p>A heti kihívásokhoz jelentkezz be.</p>'
           : '<p>A ládákhoz és közösségi funkciókhoz jelentkezz be.</p>') + button('login', 'Bejelentkezés')
     else if (!state) html += '<p>Betöltés…</p>'
-    else if(tab===8) html=mosaicView(d,player)
+    else if(tab===8) html=mosaicView(d)
     else if(tab===7) html=featView(d)+prizeView(tab,d)
     else if (tab >= 5) html = prizeView(tab, d)
     else if (tab === 1)
@@ -176,8 +176,7 @@ export function hub(modal, player, back, tab = 0) {
         if(!Number.isFinite(+date)||date.toISOString().slice(5,10)!==body.item)return alert('Válassz érvényes hónapot és napot!')
         if(!confirm('Születésnap · '+body.item+' (hónap-nap). Csak egyszer állítható be. Mentés?'))return
       }
-      if(body.kind==='ticket')body.item=root.querySelector('#goldItem').value
-      if(['forge','ticket','choice'].includes(body.kind)&&!confirm('Beváltod erre? '+(catalog[body.item]?.name||b.textContent)))return
+      if(body.kind==='forge'&&!confirm('Beváltod erre? '+(catalog[body.item]?.name||b.textContent)))return
     }
     if (Number(b.dataset.count) >= 100 && !confirm('Egyszerre kinyitsz ' + b.dataset.count + ' ládát ebből a típusból?')) return
     if (b.dataset.count) body.count = Number(b.dataset.count)

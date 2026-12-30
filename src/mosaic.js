@@ -43,7 +43,7 @@ export const feats = [
   ['Utolsó másodperc', 'Nyerj úgy, hogy kevesebb mint egy másodperced marad', 400],
 ]
 export const pyramid = [2, 5, 10, 20, 35]
-export const costs = { egg: 5, stars: 100, secret: 12, choice: 10, forge: 25, ticket: 30 }
+export const costs = { egg: 5, stars: 100, secret: 12, forge: 25 }
 export const available = (d, key) =>
   Math.max(0, (key === 'stars' ? d.playCount * 5 : d.playCount) - (d.spent?.[key] || 0))
 export function annual(d, key) {
