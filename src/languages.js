@@ -76,6 +76,7 @@ Teljesítményjutalmak|Achievements|成就奖励
 Heti kihívások|Weekly challenges|每周挑战
 Havi kihívások|Monthly challenges|每月挑战
 Arénabolt|Arena shop|竞技场商店
+Legendák kincstára|Treasury of Legends|传奇宝库
 Új évi különlegességek|New Year specials|新年特惠
 Aukciósház|Auction house|拍卖行
 Kirakósok|Puzzles|拼图

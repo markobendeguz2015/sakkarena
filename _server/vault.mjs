@@ -1,4 +1,4 @@
-import { omega, collection } from '../src/solstice.js'
+import { legends, omega, collection } from '../src/solstice.js'
 import { treasury } from './treasury.mjs'
 import { treasures } from '../src/treasures.js'
 import { previewBox } from './mosaic.mjs'
@@ -37,6 +37,31 @@ export function vault(db, ops, read, write, now, ErrorType) {
         throw new ErrorType(status)
       }
       const d = read(id)
+      if (['legends','legendBuy','legendEquip'].includes(b.op)) {
+        const sold = db.prepare('SELECT count(*) n FROM editions WHERE kind=?')
+        if (b.op !== 'legends') {
+          const s = legends.find(x=>x.id === b.item)
+          if (!s) fail(400)
+          if (b.op === 'legendBuy') {
+            const n = sold.get(s.id).n + 1
+            if (n > s.limit || b.price !== s.price || d.coins < s.price || d.owned.includes(s.id)) fail()
+            db.prepare('INSERT INTO editions VALUES(?,?,?)').run(s.id,n,id)
+            const serial = [n,s.limit].map(x=>String(x).padStart(3,'0')).join('/')
+            d.serials ??= {}
+            d.serials[s.id] = serial
+            d.coins -= s.price
+            d.owned.push(s.id)
+            mail(d,'Legendák kincstára · '+s.name+' · '+serial,now())
+          } else if (s.slot === 'pieces' || !d.owned.includes(s.id)) fail(403)
+          if (s.slot !== 'pieces') {
+            d.specials ??= {}
+            d.specials[s.slot] = b.op==='legendEquip' && b.enabled===false ? null : s.id
+          }
+          write(id,d)
+        }
+        const left = Object.fromEntries(legends.map(s=>[s.id,s.limit-sold.get(s.id).n]))
+        return {left,coins:d.coins,owned:d.owned,serials:d.serials || {},specials:d.specials || {}}
+      }
       if (b.op === 'specials' || b.op === 'equipSpecial' || b.op === 'purchaseSpecial') {
         if (b.op !== 'specials') {
           const s = collection.find(x => x.id === b.item && x.id !== 'omega')

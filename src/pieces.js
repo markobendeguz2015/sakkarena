@@ -46,7 +46,7 @@ const stem = [
 ]
 
 const vertexShader = `
-  uniform float rank;
+  uniform float rank, galaxy;
   varying vec3 vNormal, vPosition;
   varying float height; varying vec3 localPos;
   void main() {
@@ -55,6 +55,10 @@ const vertexShader = `
     if (rank > 4.5 && position.y < .35 && length(position.xz) > .18) {
       float face = mod(atan(position.z,position.x),1.047198) - .523599;
       shape.xz *= mix(1.0, .94 / cos(face), 1.0-smoothstep(.22,.35,position.y));
+    }
+    if (galaxy > 0.) {
+      float warp = .16*sin(6.*position.y+galaxy);
+      shape.xz *= 1.+warp*smoothstep(.15,.55,position.y);
     }
     vec4 pos = modelMatrix * vec4(shape,1.);
     vPosition = pos.xyz;
@@ -75,7 +79,7 @@ function glaze(finish, stone, gold, cut = false) {
     varying vec3 vNormal, vPosition;
     varying float height; varying vec3 localPos;
     uniform vec3 tint, trim;
-    uniform float finish, rank, studioGlow;
+    uniform float finish, rank, studioGlow, galaxy;
     float lobe(vec3 r, vec3 light, float size) {
       return pow(max(0.,dot(r,normalize(light))),size);
     }
@@ -190,6 +194,11 @@ function glaze(finish, stone, gold, cut = false) {
           cl *= .24;
       #endif
       cl += studioGlow * trim * (.08 + .52 * rim);
+      if (galaxy > 0.) {
+        vec3 dust = floor(localPos * 42.);
+        float star = fract(sin(dot(dust,vec3(3.1,17.1,9.3)))*1531.);
+        cl += vec3(.24,.09,.43)*(.6+.4*sin(height*12.+galaxy)) + step(.98,star)*vec3(.85);
+      }
       gl_FragColor = vec4(cl, 1.);
     }`,
   })
@@ -460,6 +469,7 @@ export function pieceLibrary() {
   for (const color of ['w', 'b']) {
     const palette = (palettes[color] = {
       finish: { value: 0 },
+      galaxy: { value: 0 },
       studioGlow: { value: 0 },
       rank: { value: 0 },
       tint: { value: new T.Color() },
@@ -481,6 +491,7 @@ export function pieceLibrary() {
       const palette = palettes[color]
       const set = sets[color]
       palette.finish.value = { metal: 1, gem: 2, royal: 3 }[set.finish] || 0
+      palette.galaxy.value = set.id === "infinity" ? 1 : 0
       palette.studioGlow.value = set.glow || 0
       palette.rank.value = { pro: 1, master: 2, grandmaster: 3, arena: 4, ultra: 5, sunforge: 3, phantom: 2, eclipse: 3, nova: 2 }[set.id] || 0
       if (set.finish) {
@@ -491,6 +502,8 @@ export function pieceLibrary() {
   }
   function cycleOmega(sets, time) {
     for (const side of ['w','b']) {
+      if (sets[side].id === 'infinity') palettes[side].galaxy.value = 1+time/650
+      if (sets[side].id === 'voidLord') palettes[side].studioGlow.value = .48 + .25*Math.sin(time/460)
       if (sets[side].id !== 'omega') continue
       const hue = (time / 12000 + (side === 'w' ? .12 : .62)) % 1
       palettes[side].tint.value.setHSL(hue, .9, side === 'w' ? .76 : .145)

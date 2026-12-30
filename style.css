@@ -4381,3 +4381,44 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
   from {filter:hue-rotate(0deg) saturate(1.35) drop-shadow(0 1px 2px #28142740)}
   to {filter:hue-rotate(360deg) saturate(1.35) drop-shadow(0 1px 2px #28142740)}
 }
+
+.rareShop .divine[data-tier="Mennyei"] {border-color:#89fbea;background:linear-gradient(145deg,#136361,#262243 68%,#745025)}
+.rareShop .divine[data-tier="Univerzális"] {background:radial-gradient(circle,#dfbbff 1px,transparent 1.4px) 0 0/43px 53px,linear-gradient(130deg,#542678,#160f31);animation:galaxyStars 20s linear infinite}
+.rareShop .divine[data-tier="Végtelen"] {background:linear-gradient(125deg,#09070a 28%,#80571e 45%,#120d09 65%) 0 0/250% 100%}
+.solArt:is(.poseidon,.chronos,.volcanic,.saturnRing,.goldEagle) {background:none;position:relative}
+.poseidon::after {content:"🌊"}
+.chronos::after {content:"⌛"}
+.volcanic::after {content:"🌋"}
+.player .avatar:is(.goldEagle,.saturnRing) {overflow:visible}
+.goldEagle::before,.goldEagle::after {
+  content:"";position:absolute;top:-15%;width:55%;height:125%;pointer-events:none;
+  background:url(assets/solstice.webp) 0 100% /400% 200% no-repeat;
+  filter:saturate(1.6) drop-shadow(0 1px 3px #ffb21d88);
+  transform-origin:90% 70%;animation:eagleBeat 1.8s ease-in-out infinite alternate;
+}
+.goldEagle::before {left:-29%}
+.goldEagle::after {right:-29%;scale:-1 1}
+.solArt.goldEagle {width:78px;height:76px;margin:12px}
+.solArt.goldEagle::before {left:-12%}
+.solArt.goldEagle::after {right:-12%}
+@keyframes eagleBeat {to {transform:rotate(12deg) scaleX(.78)}}
+.saturnRing::after,.saturnRing::before {
+  content:"";position:absolute;inset:30% -27%;border:3px double #ffe3a2;border-radius:50%;
+  box-shadow:0 0 7px #ffce75;pointer-events:none;animation:ringOrbit 9s linear infinite;
+}
+.saturnRing::before {inset:-6%;border-color:#99dfff}
+.solArt.saturnRing {width:72px;margin:11px;border-radius:50%;background:linear-gradient(15deg,#523752,#edac76,#ffe7a4,#b57448)}
+@keyframes ringOrbit {from{transform:rotate(-25deg)}to{transform:rotate(335deg)}}
+.eruption {position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2;box-shadow:inset 0 -12px 25px #ff44005e}
+.eruption::before {content:"";position:absolute;bottom:0;left:44%;width:12%;height:3%;background:radial-gradient(ellipse at 50% 5%,#fff5b4,#ff5c0c 15%,#731c14 40%,#231021 80%);clip-path:polygon(0 100%,41% 0,58% 0,100% 100%)}
+.eruption i {position:absolute;left:50%;top:97%;width:4px;height:4px;border-radius:50%;background:#ffdf71;box-shadow:0 0 6px 2px #ff5311;animation:lavaArc 3.2s infinite both}
+@keyframes lavaArc {0%,35%{opacity:0}40%{opacity:1}68%{top:calc(97% + var(--rise));left:calc(50% + var(--dx)*.5)}100%{top:100%;left:calc(50% + var(--dx));opacity:0}}
+@media(prefers-reduced-motion:no-preference) {
+  #flatBoard[data-w=voidLord] .w .sprite,#flatBoard[data-b=voidLord] .b .sprite,.arenaPair[style*="voidLord.webp"] i {animation:voidLift 2.4s ease-in-out infinite alternate}
+  #flatBoard[data-w=infinity] .w .sprite,#flatBoard[data-b=infinity] .b .sprite,.arenaPair[style*="infinity.webp"] i {animation:cosmicForm 3.8s ease-in-out infinite alternate}
+}
+@keyframes voidLift {from{translate:0 -1%;filter:drop-shadow(0 0 2px #9226ff)}to{translate:0 -9%;filter:drop-shadow(0 3px 6px #9f47ff)}}
+@keyframes cosmicForm {from{scale:1.04 .93;filter:hue-rotate(-35deg)}to{scale:.91 1.06;filter:hue-rotate(38deg) drop-shadow(0 0 3px #bedfff)}}
+@media(prefers-reduced-motion:reduce) {
+  .eruption i,.goldEagle::after,.goldEagle::before,.saturnRing::after,.saturnRing::before,.rareShop .divine[data-tier] {animation:none}
+}

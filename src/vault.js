@@ -1,4 +1,4 @@
-import { collection } from './solstice.js'
+import { collection, legends } from './solstice.js'
 import { chestIcon } from './chest-art.js'
 import { trials } from './mosaic.js'
 import { clubCall, currentAccount } from './account.js'
@@ -236,24 +236,29 @@ export function vaultPanel(top, target) {
 function specialCard(root,s,data,refresh) {
   const account = currentAccount()
   const owned = data.owned?.includes(s.id)
-  const omega = s.id === 'omega'
+  const pieces = s.slot === 'pieces'
   const active = data.specials?.[s.slot] === s.id
-  const sold = omega && data.omegaSold
+  const sold = s.legend ? data.left?.[s.id] === 0 : pieces && data.omegaSold
   const price = s.price.toLocaleString('hu-HU') + ' ◈'
   const card = document.createElement('article')
   card.className = 'divine'
-  const art = omega ? '<span class="arenaPair" style="--gift:url(assets/sets/omega.webp)"><i></i><i></i></span>' :
+  card.dataset.tier = s.rarity || 'Isteni'
+  const art = pieces ? '<span class="arenaPair" style="--gift:url(assets/sets/'+s.id+'.webp)"><i></i><i></i></span>' :
     '<span class="solArt '+s.id+'" aria-hidden="true"></span>'
-  card.innerHTML = art + '<strong>'+s.name+'</strong><small>Isteni · '+s.description+'</small><button class="secondary"></button>'
+  const stock = !s.legend ? '' : owned ? 'Saját · '+data.serials[s.id] :
+    data.left ? 'Elérhető · '+data.left[s.id]+' / '+s.limit : s.limit+' példány'
+  card.innerHTML = art + '<strong>'+s.name+'</strong><small>'+card.dataset.tier+' · '+s.description+'</small>'+
+    (stock ? '<b>'+stock+'</b>' : '')+'<button class="secondary"></button>'
   const button = card.querySelector('button')
-  button.textContent = owned ? omega ? 'Saját · Profil → Bábukészletek' : active ? 'Kikapcsolás' : 'Bekapcsolás' :
+  button.textContent = owned ? pieces ? 'Saját · Profil → Bábukészletek' : active ? 'Kikapcsolás' : 'Bekapcsolás' :
     sold ? 'Elkelt' : price
-  button.disabled = !account || (owned ? omega : sold || data.coins < s.price)
+  button.disabled = !account || (owned ? pieces : sold || data.coins < s.price)
   button.onclick = async () => {
     if (!owned && !confirm(s.name+' · Megveszed '+price+' összegért?')) return
     button.disabled = true
     try {
-      const result = await api(owned ? 'equipSpecial' : omega ? 'buy' : 'purchaseSpecial',
+      const result = await api(s.legend ? (owned ? 'legendEquip' : 'legendBuy') :
+        owned ? 'equipSpecial' : pieces ? 'buy' : 'purchaseSpecial',
         {item:s.id,price:s.price,enabled:!active})
       Object.assign(account.rewards,result)
       account.player.owned = result.owned
@@ -265,7 +270,7 @@ function specialCard(root,s,data,refresh) {
   root.append(card)
 }
 
-export function specialShop() {
+export function specialShop(legend = false) {
   const dialog = document.createElement('dialog')
   dialog.className = 'rareShop solShop'
   dialog.innerHTML = '<button class="secondary">Bezárás</button><h2>Új évi különlegességek</h2><p></p><section></section>'
@@ -273,14 +278,15 @@ export function specialShop() {
   dialog.onclose = () => dialog.remove()
   dialog.querySelector('button').onclick = () => dialog.close()
   dialog.showModal()
+  if (legend) dialog.querySelector('h2').textContent = 'Legendák kincstára'
   const root = dialog.querySelector('section'), info = dialog.querySelector('p')
   async function render() {
     try {
       const account = currentAccount()
-      const data = account ? await api('specials') : {}
+      const data = account ? await api(legend ? 'legends' : 'specials') : {}
       info.textContent = account ? 'Egyenleg · '+data.coins.toLocaleString('hu-HU')+' Arénaérme' : 'Vásárláshoz jelentkezz be.'
       root.replaceChildren()
-      for (const item of collection) specialCard(root,item,data,render)
+      for (const item of legend ? legends : collection) specialCard(root,item,data,render)
     } catch { info.textContent = 'A bolt most nem érhető el.' }
   }
   render()

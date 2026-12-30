@@ -135,7 +135,7 @@ export function rareMove(board, move, set, golden = false) {
 }
 
 // A separate top-layer canvas works both above the shop preview and before the result dialog.
-export async function playMate(id, origin, stones = []) {
+export async function playMate(id, origin, stones = [], snapshot) {
   if (reduced() || document.getElementById('mateStage')) return
   const stage = document.createElement('dialog')
   stage.id = 'mateStage'
@@ -143,7 +143,7 @@ export async function playMate(id, origin, stones = []) {
   stage.style.cssText = 'background:transparent;border:0;box-shadow:none;padding:0;overflow:visible'
   document.body.append(stage)
   stage.showModal()
-  const duration = 1750
+  const duration = id === 'chronos' ? 2700 : 1750
   const colors = {
     inferno: '#ff6722',
     freeze: '#99edff',
@@ -160,6 +160,76 @@ export async function playMate(id, origin, stones = []) {
   const tone = colors[id]
   const tau = Math.PI * 2
   layer(stage, duration, (c, w, h, t) => {
+    if (id === 'poseidon') {
+      c.globalAlpha = Math.min(1,(1-t)*5)
+      const water = c.createLinearGradient(0,0,0,h)
+      water.addColorStop(0,'#61f6ff')
+      water.addColorStop(.43,'#027494')
+      water.addColorStop(1,'#021137')
+      for(let j=0;j<3;j++) {
+        const y = h*(1.15-1.42*t+j*.12)
+        c.beginPath()
+        c.moveTo(-2,h)
+        for(let x=0;x<w+6;x+=5) {
+          const crest = Math.sin(x*.013+14*t+j)*.066+Math.cos(x*.033-18*t)*.023
+          c.lineTo(x,y+h*crest+Math.sin(x*11+t*36)*5)
+        }
+        c.lineTo(w+6,h)
+        c.fillStyle=water
+        c.fill()
+        c.strokeStyle=['#ffffff','#afffff','#41dcff'][j]
+        c.lineWidth=7-j
+        c.shadowBlur=14
+        c.shadowColor='#d6ffff'
+        c.stroke()
+        c.shadowBlur=0
+        c.fillStyle='#ddffffaa'
+        for(let n=0;n<115;n++){
+          const x=w*((n*.618+t*.13)%1)
+          c.beginPath()
+          c.arc(x,y+h*(.066*Math.sin(x*.013+14*t+j)-.12*Math.sin(n+5*t)**2),1+n%4,0,tau)
+          c.fill()
+        }
+      }
+      return
+    }
+    if (id === 'chronos' && snapshot) {
+      const {image,rect:r}=snapshot
+      const k=Math.max(0,(t-.42)/.58)
+      c.globalAlpha=Math.min(1,t*12,(1-t)*9)
+      c.fillStyle='#09091c'
+      c.fillRect(0,0,w,h)
+      for(let i=0;i<64;i++){
+        const x=i%8,y=Math.floor(i/8),a=i*17.73
+        c.save()
+        c.translate(r.left+(x+.5)*r.width/8+Math.sin(a)*k*w*.46,
+          r.top+(y+.5)*r.height/8+(k*k*1.35-k*.37*Math.cos(a))*h)
+        c.rotate(k*Math.sin(a)*4)
+        c.drawImage(image,x*image.width/8,y*image.height/8,image.width/8,image.height/8,
+          -r.width/16,-r.height/16,r.width/8+.5,r.height/8+.5)
+        c.restore()
+      }
+      c.translate(w/2,h/2)
+      c.globalAlpha*=1-Math.min(1,k*4)
+      c.strokeStyle='#ffdc8a'
+      c.lineWidth=4
+      c.shadowBlur=10
+      c.shadowColor='#ff9800'
+      const radius=Math.min(w,h)*.23
+      c.beginPath()
+      c.arc(0,0,radius,0,tau)
+      c.stroke()
+      for(let i=0;i<60;i++){
+        c.rotate(tau/60)
+        c.fillStyle='#fff4c4'
+        c.fillRect(-1,-radius,3,i%5?6:15)
+      }
+      c.rotate(Math.min(1,t*4)*tau)
+      c.fillRect(-2,-radius*.83,4,radius*.83)
+      c.rotate(2)
+      c.fillRect(-3,-radius*.56,6,radius*.56)
+      return
+    }
     if (id === 'zeusBolt' || id === 'medusaStone') {
       c.globalAlpha = Math.min(1,t*6,(1-t)*5)
       c.fillStyle = id === 'zeusBolt' ? '#130d42a0' : '#062b2699'

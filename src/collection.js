@@ -80,7 +80,7 @@ export function collectionButton(button, player, icon, save, legacy) {
             const locked = lockedFor(player, set)
             return `<button type="button" class="setCard" data-set="${set.id}" style="--shine:${set.accent}" ${locked ? 'disabled' : ''}>
             ${icon(locked ? 'lock' : 'check')}${preview(set)}
-            <strong>${set.name}</strong><small>${set === prism ? "Speciális · " + (player.arena ? "001/002" : "002/002") : set.rarity ? set.rarity + (set.limit ? ' · 001/001' : '') : (set.limit ? (set.id === 'ultra' ? 'Mágikus · ' : set.signed ? '♛ Alapítói aláírás · ' : set.model ? 'Aukció · ' : 'Speciális · ')+(player.serials?.[set.id]||'') : holidaySets.includes(set) ? 'Karácsonyi' : exoticSets.includes(set) ? 'Exotikus' : ['eclipse', 'nebula'].includes(set.id) ? 'Titkos' : player.owned?.includes(set.id) ? 'Ajándék' : [arenaSet, founderSet].includes(set) ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet')}</small>
+            <strong>${set.name}</strong><small>${set === prism ? "Speciális · " + (player.arena ? "001/002" : "002/002") : set.rarity ? set.rarity + (set.limit ? ' · '+(player.serials?.[set.id] || '001/001') : '') : (set.limit ? (set.id === 'ultra' ? 'Mágikus · ' : set.signed ? '♛ Alapítói aláírás · ' : set.model ? 'Aukció · ' : 'Speciális · ')+(player.serials?.[set.id]||'') : holidaySets.includes(set) ? 'Karácsonyi' : exoticSets.includes(set) ? 'Exotikus' : ['eclipse', 'nebula'].includes(set.id) ? 'Titkos' : player.owned?.includes(set.id) ? 'Ajándék' : [arenaSet, founderSet].includes(set) ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet')}</small>
           </button>`
           })
           .join('')}

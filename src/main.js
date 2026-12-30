@@ -195,7 +195,7 @@ function draw(move) {
   board.render(
     {
       ...match.options,
-      theme: preview?.theme || match.options.theme,
+      theme: preview?.theme || (currentAccount()?.rewards?.specials?.board === 'volcanic' ? 'lava' : match.options.theme),
       sets: currentSets(),
       pieces,
       last: match.history[index() - 1],
@@ -414,9 +414,9 @@ function player(id, color, data, fallback) {
   portrait(picture, data?.avatar || 'q')
   const luxury = id === 'player' ? currentAccount()?.rewards?.specials : data?.specials
   edit.classList.toggle('dragonKing', !luxury?.frame && (id === 'player' ? !!currentAccount()?.rewards?.dragon : !!data?.dragon))
-  for (const key of ['wolfKing','fireCrown']) edit.classList.toggle(key,luxury?.frame === key)
+  for (const key of ['wolfKing','fireCrown','goldEagle','saturnRing']) edit.classList.toggle(key,luxury?.frame === key)
   heading.classList.toggle('immortalName',luxury?.name === 'immortal')
-  edit.classList.toggle('seraphWing',luxury?.wings === 'seraph')
+  edit.classList.toggle('seraphWing',luxury?.wings === 'seraph' && luxury?.frame !== 'goldEagle')
   if (id === 'player') updateSky(luxury)
   if (id === 'player') {
     decorate(picture)
@@ -496,6 +496,25 @@ function setIcon(id, name, label) {
   button.title = button.ariaLabel = label
 }
 function updateSky(luxury) {
+  const stage = document.querySelector('.stage > .board')
+  const volcano = luxury?.board === 'volcanic'
+  if (stage && volcano !== stage.classList.contains('erupting')) {
+    stage.classList.toggle('erupting',volcano)
+    if (volcano) {
+      const sparks = document.createElement('span')
+      sparks.className = 'eruption'
+      sparks.ariaHidden = 'true'
+      for (let i=0;i<32;i++) {
+        const ember = document.createElement('i')
+        ember.style.setProperty('--dx',(Math.sin(i*17)*43)+'%')
+        ember.style.setProperty('--rise',(-15-i%8*8)+'%')
+        ember.style.animationDelay = (-i*.21)+'s'
+        sparks.append(ember)
+      }
+      stage.append(sparks)
+    } else stage.querySelector('.eruption')?.remove()
+    requestAnimationFrame(()=>draw())
+  }
   const sky = luxury?.sky === 'voidStar'
   if (sky && !document.getElementById('starVortex')) {
     const field = document.createElement('div')
@@ -1085,7 +1104,7 @@ async function result(winner) {
       const king = match.game.board().flat().find(p => p?.type === 'k' && p.color === match.game.turn())
       const stones = animation === 'medusaStone' ? match.game.board().flat()
         .filter(p=>p?.color === match.game.turn()).map(p=>({...board.center(p.square),type:p.type})) : []
-      await playMate(animation, king && board.center(king.square), stones)
+      await playMate(animation, king && board.center(king.square), stones, animation === 'chronos' ? board.snapshot() : null)
     } else {
       const flash = document.createElement('dialog')
       flash.id = 'mateFlash'

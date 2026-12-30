@@ -8,6 +8,7 @@ import { models, weeklySet } from './lots.js'
 import { holidaySets } from './holiday.js'
 
 function source(set) {
+  if (set.legend) return tr('Legendák kincstára')
   if (set.id === 'omega') return 'Új évi különlegességek'
   if (set === prism) return tr('Arénabolt')
   if (set.id === 'evolving' || set.id.startsWith('royal')) return 'Alapítói'
@@ -44,7 +45,7 @@ function gallery(root, player, data) {
       const sale = treasures.includes(set)
       const sold = data?.sold.includes(set.id)
       const path = (set.model || set.id) === 'wood' ? 'pieces' : 'sets/' + (set.model || set.id)
-      const label = [set.rarity && tr(set.rarity), set === prism ? (have ? (player.arena ? '001/002' : '002/002') : '2 példány') : set.limit && '1/' + set.limit].filter(Boolean).join(' · ')
+      const label = [set.rarity && tr(set.rarity), set === prism ? (have ? (player.arena ? '001/002' : '002/002') : '2 példány') : set.legend ? player.serials?.[set.id] || set.limit+' példány' : set.limit && '1/' + set.limit].filter(Boolean).join(' · ')
       return `<article class="treasureSet" data-set="${set.id}" style="--shine:${set.accent};--deep:${set.end || set.dark || '#67421e'}">
         <strong>${tr(set.name)}</strong>
         <small>${label}</small>

@@ -118,11 +118,29 @@ export function flatBoard(onClick) {
     return cell
   })
   return {
+    snapshot() {
+      const image = document.createElement("canvas")
+      image.width = image.height = 800
+      const ctx = image.getContext("2d")
+      ctx.drawImage(surface.canvas,0,0,800,800)
+      ctx.font = "80px serif"
+      ctx.textAlign = "center"
+      cells.forEach((cell,i)=>{
+        const type = cell.dataset.piece
+        if (!type) return
+        ctx.fillStyle = cell.classList.contains("w") ? "white" : "#151529"
+        ctx.shadowBlur = 6
+        ctx.shadowColor = "#000"
+        ctx.fillText("♚♛♜♝♞♟"["kqrbnp".indexOf(type)],i%8*100+50,Math.floor(i/8)*100+80)
+      })
+      return {image,rect:board.getBoundingClientRect()}
+    },
     center(square) {
       const r = cells.find((c) => c.dataset.square === square).getBoundingClientRect()
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
     },
     render({ pieces, sets, flip, selected, legal, check, hint, last, labels, theme }) {
+      for (const side of ['w','b']) board.dataset[side] = sets[side].id
       for (const side of ['w','b']) board.classList.toggle('omega-'+side, sets[side].id === 'omega')
       for (const side of ['w','b']) board.classList.toggle('studio-'+side, !!sets[side].enabled)
       for (const side of ['w','b']) board.style.setProperty('--lot-'+side, (sets[side].hue || 0)+'deg')

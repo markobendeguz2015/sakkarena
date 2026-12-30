@@ -58,7 +58,7 @@ export function createBoard(canvas) {
     oldLabels
   const pool = new Map()
   function figure(piece) {
-    const id = (view.sets[piece.color].id === 'omega' ? 'omega' : '') + piece.color + piece.type
+    const id = (['omega','atlantis','infinity'].includes(view.sets[piece.color].id) ? 'omega' : '') + piece.color + piece.type
     if (!pool.has(id)) pool.set(id, [])
     const cache = pool.get(id)
     let obj = cache.find((g) => !g.parent)
@@ -158,11 +158,18 @@ export function createBoard(canvas) {
         obj.position.copy(drag.point)
         lift = 0.27
       }
+      const set = view.sets[piece.color]
+      if (!still.matches && set.id === 'voidLord') lift += .12 + .06*Math.sin(performance.now()/480 + obj.position.x)
+      if (set.id === 'infinity') {
+        const phase = still.matches ? 0 : performance.now()/650
+        const base = models['omega'+piece.color+piece.type]
+        obj.children[0].scale.y = base.scale.y * (piece.type==='p' ? 1.22 : 1.07) * (1+.075*Math.sin(phase))
+      }
       obj.children[0].position.y = lift
       obj.children[1].material.opacity = 0.9 * Math.exp(-lift * 6)
     }
     clearTimeout(colorTimer)
-    if (view.sets.w.id === 'omega' || view.sets.b.id === 'omega') {
+    if (Object.values(view.sets).some(s=>['omega','infinity','voidLord'].includes(s.id))) {
       cycleOmega(view.sets, still.matches ? 0 : performance.now())
       if (!still.matches && !canvas.hidden) colorTimer = setTimeout(requestPaint, 50)
     }
@@ -196,6 +203,14 @@ export function createBoard(canvas) {
     return { point, square, figure: node?.userData.square }
   }
   return {
+    snapshot() {
+      renderer.render(scene,camera)
+      const image = document.createElement("canvas")
+      image.width = canvas.width
+      image.height = canvas.height
+      image.getContext("2d").drawImage(canvas,0,0)
+      return {image,rect:canvas.getBoundingClientRect()}
+    },
     center(square) {
       placeCamera()
       const v = location(square, view.flip).project(camera)

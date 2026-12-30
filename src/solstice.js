@@ -10,3 +10,18 @@ export const collection = [
   ['omega','OMEGA',1000000,'pieces','Színváltó kristály · 001/001'],
 ].map(([id,name,price,slot,description]) => ({id,name,price,slot,description}))
 export const omega = {...collection.at(-1),limit:1,rarity:'Isteni',finish:'gem',light:'#ffcf52',dark:'#14121b',accent:'#ffb32a',glow:.14}
+
+export const legends = [
+  ['poseidon','Poszeidón',450000,8,'mate','Szökőár · mattanimáció'],
+  ['goldEagle','Aranysas',650000,5,'frame','Két aranyszárny · profilkeret'],
+  ['volcanic','Vulkán',800000,3,'board','Kitörő vulkán · sakktábla'],
+  ['saturnRing','Szaturnusz',950000,3,'frame','Forgó gyűrűk · profilkeret'],
+  ['atlantis','Atlantisz',1200000,2,'pieces','Vízkristály · bábukészlet','#9dffff','#013877','#30ebff'],
+  ['voidLord','V O I D',1500000,1,'pieces','Lebegő árnyak · bábukészlet','#eebaff','#13071e','#b03aff'],
+  ['chronos','Chronos',2000000,1,'mate','Megáll az idő · mattanimáció'],
+  ['infinity','INFINITY',3000000,1,'pieces','Alakváltó galaxis · bábukészlet','#e6ceff','#201048','#ff70dd'],
+].map(([id,name,price,limit,slot,description,light,dark,accent]) => ({
+  id,name,price,limit,slot,description,light,dark,accent,legend:true,
+  rarity:limit===1?'Végtelen':limit<=3?'Univerzális':'Mennyei',
+  finish:'gem',glow:id==='voidLord'?.48:.24
+}))
