@@ -1,4 +1,5 @@
 const files = [
+  "assets/immortal-sword.webp",
   "assets/solstice.webp", "assets/sets/omega.webp", "src/solstice.js",
   "assets/dragon-king.webp",
   "index.html",
@@ -88,7 +89,7 @@ const files = [
 ]
 const scope = self.registration.scope
 const prefix = 'sakkarena:' + scope + ':'
-const version = prefix + '19'
+const version = prefix + '20'
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache => cache.addAll(files.map(path =>
     new Request(new URL(path, scope), {cache:'reload'})))))

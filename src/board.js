@@ -21,7 +21,7 @@ export function createBoard(canvas) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(26, 1, 8, 180)
   const { coordinates, setTheme } = table(scene, requestPaint),
-    { models, applySets } = pieceLibrary(),
+    { models, applySets, cycleOmega } = pieceLibrary(),
     shadow = shadowMap()
   const pieces = new T.Group(),
     markers = new T.Group()
@@ -58,7 +58,7 @@ export function createBoard(canvas) {
     oldLabels
   const pool = new Map()
   function figure(piece) {
-    const id = piece.color + piece.type
+    const id = (view.sets[piece.color].id === 'omega' ? 'omega' : '') + piece.color + piece.type
     if (!pool.has(id)) pool.set(id, [])
     const cache = pool.get(id)
     let obj = cache.find((g) => !g.parent)
@@ -120,6 +120,8 @@ export function createBoard(canvas) {
     camera.setViewOffset(w, h, 0, (-h * (top + bottom) * camera.zoom) / 4, w, h)
     camera.updateProjectionMatrix()
   }
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  let colorTimer
   function paint() {
     frame = 0
     if (!view) return
@@ -159,6 +161,11 @@ export function createBoard(canvas) {
       obj.children[0].position.y = lift
       obj.children[1].material.opacity = 0.9 * Math.exp(-lift * 6)
     }
+    clearTimeout(colorTimer)
+    if (view.sets.w.id === 'omega' || view.sets.b.id === 'omega') {
+      cycleOmega(view.sets, still.matches ? 0 : performance.now())
+      if (!still.matches && !canvas.hidden) colorTimer = setTimeout(requestPaint, 50)
+    }
     renderer.render(scene, camera)
     if (progress < 1) requestPaint()
     else motion = null
@@ -166,6 +173,7 @@ export function createBoard(canvas) {
   function requestPaint() {
     if (!frame) frame = requestAnimationFrame(paint)
   }
+  still.addEventListener('change', requestPaint)
   new ResizeObserver(requestPaint).observe(canvas)
   function pick(e) {
     const rect = canvas.getBoundingClientRect()

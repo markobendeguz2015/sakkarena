@@ -123,6 +123,7 @@ export function flatBoard(onClick) {
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
     },
     render({ pieces, sets, flip, selected, legal, check, hint, last, labels, theme }) {
+      for (const side of ['w','b']) board.classList.toggle('omega-'+side, sets[side].id === 'omega')
       for (const side of ['w','b']) board.classList.toggle('studio-'+side, !!sets[side].enabled)
       for (const side of ['w','b']) board.style.setProperty('--lot-'+side, (sets[side].hue || 0)+'deg')
       board.style.setProperty('--white-pieces', atlas(sets.w))

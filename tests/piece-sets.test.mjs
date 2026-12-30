@@ -89,3 +89,27 @@ test('a win, reload, undo and replay do not grant duplicate rewards or keep a lo
   assert.equal(players.local.wins, 10)
   assert.equal(activeSet(players.local).name, 'Bronz')
 })
+
+test('OMEGA has separate crystal silhouettes and only animates equipped sides', async () => {
+  const { pieceLibrary } = await import('../src/pieces.js')
+  const { omega } = await import('../src/solstice.js')
+  const { models, applySets, cycleOmega } = pieceLibrary()
+  for (const side of 'wb') for (const type of 'pnbrqk') {
+    const key = side + type
+    assert.ok(models['omega' + key].children.length > models[key].children.length)
+  }
+  const sets = { w: omega, b: pieceSets[1] }
+  const tint = side => models[side+'p'].children[0].material.uniforms.tint.value.getHex()
+  applySets(sets)
+  const black = tint('b')
+  cycleOmega(sets, 0)
+  const first = tint('w')
+  cycleOmega(sets, 4000)
+  assert.notEqual(tint('w'), first)
+  assert.equal(tint('b'), black)
+  sets.w = pieceSets[1]
+  applySets(sets)
+  const reset = tint('w')
+  cycleOmega(sets, 8000)
+  assert.equal(tint('w'),reset)
+})

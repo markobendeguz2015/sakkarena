@@ -35,6 +35,7 @@ async function render() {
       const theta = (53 * Math.PI) / 180
       camera.position.set(0, 100 * Math.sin(theta), 100 * Math.cos(theta))
       camera.lookAt(0, 0, 0)
+      const holders = []
       for (const [j, c] of ['w', 'b'].entries()) {
         for (const [i, t] of [...'pnbrqk'].entries()) {
           const g = new T.Group()
@@ -44,6 +45,7 @@ async function render() {
             0,
           )
           g.add(models[c + t], base)
+          holders.push([g,c+t])
           g.position.set((i - 2.5) * 1.5, ((0.5 - j) * 1.5 - 0.396) / Math.cos(theta), 0)
           scene.add(g)
         }
@@ -68,6 +70,11 @@ async function render() {
         if (index) output.push([set.id, src.toDataURL('image/webp', 0.9).split(',')[1]])
       })
       for (const special of [arenaSet, founderSet, ...gifts, ...lots.slice(2)]) {
+        for (const [holder, key] of holders) {
+          holder.remove(holder.children[0])
+          holder.add(models[(special.id === 'omega' ? 'omega' : '') + key])
+          holder.children.reverse()
+        }
         applySets({ w: special, b: special })
         renderer.render(scene, camera)
         output.push([special.id, renderer.domElement.toDataURL('image/webp', 0.94).split(',')[1]])

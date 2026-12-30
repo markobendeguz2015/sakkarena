@@ -259,7 +259,7 @@ function knight(add, body, metal) {
   }
 }
 
-function build(type, body, metal, mitre) {
+function build(type, body, metal, mitre, omega = false) {
   const group = new T.Group()
   function add(geometry, material, x = 0, y = 0, z = 0) {
     const mesh = new T.Mesh(geometry, material)
@@ -271,13 +271,16 @@ function build(type, body, metal, mitre) {
     add(
       new T.LatheGeometry(
         profile.map(([r, y]) => new T.Vector2(r, y)),
-        48,
+        omega ? 8 : 48,
       ),
       material,
     )
   }
   function ball(radius, y, material = body) {
-    add(new T.SphereGeometry(radius, 36, 22), material, 0, y, 0)
+    if (omega) {
+      const jewel = add(new T.OctahedronGeometry(radius * 1.12), material, 0, y, 0)
+      jewel.scale.y = 1.16
+    } else add(new T.SphereGeometry(radius, 36, 22), material, 0, y, 0)
   }
   function band(radius, y, thickness = 0.016) {
     lathe(
@@ -293,7 +296,27 @@ function build(type, body, metal, mitre) {
     )
   }
 
-  lathe(plinth)
+  if (omega) {
+    // A cut pedestal with a double flight of outward-facing crystal blades.
+    lathe([[0,0],[.36,0],[.41,.08],[.34,.16],[.28,.21],[.32,.26],[.25,.31],[0,.31]])
+    band(.395,.096,.022)
+    band(.304,.25)
+    const blades = (n, r, y, length, tilt) => {
+      for (let i=0; i<n; i++) {
+        const a = i * Math.PI * 2/n
+        const gem = add(new T.OctahedronGeometry(1), i%2 ? body : metal,
+          r*Math.sin(a),y,r*Math.cos(a))
+        gem.scale.set(.078,length*(i%2 ? .82 : 1),.072)
+        gem.rotation.order = 'YXZ'
+        gem.rotation.y = a
+        gem.rotation.x = tilt
+      }
+    }
+    blades(8,.248,.42,type === 'n' ? .19 : .28,.39)
+    if (type === 'k' || type === 'q') blades(8,.28,1.29,.34,.36)
+    if (type === 'b') blades(6,.22,1.08,.24,.46)
+    if (type === 'r') blades(6,.29,1.01,.22,.33)
+  } else lathe(plinth)
   band(0.374, 0.091)
   if (type === 'p') {
     lathe([
@@ -445,7 +468,13 @@ export function pieceLibrary() {
     const metal = glaze(palette, false, true)
     const body = glaze(palette, color === 'w', false)
     const mitre = glaze(palette, color === 'w', false, true)
-    for (const type of 'pnbrqk') library[color + type] = build(type, body, metal, mitre)
+    for (const type of 'pnbrqk') {
+      library[color + type] = build(type, body, metal, mitre)
+      let crystal
+      Object.defineProperty(library, 'omega' + color + type, {
+        get: () => crystal ??= build(type, body, metal, mitre, true),
+      })
+    }
   }
   function applySets(sets) {
     for (const color of ['w', 'b']) {
@@ -460,5 +489,13 @@ export function pieceLibrary() {
       }
     }
   }
-  return { models: library, applySets }
+  function cycleOmega(sets, time) {
+    for (const side of ['w','b']) {
+      if (sets[side].id !== 'omega') continue
+      const hue = (time / 12000 + (side === 'w' ? .12 : .62)) % 1
+      palettes[side].tint.value.setHSL(hue, .9, side === 'w' ? .76 : .145)
+      palettes[side].trim.value.setHSL((hue+.08)%1, 1, .56)
+    }
+  }
+  return { models: library, applySets, cycleOmega }
 }

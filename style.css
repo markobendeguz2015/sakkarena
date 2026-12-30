@@ -4329,13 +4329,12 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .divine small { color:#f1ecef }
 .divine button { width:100% }
 @keyframes divineLight { 55%,100% {background-position:120% 0,0 0} }
-.solArt,.avatar.wolfKing::after,.avatar.fireCrown::after,.immortalName::before,.avatar.seraphWing::before {
+.solArt,.avatar.wolfKing::after,.avatar.fireCrown::after,.avatar.seraphWing::before {
   background:url(assets/solstice.webp) 0 0 / 200% 200% no-repeat;
   display:block;pointer-events:none;aspect-ratio:1;content:"";
 }
 .solArt {width:94px;display:grid;place-items:center;font-size:56px}
 .solArt.fireCrown,.avatar.fireCrown::after {background-position:100% 0}
-.solArt.immortal,.immortalName::before {background-position:100% 100%}
 .solArt.seraph,.avatar.seraphWing::before {background-position:0 100%}
 .solArt.zeusBolt,.solArt.medusaStone {background:none;filter:drop-shadow(0 0 10px #87dfff)}
 .solArt.zeusBolt::before {content:"ϟ";font:bold 84px serif}
@@ -4344,8 +4343,6 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 .avatar:is(.wolfKing,.fireCrown)::after {position:absolute;inset:-30% -20% -10%;z-index:2;animation:dragonBreath 3s alternate infinite}
 .avatar.seraphWing::before {position:absolute;inset:-38%;animation:wingBeat 3s alternate infinite}
 @keyframes wingBeat {to{transform:scaleX(.88) translateY(-6%)}}
-.player h2.immortalName {border:1px solid #c0c6d6;border-radius:9px;padding:3px 6px;background:linear-gradient(#393844,#090811);color:silver}
-.immortalName::before {width:1.35em;display:inline-block;vertical-align:middle}
 .solArt.oracleEye,#oracle {background:radial-gradient(ellipse,#543a88,#180932 70%);border:2px solid gold;border-radius:75% 15%;transform:rotate(45deg)}
 .solArt.oracleEye{width:63px;margin:15px}
 #oracle {display:grid;place-items:center;position:absolute;right:-5px;bottom:-6px;z-index:4;width:21px;height:21px;pointer-events:none}
@@ -4359,3 +4356,28 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 }
 .solShop h2 {margin-top:16px}
 .rareShop .divine button:disabled {opacity:.85;color:#ffdda0}
+
+.solArt.immortal {display:flex;justify-content:center;gap:12px;background:none}
+.player h2.immortalName {
+  position:relative;width:fit-content;max-width:100%;padding:4px 18px;
+  min-height:34px;border:1px solid #c0c6d6;border-radius:9px;
+  background:linear-gradient(#393844,#090811);color:silver;
+}
+.immortalName::before,.immortalName::after,.solArt.immortal::before,.solArt.immortal::after {
+  content:"";display:block;width:40%;height:100%;
+  background:url(assets/immortal-sword.webp) center/168% 100% no-repeat;
+  transform:rotate(-10deg);pointer-events:none;
+}
+.immortalName::before,.immortalName::after {position:absolute;top:0;width:16px;left:0}
+.immortalName::after,.solArt.immortal::after {transform:rotate(10deg);left:auto;right:0}
+@media (prefers-reduced-motion:no-preference) {
+  #flatBoard.omega-w .w .sprite,#flatBoard.omega-b .b .sprite,
+  .arenaPair[style*="omega.webp"] i,.treasureSet[data-set="omega"] img {
+    animation:omegaSpectrum 12s linear infinite;
+  }
+  #flatBoard.omega-b .b .sprite {animation-delay:-6s}
+}
+@keyframes omegaSpectrum {
+  from {filter:hue-rotate(0deg) saturate(1.35) drop-shadow(0 1px 2px #28142740)}
+  to {filter:hue-rotate(360deg) saturate(1.35) drop-shadow(0 1px 2px #28142740)}
+}
