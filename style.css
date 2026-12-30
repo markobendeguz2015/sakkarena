@@ -4423,7 +4423,7 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
   .eruption i,.goldEagle::after,.goldEagle::before,.saturnRing::after,.saturnRing::before,.rareShop .divine[data-tier] {animation:none}
 }
 
-.earnTabs.specialTabs {grid-template-columns:1fr 1.3fr}
+.earnTabs.specialTabs {grid-template-columns:1fr 1fr 1.45fr}
 .specialTabs button {min-height:54px}
 .solArt:is(.pantherKing,.polarBoard,.rift),.avatar.pantherKing::after {
   background:url(assets/special.webp) 0 0/200% 200% no-repeat;

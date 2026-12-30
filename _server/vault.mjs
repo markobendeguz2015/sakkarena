@@ -60,7 +60,7 @@ export function vault(db, ops, read, write, now, ErrorType) {
           write(id,d)
         }
         const left = Object.fromEntries(legends.map(s=>[s.id,s.limit-sold.get(s.id).n]))
-        return {left,coins:d.coins,owned:d.owned,serials:d.serials || {},specials:d.specials || {}}
+        return {left,omegaSold:d.omegaSold,coins:d.coins,owned:d.owned,serials:d.serials || {},specials:d.specials || {}}
       }
       if (b.op === 'specials' || b.op === 'equipSpecial' || b.op === 'purchaseSpecial') {
         if (b.op !== 'specials') {

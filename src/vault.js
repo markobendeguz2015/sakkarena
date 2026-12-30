@@ -270,40 +270,45 @@ function specialCard(root,s,data,refresh) {
   root.append(card)
 }
 
-export function specialShop(legend = false) {
+export function specialShop() {
   const dialog = document.createElement('dialog')
   dialog.className = 'rareShop solShop'
-  dialog.innerHTML = '<button class="secondary">Bezárás</button><h2>Új évi különlegességek</h2><p></p><section></section>'
+  dialog.innerHTML = '<button class="secondary">Bezárás</button><h2>Különlegességek</h2><p></p><section></section>'
   document.body.append(dialog)
   dialog.onclose = () => dialog.remove()
   dialog.querySelector('button').onclick = () => dialog.close()
   dialog.showModal()
-  let special = true
-  const heading = dialog.querySelector('h2')
-  if (legend) {
-    heading.textContent = 'Különlegességek'
-    const tabs = document.createElement('div')
-    tabs.className = 'earnTabs specialTabs'
-    tabs.innerHTML = '<button aria-pressed="true">S.P.E.C.!AL</button><button aria-pressed="false">Legendák kincstára</button>'
-    heading.after(tabs)
-    for (const button of tabs.children) button.onclick = () => {
-      special = button === tabs.firstElementChild
-      for (const other of tabs.children) other.setAttribute('aria-pressed',String(other === button))
+  const groups = [
+    ['S.P.E.C.!AL', legends.filter(item => item.special)],
+    ['Legendák kincstára', legends.filter(item => !item.special)],
+    ['Új évi különlegességek', collection],
+  ]
+  let items = groups[0][1]
+  const tabs = document.createElement('div')
+  tabs.className = 'earnTabs specialTabs'
+  dialog.querySelector('h2').after(tabs)
+  for (const [label, products] of groups) {
+    const button = document.createElement('button')
+    button.textContent = label
+    button.setAttribute('aria-pressed', String(items === products))
+    button.onclick = () => {
+      items = products
+      for (const other of tabs.children) other.setAttribute('aria-pressed', String(other === button))
       showItems()
     }
+    tabs.append(button)
   }
   const root = dialog.querySelector('section'), info = dialog.querySelector('p')
   let data
   function showItems() {
     if (!data) return
     root.replaceChildren()
-    const items = legend ? legends.filter(item=>item.special === special) : collection
     for (const item of items) specialCard(root,item,data,render)
   }
   async function render() {
     try {
       const account = currentAccount()
-      data = account ? await api(legend ? 'legends' : 'specials') : {}
+      data = account ? await api('legends') : {}
       info.textContent = account ? 'Egyenleg · '+data.coins.toLocaleString('hu-HU')+' Arénaérme' : 'Vásárláshoz jelentkezz be.'
       showItems()
     } catch { info.textContent = 'A bolt most nem érhető el.' }

@@ -128,8 +128,7 @@ export function navigation({ earnRewards, language, editProfile, career, finalBo
   ])
   group('shopMenu', 'ChessShop', [
     ['Arénabolt', 'shopping-bag', click('arenaShop')],
-    ['Különlegességek', 'crown', () => import('./vault.js').then(m=>m.specialShop(true))],
-    ['Új évi különlegességek', 'star', () => import('./vault.js').then(m=>m.specialShop())],
+    ['Különlegességek', 'crown', () => import('./vault.js').then(m=>m.specialShop())],
     ['Aukciósház', 'gavel', account ? () => import('./auction.js').then(m=>m.auction()) : click('account')],
     ['Szerezhető jutalmak', 'trophy', earnRewards],
     ['ArénaPass', 'crown', () => club(5)],
