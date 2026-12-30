@@ -1,4 +1,5 @@
 const files = [
+  "assets/dragon-king.webp",
   "index.html",
   "style.css",
   "app.webmanifest",
@@ -86,7 +87,7 @@ const files = [
 ]
 const scope = self.registration.scope
 const prefix = 'sakkarena:' + scope + ':'
-const version = prefix + '17'
+const version = prefix + '18'
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache => cache.addAll(files.map(path =>
     new Request(new URL(path, scope), {cache:'reload'})))))

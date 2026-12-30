@@ -53,7 +53,7 @@ export async function secretShop() {
       root.innerHTML = '<strong>◈ ' + coins + ' Arénaérme</strong>'
       ultraCard(root,{coins,owned,ultraSold},()=>render('shop'))
       const card = document.createElement('article')
-      card.innerHTML = '<strong>🐉 Sárkánykirály</strong><small>Animált profilkeret · meghívással</small><button class="secondary"></button>'
+      card.innerHTML = '<span class="dragonPreview" aria-hidden="true"></span><strong>Sárkánykirály</strong><small>Animált profilkeret · meghívással</small><button class="secondary"></button>'
       const buy = card.querySelector('button')
       buy.textContent = dragon ? 'Saját · aktív' : '250 000 Arénaérme'
       buy.disabled = dragon || coins < 250000

@@ -4303,10 +4303,20 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
   text-shadow:0 0 7px var(--crest);
 }
 .player .avatar.dragonKing { overflow:visible }
-.dragonKing::after {
-  content:"🐉"; position:absolute; inset:-5px; border-radius:50%; pointer-events:none;
-  font-size:19px; line-height:1; text-align:left; border:2px solid #65ffd2;
-  box-shadow:0 0 9px #42e7bd,inset 0 0 6px #f7bd4c; animation:dragonOrbit 9s linear infinite;
+.dragonKing::after, .dragonPreview {
+  background: url(./assets/dragon-king.webp) center/contain no-repeat;
+  pointer-events:none;
+  clip-path:polygon(0 0,40% 0,43% 4%,58% 0,76% 1%,88% 11%,97% 26%,100% 43%,100% 66%,89% 87%,69% 100%,32% 100%,10% 88%,0 66%,0 35%);
+  animation:dragonBreath 4.8s ease-in-out infinite alternate;
 }
-@keyframes dragonOrbit { to { transform:rotate(360deg) } }
-@media(prefers-reduced-motion:reduce) { .dragonKing::after,.galaxyRank { animation:none } }
+.dragonKing::after {
+  content:""; position:absolute; inset:-16%; z-index:1;
+}
+.dragonPreview { display:block; width:min(150px,85%); aspect-ratio:1; margin:8px auto }
+@keyframes dragonBreath {
+  from { transform:rotate(-3deg); filter:brightness(1) }
+  to { transform:rotate(4deg) scale(1.035); filter:brightness(1.24) }
+}
+@media(prefers-reduced-motion:reduce) {
+  .dragonKing::after,.dragonPreview,.galaxyRank { animation:none }
+}
