@@ -412,7 +412,12 @@ function player(id, color, data, fallback) {
       : 'Második játékos profiljának szerkesztése'
   const picture = root.querySelector('.portrait')
   portrait(picture, data?.avatar || 'q')
-  edit.classList.toggle('dragonKing', id === 'player' ? !!currentAccount()?.rewards?.dragon : !!data?.dragon)
+  const luxury = id === 'player' ? currentAccount()?.rewards?.specials : data?.specials
+  edit.classList.toggle('dragonKing', !luxury?.frame && (id === 'player' ? !!currentAccount()?.rewards?.dragon : !!data?.dragon))
+  for (const key of ['wolfKing','fireCrown']) edit.classList.toggle(key,luxury?.frame === key)
+  heading.classList.toggle('immortalName',luxury?.name === 'immortal')
+  edit.classList.toggle('seraphWing',luxury?.wings === 'seraph')
+  if (id === 'player') updateSky(luxury)
   if (id === 'player') {
     decorate(picture)
     if (preview?.border) {
@@ -490,6 +495,36 @@ function setIcon(id, name, label) {
   button.innerHTML = icon(name)
   button.title = button.ariaLabel = label
 }
+function updateSky(luxury) {
+  const sky = luxury?.sky === 'voidStar'
+  if (sky && !document.getElementById('starVortex')) {
+    const field = document.createElement('div')
+    field.id = 'starVortex'
+    field.ariaHidden = 'true'
+    for (let n=0;n<100;n++) {
+      const star = document.createElement('i')
+      star.style.setProperty('--angle', (n*137.5)+'deg')
+      star.style.animationDelay = (-n*0.173)+'s'
+      field.append(star)
+    }
+    document.body.prepend(field)
+  }
+  if (!sky) document.getElementById('starVortex')?.remove()
+  const eye = document.getElementById('oracle')
+  if (!eye && luxury?.eye === 'oracleEye') {
+    const el = document.createElement('span')
+    el.id='oracle'
+    el.ariaHidden='true'
+    document.getElementById('player').querySelector('.avatar').append(el)
+  } else if (luxury?.eye !== 'oracleEye') eye?.remove()
+}
+document.addEventListener('pointermove', e => {
+  const eye = document.getElementById('oracle')
+  if (!eye || reducedMotion.matches) return
+  const r = eye.getBoundingClientRect()
+  const angle = Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)
+  eye.style.setProperty('--look', Math.cos(angle)*4+'px,'+Math.sin(angle)*2+'px')
+},{passive:true})
 function myRank() {
   const rewards = currentAccount()?.rewards
   return rewards?.playCount >= 1000 ? {galaxy:true} : rewards?.rank
@@ -1043,11 +1078,14 @@ async function result(winner) {
     match.game.isCheckmate() && !match.timeout && match.options.mateEffect && !reducedMotion.matches
   if (celebrate) {
     const finished = match
-    const animation = winner === players.player && signedInPlayer()?.arena &&
-      currentAccount().rewards.royal?.eclipse !== false ? 'solarEclipse' : selectedMate(players.player)
+    const luxury = winner === players.player && currentAccount()?.rewards?.specials?.mate
+    const animation = luxury || (winner === players.player && signedInPlayer()?.arena &&
+      currentAccount().rewards.royal?.eclipse !== false ? 'solarEclipse' : selectedMate(players.player))
     if (animation) {
       const king = match.game.board().flat().find(p => p?.type === 'k' && p.color === match.game.turn())
-      await playMate(animation, king && board.center(king.square))
+      const stones = animation === 'medusaStone' ? match.game.board().flat()
+        .filter(p=>p?.color === match.game.turn()).map(p=>({...board.center(p.square),type:p.type})) : []
+      await playMate(animation, king && board.center(king.square), stones)
     } else {
       const flash = document.createElement('dialog')
       flash.id = 'mateFlash'

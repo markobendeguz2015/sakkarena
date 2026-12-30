@@ -1,3 +1,4 @@
+import { omega } from './solstice.js'
 import { treasures } from './treasures.js'
 import { relics } from './mosaic.js'
 import { models, rotateColor, signedSets, weeklySet } from './lots.js'
@@ -187,6 +188,7 @@ export function royalSets(wins, months = []) {
 }
 export const ultra = { id: 'ultra', name: 'U.L.T.R.A', wins: 0, finish: 'gem', light: '#ffdd75', dark: '#061c36', accent: '#00edff', glow: 0.24, limit: 1, price: 356000 }
 export const gifts = [
+  omega,
   ...treasures,
   ...relics,
   ultra,
@@ -264,7 +266,7 @@ export const arenaSet = {
   accent: '#41ffed',
 }
 
-export const copyBases = [...pieceSets, ...gifts, ...models.slice(2)]
+export const copyBases = [...pieceSets, ...gifts.filter(s=>s !== omega), ...models.slice(2)]
 export function copiedSet(id) {
   const match = typeof id === 'string' && /^cp([1-9]\d{0,2})-([a-zA-Z0-9]+)$/.exec(id)
   if (!match || +match[1] > 359) return

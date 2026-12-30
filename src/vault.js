@@ -1,3 +1,4 @@
+import { collection } from './solstice.js'
 import { chestIcon } from './chest-art.js'
 import { trials } from './mosaic.js'
 import { clubCall, currentAccount } from './account.js'
@@ -44,7 +45,7 @@ export async function secretShop() {
   const root = dialog.querySelector('section')
   async function render(op, fields) {
     try {
-      const { dragon, stock, coins, serials, owned, cfg, ultraSold } = await api(op, fields)
+      const { omegaSold, dragon, stock, coins, serials, owned, cfg, ultraSold } = await api(op, fields)
       const account = currentAccount()
       Object.assign(account.rewards, { dragon, coins, serials, owned })
       account.player.owned = owned
@@ -52,6 +53,7 @@ export async function secretShop() {
       document.dispatchEvent(new Event('arena:refresh'))
       root.innerHTML = '<strong>◈ ' + coins + ' Arénaérme</strong>'
       ultraCard(root,{coins,owned,ultraSold},()=>render('shop'))
+      specialCard(root,collection.at(-1),{coins,owned,omegaSold},()=>render('shop'))
       const card = document.createElement('article')
       card.innerHTML = '<span class="dragonPreview" aria-hidden="true"></span><strong>Sárkánykirály</strong><small>Animált profilkeret · meghívással</small><button class="secondary"></button>'
       const buy = card.querySelector('button')
@@ -229,4 +231,57 @@ export function vaultPanel(top, target) {
     }
     b.disabled = false
   }
+}
+
+function specialCard(root,s,data,refresh) {
+  const account = currentAccount()
+  const owned = data.owned?.includes(s.id)
+  const omega = s.id === 'omega'
+  const active = data.specials?.[s.slot] === s.id
+  const sold = omega && data.omegaSold
+  const price = s.price.toLocaleString('hu-HU') + ' ◈'
+  const card = document.createElement('article')
+  card.className = 'divine'
+  const art = omega ? '<span class="arenaPair" style="--gift:url(assets/sets/omega.webp)"><i></i><i></i></span>' :
+    '<span class="solArt '+s.id+'" aria-hidden="true"></span>'
+  card.innerHTML = art + '<strong>'+s.name+'</strong><small>Isteni · '+s.description+'</small><button class="secondary"></button>'
+  const button = card.querySelector('button')
+  button.textContent = owned ? omega ? 'Saját · Profil → Bábukészletek' : active ? 'Kikapcsolás' : 'Bekapcsolás' :
+    sold ? 'Elkelt' : price
+  button.disabled = !account || (owned ? omega : sold || data.coins < s.price)
+  button.onclick = async () => {
+    if (!owned && !confirm(s.name+' · Megveszed '+price+' összegért?')) return
+    button.disabled = true
+    try {
+      const result = await api(owned ? 'equipSpecial' : omega ? 'buy' : 'purchaseSpecial',
+        {item:s.id,price:s.price,enabled:!active})
+      Object.assign(account.rewards,result)
+      account.player.owned = result.owned
+      if (result.serials) account.player.serials = result.serials
+      document.dispatchEvent(new Event('arena:refresh'))
+    } catch { alert('Nem sikerült. Ellenőrizd a készletet és az egyenlegedet.') }
+    await refresh()
+  }
+  root.append(card)
+}
+
+export function specialShop() {
+  const dialog = document.createElement('dialog')
+  dialog.className = 'rareShop solShop'
+  dialog.innerHTML = '<button class="secondary">Bezárás</button><h2>Új évi különlegességek</h2><p></p><section></section>'
+  document.body.append(dialog)
+  dialog.onclose = () => dialog.remove()
+  dialog.querySelector('button').onclick = () => dialog.close()
+  dialog.showModal()
+  const root = dialog.querySelector('section'), info = dialog.querySelector('p')
+  async function render() {
+    try {
+      const account = currentAccount()
+      const data = account ? await api('specials') : {}
+      info.textContent = account ? 'Egyenleg · '+data.coins.toLocaleString('hu-HU')+' Arénaérme' : 'Vásárláshoz jelentkezz be.'
+      root.replaceChildren()
+      for (const item of collection) specialCard(root,item,data,render)
+    } catch { info.textContent = 'A bolt most nem érhető el.' }
+  }
+  render()
 }

@@ -135,7 +135,7 @@ export function rareMove(board, move, set, golden = false) {
 }
 
 // A separate top-layer canvas works both above the shop preview and before the result dialog.
-export async function playMate(id, origin) {
+export async function playMate(id, origin, stones = []) {
   if (reduced() || document.getElementById('mateStage')) return
   const stage = document.createElement('dialog')
   stage.id = 'mateStage'
@@ -160,6 +160,49 @@ export async function playMate(id, origin) {
   const tone = colors[id]
   const tau = Math.PI * 2
   layer(stage, duration, (c, w, h, t) => {
+    if (id === 'zeusBolt' || id === 'medusaStone') {
+      c.globalAlpha = Math.min(1,t*6,(1-t)*5)
+      c.fillStyle = id === 'zeusBolt' ? '#130d42a0' : '#062b2699'
+      c.fillRect(0,0,w,h)
+      if (id === 'zeusBolt') {
+        c.shadowBlur=18
+        c.shadowColor='#69bfff'
+        for(let i=0;i<5;i++) {
+          const x=w*(i+.5)/5
+          c.beginPath()
+          c.moveTo(x,0)
+          for(let j=1;j<=25;j++) {
+            const f=j/25
+            c.lineTo(x+(origin.x-x)*f+Math.sin(j*83+i+t*29)*35*(1-f),origin.y*f)
+          }
+          c.lineWidth=5
+          c.strokeStyle='#7d89ff'
+          c.stroke()
+          c.lineWidth=2
+          c.strokeStyle='#fff'
+          c.stroke()
+        }
+      } else {
+        const size=Math.max(22,Math.min(w/9,h/10,78))
+        c.textAlign='center'
+        c.textBaseline='middle'
+        c.font=size+'px serif'
+        for(const [i,p] of stones.entries()) {
+          if(t < i*.021) break
+          const rock=c.createLinearGradient(p.x-size/3,p.y-size/2,p.x+size/3,p.y+size/2)
+          for (let j=0;j<=12;j++) rock.addColorStop(j/12,['#effff9','#afbfb9','#536462','#81958c'][j%4])
+          c.fillStyle=rock
+          c.shadowBlur=10
+          c.shadowColor='#60ffc3'
+          c.strokeStyle='#142d26'
+          c.lineWidth=3
+          const glyph='♚♛♜♝♞♟'['kqrbnp'.indexOf(p.type)]
+          c.strokeText(glyph,p.x,p.y)
+          c.fillText(glyph,p.x,p.y)
+        }
+      }
+      return
+    }
     const unit = Math.min(w, h, 850)
     const travel = Math.min(1, t * 2.4) ** 2
     c.translate(

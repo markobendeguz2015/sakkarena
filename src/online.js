@@ -290,6 +290,7 @@ export class OnlineGame {
       if (this.seat.opponentRank) this.remoteProfile.customRank = this.seat.opponentRank
       if (this.seat.opponentFounder) this.remoteProfile.founder = true
       if (this.seat.opponentDragon) this.remoteProfile.dragon = true
+      if (this.seat.opponentSpecials) this.remoteProfile.specials = this.seat.opponentSpecials
       this.remoteVersion = message.version
       this.changed(null, 'profile')
     }

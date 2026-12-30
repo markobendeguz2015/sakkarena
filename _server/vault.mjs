@@ -1,3 +1,4 @@
+import { omega, collection } from '../src/solstice.js'
 import { treasury } from './treasury.mjs'
 import { treasures } from '../src/treasures.js'
 import { previewBox } from './mosaic.mjs'
@@ -36,6 +37,23 @@ export function vault(db, ops, read, write, now, ErrorType) {
         throw new ErrorType(status)
       }
       const d = read(id)
+      if (b.op === 'specials' || b.op === 'equipSpecial' || b.op === 'purchaseSpecial') {
+        if (b.op !== 'specials') {
+          const s = collection.find(x => x.id === b.item && x.id !== 'omega')
+          if (!s) fail(400)
+          if (b.op === 'purchaseSpecial') {
+            if (d.owned.includes(s.id) || b.price !== s.price || d.coins < s.price) fail()
+            d.coins -= s.price
+            d.owned.push(s.id)
+            mail(d,'Új évi különlegességek · ' + s.name,now())
+          }
+          if (!d.owned.includes(s.id)) fail(403)
+          d.specials ??= {}
+          d.specials[s.slot] = b.op === 'equipSpecial' && b.enabled === false ? null : s.id
+          write(id,d)
+        }
+        return {coins:d.coins, owned:d.owned, specials:d.specials || {}, omegaSold:d.omegaSold}
+      }
       if (b.op === 'language') {
         if (!['hu','en','zh'].includes(b.language)) fail(400)
         d.language = b.language
@@ -75,7 +93,7 @@ export function vault(db, ops, read, write, now, ErrorType) {
           mail(d, 'Sárkánykirály · Aktív profilkeret', now())
           write(id,d)
         }
-        const publicSale = b.op === 'buy' && [prism, ultra, ...treasures].find(s => s.id === b.item)
+        const publicSale = b.op === 'buy' && [omega, prism, ultra, ...treasures].find(s => s.id === b.item)
         if (!publicSale && !admin && !d.secretAccess) fail(403)
         if (b.op === 'buy' && b.item !== 'dragon') {
           const s = publicSale || editions.find((s) => s.id === b.item)
@@ -91,7 +109,7 @@ export function vault(db, ops, read, write, now, ErrorType) {
           write(id, d)
           if (publicSale) return {coins:d.coins, owned:d.owned,serials:d.serials}
         }
-        return { dragon: !!d.dragon, ultraSold: d.ultraSold, stock: stock(), coins: d.coins, serials: d.serials || {}, owned: d.owned, cfg }
+        return { omegaSold:d.omegaSold, dragon: !!d.dragon, ultraSold: d.ultraSold, stock: stock(), coins: d.coins, serials: d.serials || {}, owned: d.owned, cfg }
       }
       if (!admin) fail(403)
       const text = (v, max) => typeof v === 'string' && v.trim() && v.length <= max && !/[<>]/.test(v)

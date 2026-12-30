@@ -8,6 +8,7 @@ import { models, weeklySet } from './lots.js'
 import { holidaySets } from './holiday.js'
 
 function source(set) {
+  if (set.id === 'omega') return 'Új évi különlegességek'
   if (set === prism) return tr('Arénabolt')
   if (set.id === 'evolving' || set.id.startsWith('royal')) return 'Alapítói'
   if (set.copy) return set.rarity

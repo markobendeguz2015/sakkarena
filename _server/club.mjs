@@ -58,6 +58,7 @@ export function club(db, now, ErrorType, owner) {
     week(data)
     prepare(data)
     data.odds = special.settings().odds
+    data.omegaSold = !!db.prepare("SELECT 1 FROM editions WHERE kind='omega'").get()
     data.prismSold = !!db.prepare("SELECT 1 FROM editions WHERE kind='prism' AND serial=2").get()
     if (owner && db.prepare('SELECT 1 FROM players WHERE id=? AND address=?').get(id,owner)) {
       data.dragon = true

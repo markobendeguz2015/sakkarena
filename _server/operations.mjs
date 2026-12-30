@@ -420,6 +420,10 @@ export function operations(db, now, ErrorType, owner, read, write) {
       }
     },
     hidden: () => !!get('stealth'),
+    appearance: (id) => {
+      const {frame,name,wings} = read(id).specials || {}
+      return frame || name || wings ? {frame,name,wings} : undefined
+    },
     dragon: (id) => !!read(id).dragon,
     rank: (id) => {
       const d = read(id)

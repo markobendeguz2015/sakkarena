@@ -4320,3 +4320,42 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 @media(prefers-reduced-motion:reduce) {
   .dragonKing::after,.dragonPreview,.galaxyRank { animation:none }
 }
+
+.rareShop .divine {
+  border-color:#ffdb91; color:#ffedc5; align-content:space-between;
+  background:linear-gradient(125deg,#ffc95f14 20%,#fff5cd38 36%,transparent 50%) 0 0/250% 100%,linear-gradient(150deg,#493349,#151125);
+  animation:divineLight 7s ease infinite;
+}
+.divine small { color:#f1ecef }
+.divine button { width:100% }
+@keyframes divineLight { 55%,100% {background-position:120% 0,0 0} }
+.solArt,.avatar.wolfKing::after,.avatar.fireCrown::after,.immortalName::before,.avatar.seraphWing::before {
+  background:url(assets/solstice.webp) 0 0 / 200% 200% no-repeat;
+  display:block;pointer-events:none;aspect-ratio:1;content:"";
+}
+.solArt {width:94px;display:grid;place-items:center;font-size:56px}
+.solArt.fireCrown,.avatar.fireCrown::after {background-position:100% 0}
+.solArt.immortal,.immortalName::before {background-position:100% 100%}
+.solArt.seraph,.avatar.seraphWing::before {background-position:0 100%}
+.solArt.zeusBolt,.solArt.medusaStone {background:none;filter:drop-shadow(0 0 10px #87dfff)}
+.solArt.zeusBolt::before {content:"ϟ";font:bold 84px serif}
+.solArt.medusaStone::before {content:"♛";color:#adcac1;text-shadow:0 3px #497868}
+.player .avatar:is(.wolfKing,.fireCrown,.seraphWing) {overflow:visible}
+.avatar:is(.wolfKing,.fireCrown)::after {position:absolute;inset:-30% -20% -10%;z-index:2;animation:dragonBreath 3s alternate infinite}
+.avatar.seraphWing::before {position:absolute;inset:-38%;animation:wingBeat 3s alternate infinite}
+@keyframes wingBeat {to{transform:scaleX(.88) translateY(-6%)}}
+.player h2.immortalName {border:1px solid #c0c6d6;border-radius:9px;padding:3px 6px;background:linear-gradient(#393844,#090811);color:silver}
+.immortalName::before {width:1.35em;display:inline-block;vertical-align:middle}
+.solArt.oracleEye,#oracle {background:radial-gradient(ellipse,#543a88,#180932 70%);border:2px solid gold;border-radius:75% 15%;transform:rotate(45deg)}
+.solArt.oracleEye{width:63px;margin:15px}
+#oracle {display:grid;place-items:center;position:absolute;right:-5px;bottom:-6px;z-index:4;width:21px;height:21px;pointer-events:none}
+.solArt.oracleEye::before,#oracle::before {content:"";width:64%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 30% 26%,white 6%,transparent 10%),radial-gradient(#000 35%,cyan 40%,#5a34b1);transform:rotate(-45deg) translate(var(--look,0px,0px))}
+#starVortex {position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 80% 28%,#000 7%,#fee7b5 7.5%,#df774a 8%,#452464 11%,#141335 31%,#08071a 70%)}
+#starVortex i {position:absolute;left:80%;top:28%;width:3px;height:3px;background:white;box-shadow:0 0 5px #fff;border-radius:50%;transform:rotate(var(--angle)) translateX(45vmax);animation:consume 11s linear infinite}
+@keyframes consume {from{transform:rotate(var(--angle)) translateX(100vmax)}to{transform:rotate(calc(var(--angle) + 360deg)) translateX(5vmax) scale(0)}}
+.solArt.voidStar {background:radial-gradient(circle,#000 34%,#fff7c0 36%,#ed7845 40%,#803bb7 49%,transparent 70%)}
+@media(prefers-reduced-motion:reduce){
+  .rareShop .divine,.avatar:is(.wolfKing,.fireCrown)::after,.avatar.seraphWing::before,#starVortex i {animation:none}
+}
+.solShop h2 {margin-top:16px}
+.rareShop .divine button:disabled {opacity:.85;color:#ffdda0}
