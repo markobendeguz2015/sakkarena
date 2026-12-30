@@ -8,16 +8,19 @@ export function verifyPin(verifier, pin) {
   return timingSafeEqual(scryptSync(pin,salt,32), Buffer.from(hash,'hex'))
 }
 
-const ids = new Set([...pieceSets,...gifts].map(s=>s.id))
+const ids = new Set([...pieceSets,...gifts].map(s=>s.id).concat('prism'))
 export function liveEconomy(db, owner) {
   const people = []
   let total = 0
   for (const row of db.prepare(`SELECT p.address, json_extract(p.data,'$.name') AS name,
     json_extract(p.data,'$.wins') AS wins, json_extract(c.data,'$.coins') AS coins,
-    json_extract(c.data,'$.owned') AS owned FROM players p LEFT JOIN cosmetics c ON c.player=p.id`).iterate()) {
+    json_extract(c.data,'$.owned') AS owned, json_extract(c.data,'$.legacy') AS legacy FROM players p LEFT JOIN cosmetics c ON c.player=p.id`).iterate()) {
     const sets = new Set(pieceSets.filter(s=>s.wins <= (row.wins || 0)).map(s=>s.id))
     for (const id of JSON.parse(row.owned || '[]')) if (ids.has(id) || copiedSet(id) || weeklySet(id)) sets.add(id)
-    if (owner && row.address === owner) sets.add(arenaSet.id).add(founderSet.id)
+    if (owner && row.address === owner) {
+      sets.add(arenaSet.id).add(founderSet.id).add('prism').add('evolving')
+      for (const month of JSON.parse(row.legacy || '[]')) sets.add('royal'+month)
+    }
     total += row.coins || 0
     people.push({name: row.name || 'Játékos', coins:row.coins || 0, sets:sets.size})
   }

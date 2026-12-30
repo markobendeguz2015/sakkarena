@@ -121,7 +121,7 @@ export function studio({
         const name = str(b.name, 22)
         if (
           !/^[\p{L}\d -]+$/u.test(name) ||
-          /alapító|admin|fejlesztő|tulajdonos/i.test(name) ||
+          /galaxis|alapító|admin|fejlesztő|tulajdonos/i.test(name) ||
           ![b.a, b.b].every((c) => typeof c === 'string' && /^#[a-f0-9]{6}$/i.test(c))
         )
           fail()

@@ -37,8 +37,9 @@ export function hub(modal, player, back, tab = 0) {
       `<div class="taskLine">${label} <b>${n >= goal ? '✓' : (n || 0) + ' / ' + goal}</b></div><progress value="${n || 0}" max="${goal}"></progress>`
     let html = ''
     if (tab === 0) {
-      html = `<article><strong>${escape(player.name)} ${rankBadge(wins, account?.player.arena, d.rank ?? account?.rewards?.rank)}</strong>
+      html = `<article><strong>${escape(player.name)} ${rankBadge(wins, account?.player.arena, (d.playCount >= 1000 ? {galaxy:true} : d.rank ?? account?.rewards?.rank))}</strong>
  ${account?.player.arena ? '<small>' + wins + ' győzelem</small>' : next ? task('Következő rang · ' + next[1], wins, next[0]) : '<p>Elérted a legmagasabb rangot!</p>'}
+ ${task('Galaxis · befejezett partik', d.playCount, 1000)}
  <details id="rankLevels"><summary>Rangtáblázat</summary><table class="rankTable"><thead><tr><th>Rang</th><th>Győzelem</th></tr></thead><tbody>${ranks.map(([n]) => '<tr><td>' + rankBadge(n) + '</td><td>' + n + '</td></tr>').join('')}</tbody></table></details></article>`
       if (account && state)
         html += `<article id="runs"><h3>🔥 ${d.run || 0} győzelem zsinórban</h3>
@@ -95,7 +96,7 @@ export function hub(modal, player, back, tab = 0) {
     } else if (tab === 4) {
       const w = d.week || {}
       html = `<article id="weekly">${task('Lejátszott partik', w.games, 15)}${task('Győzelmek', w.wins, 10)}
-        <strong>Minden teljesített célért egy kincsesláda jár.</strong>
+        <strong>Minden teljesített célért egy kincsesláda jár.${w.joker ? ' Joker ×2 · ' + (w.joker === 'wins' ? 'Győzelmek' : 'Lejátszott partik') : ''}</strong>
         <small>Gép ellen, gyors- és versenypartikban is teljesíthető. A számlálók hétfőn 0 órakor indulnak újra budapesti idő szerint.</small></article>`
       const q = d.weekly
       if (q)

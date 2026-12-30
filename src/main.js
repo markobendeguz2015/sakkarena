@@ -209,7 +209,8 @@ function draw(move) {
     },
     move,
   )
-  if (move && match.options.animate) rareMove(board, move, currentSets()[move.color])
+  if (move && match.options.animate) rareMove(board, move, currentSets()[move.color],
+    signedInPlayer()?.arena && move.color === match.options.side && currentAccount().rewards.royal?.trail !== false)
 }
 function clearSelection() {
   selected = null
@@ -324,7 +325,7 @@ function setupCollection(second = false) {
     online?.sync()
     renderPlayers()
     draw()
-  })
+  }, currentAccount()?.rewards.legacy)
 }
 function showProfile(second = false) {
   const who = second ? players.local : players.player
@@ -343,7 +344,7 @@ function showProfile(second = false) {
   )
   setupCollection(second)
   showcase(who, icon, second)
-  const badge = rankBadge(who.wins, who.arena, second ? null : currentAccount()?.rewards?.rank)
+  const badge = rankBadge(who.wins, who.arena, second ? null : myRank())
   $('preview').parentElement.insertAdjacentHTML(
     'afterend',
     '<div class="profileRank">' + (badge || 'Réz rang · még ' + (10 - who.wins) + ' győzelem') + '</div>',
@@ -381,7 +382,10 @@ function player(id, color, data, fallback) {
     heading.classList.add('royalName')
     const crown = document.createElement('span')
     crown.className = 'ownerCrown'
-    crown.textContent = '♛'
+    const royal = currentAccount().rewards.royal
+    crown.textContent = royal?.crest || '♛'
+    crown.classList.add('founderShield')
+    crown.style.setProperty('--crest', royal?.color || '#ffdc82')
     heading.prepend(crown, ' ')
     heading.title += ' · Tulajdonos'
   }
@@ -390,7 +394,7 @@ function player(id, color, data, fallback) {
     rankBadge(
       data?.wins,
       id === 'player' ? signedInPlayer()?.arena : data?.founder,
-      id === 'player' ? currentAccount()?.rewards?.rank : data?.customRank,
+      id === 'player' ? myRank() : data?.customRank,
     )
   if (badge) {
     const name = document.createElement('span')
@@ -408,6 +412,7 @@ function player(id, color, data, fallback) {
       : 'Második játékos profiljának szerkesztése'
   const picture = root.querySelector('.portrait')
   portrait(picture, data?.avatar || 'q')
+  edit.classList.toggle('dragonKing', id === 'player' ? !!currentAccount()?.rewards?.dragon : !!data?.dragon)
   if (id === 'player') {
     decorate(picture)
     if (preview?.border) {
@@ -485,6 +490,11 @@ function setIcon(id, name, label) {
   button.innerHTML = icon(name)
   button.title = button.ariaLabel = label
 }
+function myRank() {
+  const rewards = currentAccount()?.rewards
+  return rewards?.playCount >= 1000 ? {galaxy:true} : rewards?.rank
+}
+document.addEventListener('arena:refresh', () => { if (typeof match !== 'undefined' && match) renderPlayers() })
 function renderPlayers() {
   const { side, mode } = match.options
   const local = mode === 'local'
@@ -1033,7 +1043,8 @@ async function result(winner) {
     match.game.isCheckmate() && !match.timeout && match.options.mateEffect && !reducedMotion.matches
   if (celebrate) {
     const finished = match
-    const animation = selectedMate(players.player)
+    const animation = winner === players.player && signedInPlayer()?.arena &&
+      currentAccount().rewards.royal?.eclipse !== false ? 'solarEclipse' : selectedMate(players.player)
     if (animation) {
       const king = match.game.board().flat().find(p => p?.type === 'k' && p.color === match.game.turn())
       await playMate(animation, king && board.center(king.square))

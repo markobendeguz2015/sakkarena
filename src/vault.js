@@ -1,26 +1,29 @@
 import { chestIcon } from './chest-art.js'
 import { trials } from './mosaic.js'
 import { clubCall, currentAccount } from './account.js'
-import { editions, ultra } from './piece-sets.js'
+import { prism, editions, ultra } from './piece-sets.js'
 import { revealChest } from './prize-view.js'
 const api = (op, fields = {}) => clubCall('vault', { op, ...fields })
 const optionList = editions.map((s) => '<option value="' + s.id + '">' + s.name + '</option>').join('')
-export function ultraCard(root,data,refresh) {
+export function ultraCard(root,data,refresh,set=ultra) {
+  const special = set === prism
+  const sold = special ? data.prismSold : data.ultraSold
+  const price = special ? '200 000' : '356 000'
   const account=currentAccount()
-  const owned=data.owned?.includes(ultra.id)
+  const owned=data.owned?.includes(set.id) || (special && account?.player.arena)
   const button=document.createElement('button')
   button.type='button'
   button.className='ultraCard'
-  button.innerHTML=`<span class="arenaPair" style="--gift:url(assets/sets/ultra.webp)"><i></i><i></i></span>
-    <span><strong>U.L.T.R.A</strong><small>Mágikus · 001/001</small>
-    <b>${owned?'Saját készlet':data.ultraSold?'Elkelt':'356 000 Arénaérme'}</b></span>`
-  button.disabled=!account||owned||data.ultraSold||data.coins<ultra.price
+  button.innerHTML=`<span class="arenaPair" style="--lot-hue:${set.hue || 0}deg;--gift:url(assets/sets/${set.model || set.id}.webp)"><i></i><i></i></span>
+    <span><strong>${set.name}</strong><small>${special ? 'Speciális · '+(account?.player.arena?'001/002':'002/002') : 'Mágikus · 001/001'}</small>
+    <b>${owned?'Saját készlet':sold?'Elkelt':price+' Arénaérme'}</b></span>`
+  button.disabled=!account||owned||sold||data.coins<set.price
   button.onclick=async e=>{
     e.stopPropagation()
-    if(!confirm('Megveszed az egyetlen U.L.T.R.A készletet 356 000 Arénaérméért?'))return
+    if(!confirm(set.name+' · Megveszed '+price+' Arénaérméért?'))return
     button.disabled=true
     try {
-      const result=await api('buy',{item:ultra.id,price:ultra.price})
+      const result=await api('buy',{item:set.id,price:set.price})
       Object.assign(account.rewards,result)
       Object.assign(account.player,{owned:result.owned,serials:result.serials})
       document.dispatchEvent(new Event('arena:refresh'))
@@ -41,14 +44,25 @@ export async function secretShop() {
   const root = dialog.querySelector('section')
   async function render(op, fields) {
     try {
-      const { stock, coins, serials, owned, cfg, ultraSold } = await api(op, fields)
+      const { dragon, stock, coins, serials, owned, cfg, ultraSold } = await api(op, fields)
       const account = currentAccount()
-      Object.assign(account.rewards, { coins, serials, owned })
+      Object.assign(account.rewards, { dragon, coins, serials, owned })
       account.player.owned = owned
       account.player.serials = serials
       document.dispatchEvent(new Event('arena:refresh'))
       root.innerHTML = '<strong>◈ ' + coins + ' Arénaérme</strong>'
       ultraCard(root,{coins,owned,ultraSold},()=>render('shop'))
+      const card = document.createElement('article')
+      card.innerHTML = '<strong>🐉 Sárkánykirály</strong><small>Animált profilkeret · meghívással</small><button class="secondary"></button>'
+      const buy = card.querySelector('button')
+      buy.textContent = dragon ? 'Saját · aktív' : '250 000 Arénaérme'
+      buy.disabled = dragon || coins < 250000
+      buy.onclick = () => {
+        if (!confirm('Megveszed a Sárkánykirályt 250 000 Arénaérméért?')) return
+        buy.disabled = true
+        render('buy',{item:'dragon',price:250000})
+      }
+      root.append(card)
       for (const s of editions) {
         const left = stock.find((x) => x.id === s.id).left
         const tier = cfg.tiers[cfg.labels[s.id]]

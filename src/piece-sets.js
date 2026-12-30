@@ -167,6 +167,24 @@ export const editions = [
   limit: i === 10 ? 100 : 1,
   price: i === 10 ? 2500 : 10000,
 }))
+export const prism = {
+  id:'prism', name:'Prizma', price:200000, limit:2, rarity:'Speciális',
+  model:'diamond', hue:104, finish:'gem', light:'#ccfff4', dark:'#502097', accent:'#ff86df', glow:0.31,
+}
+export function royalSets(wins, months = []) {
+  const level = Math.floor((wins || 0) / 25)
+  function jewel(id, name, model, hue, rarity, glow) {
+    return { id, name, model, hue, rarity, finish:'gem', glow,
+      light:rotateColor('#ffdc94',hue), dark:rotateColor('#76195a',hue), accent:rotateColor('#ff7937',hue) }
+  }
+  return [prism, jewel('evolving','Főnix · ' + (level+1) + '. szint','grandmaster',
+    (level*71)%360, 'Fejlődő · még ' + (25 - (wins || 0)%25) + ' győzelem', Math.min(.5,.08+level*.045)),
+    ...months.map(month => {
+      const index = Number(month.slice(0,4))*12 + Number(month.slice(5))
+      return jewel('royal'+month,'Királyi örökség · '+month,
+        ['founder','arena','emerald','amethyst'][index%4],(index*137)%360,'Alapítói · 001/001',.32)
+    })]
+}
 export const ultra = { id: 'ultra', name: 'U.L.T.R.A', wins: 0, finish: 'gem', light: '#ffdd75', dark: '#061c36', accent: '#00edff', glow: 0.24, limit: 1, price: 356000 }
 export const gifts = [
   ...treasures,
@@ -266,6 +284,9 @@ export function highestSet(wins) {
 }
 
 export function chosenSet(id, wins, arena = false, owned = []) {
+  if (id === 'prism' && (arena || owned.includes(id))) return prism
+  if (arena && (id === 'evolving' || /^royal\d{4}-\d{2}$/.test(id)))
+    return royalSets(wins, [id.slice(5)]).find(s => s.id === id)
   if (owned.includes(id) && copiedSet(id)) return copiedSet(id)
   if (owned.includes(id) && weeklySet(id)) return weeklySet(id)
   if (owned.includes(id) && gifts.some((s) => s.id === id)) return gifts.find((s) => s.id === id)

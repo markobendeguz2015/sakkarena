@@ -1,7 +1,7 @@
 import { weeklySet } from './lots.js'
 import { holidaySets } from './holiday.js'
 import {
-  exoticSets,
+  royalSets, prism, exoticSets,
   gifts,
   founderSet,
   arenaSet,
@@ -38,7 +38,7 @@ export function unlockNotice(player) {
 
 // The picker can be opened from settings or from either profile. Keep the
 // existing form (including unsaved text, file selection and focus) on return.
-export function collectionButton(button, player, icon, save) {
+export function collectionButton(button, player, icon, save, legacy) {
   function summary() {
     const set = activeSet(player)
     button.style.setProperty('--shine', set.accent)
@@ -58,7 +58,8 @@ export function collectionButton(button, player, icon, save) {
     const wins = player.wins
     const next = nextSet(player)
     const sets = [
-      ...(player.arena ? [founderSet, arenaSet] : []),
+      ...(player.arena ? [...royalSets(wins,legacy),founderSet, arenaSet] :
+        player.owned?.includes('prism') ? [prism] : []),
       ...(player.owned || []).map(copiedSet).filter(Boolean),
       ...(player.owned || []).map(weeklySet).filter(Boolean),
       ...gifts.filter((s) => player.owned?.includes(s.id)),
@@ -79,7 +80,7 @@ export function collectionButton(button, player, icon, save) {
             const locked = lockedFor(player, set)
             return `<button type="button" class="setCard" data-set="${set.id}" style="--shine:${set.accent}" ${locked ? 'disabled' : ''}>
             ${icon(locked ? 'lock' : 'check')}${preview(set)}
-            <strong>${set.name}</strong><small>${set.rarity ? set.rarity + (set.limit ? ' · 001/001' : '') : (set.limit ? (set.id === 'ultra' ? 'Mágikus · ' : set.signed ? '♛ Alapítói aláírás · ' : set.model ? 'Aukció · ' : 'Speciális · ')+(player.serials?.[set.id]||'') : holidaySets.includes(set) ? 'Karácsonyi' : exoticSets.includes(set) ? 'Exotikus' : ['eclipse', 'nebula'].includes(set.id) ? 'Titkos' : player.owned?.includes(set.id) ? 'Ajándék' : [arenaSet, founderSet].includes(set) ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet')}</small>
+            <strong>${set.name}</strong><small>${set === prism ? "Speciális · " + (player.arena ? "001/002" : "002/002") : set.rarity ? set.rarity + (set.limit ? ' · 001/001' : '') : (set.limit ? (set.id === 'ultra' ? 'Mágikus · ' : set.signed ? '♛ Alapítói aláírás · ' : set.model ? 'Aukció · ' : 'Speciális · ')+(player.serials?.[set.id]||'') : holidaySets.includes(set) ? 'Karácsonyi' : exoticSets.includes(set) ? 'Exotikus' : ['eclipse', 'nebula'].includes(set.id) ? 'Titkos' : player.owned?.includes(set.id) ? 'Ajándék' : [arenaSet, founderSet].includes(set) ? 'Exkluzív' : set.wins ? set.wins + ' győzelem' : 'Kezdőkészlet')}</small>
           </button>`
           })
           .join('')}

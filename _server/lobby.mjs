@@ -105,6 +105,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
       pieceSet: typeof msg.pieceSet === 'string' ? msg.pieceSet.slice(0, 20) : undefined,
     }
     player.info = {
+      dragon: player.founder || (player.identity?.registered && community?.ops?.dragon?.(player.identity.id)) || undefined,
       customRank: player.identity?.registered ? community?.ops?.rank?.(player.identity.id) : undefined,
       ...(player.founder && { founder: true }),
       id: player.id,
@@ -246,6 +247,7 @@ export function attachLobby(server, origins, { offerMs = 30000, reconnectMs = 12
         opponent: people[1 - i].info.name,
         opponentRank: people[1 - i].info.customRank,
         opponentFounder: people[1 - i].info.founder,
+        opponentDragon: people[1 - i].info.dragon,
         name: p.info.name,
         minutes: offer.minutes,
       })

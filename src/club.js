@@ -161,6 +161,7 @@ export function clubPanels(modal, back) {
       amount: Number(find('#amount').value),
     })
     dashboard(find, reward)
+    royalPanel(find(".overview"))
     personalPanel(target)
     vaultPanel(find('.overview'),target)
     designPanel(
@@ -335,5 +336,59 @@ function personalPanel(target) {
       cancel.disabled = false
       await refresh()
     }
+  }
+}
+
+function royalPanel(root) {
+  const account = currentAccount()
+  const data = account.rewards
+  const prefs = data.royal || {}
+  const box = document.createElement('details')
+  box.innerHTML = `<summary>♛ Királyi jutalmak</summary>
+    <p>Királyi örökség · ${data.legacy?.[0] || ''} · 1/1</p>
+    <small>A havi készletedet, a Prizmát és a 25 győzelmenként fejlődő Főnixet a profilod bábukészleteinél találod.</small>
+    <label>Alapítói címer<select><option>♛</option><option>♞</option><option>♜</option><option>♚</option></select></label>
+    <label>Szín<input type="color"></label>
+    <label class="switch">Győzelmi nyom<input type="checkbox"></label>
+    <label class="switch">Napfogyatkozás mattnál<input type="checkbox"></label>
+    <button class="secondary">Mentés</button><output></output>
+    <h3>Jokerkártya</h3><small>Hetente egy feladat ládajutalmát duplázhatod meg a teljesítés előtt.</small>
+    <button class="secondary">15 parti · 2 láda</button>
+    <button class="secondary">10 győzelem · 2 láda</button><output></output>`
+  root.append(box)
+  const [color, trail, eclipse] = box.querySelectorAll('input')
+  const crest = box.querySelector('select')
+  const [save, games, wins] = box.querySelectorAll('button')
+  const [status, message] = box.querySelectorAll('output')
+  color.value = prefs.color || '#ffdc82'
+  crest.value = prefs.crest || '♛'
+  trail.checked = prefs.trail !== false
+  eclipse.checked = prefs.eclipse !== false
+  function preview() {
+    crest.style.color = color.value
+    crest.style.fontSize = '24px'
+  }
+  color.oninput = preview
+  preview()
+  action(save,status,async () => {
+    const result = await clubCall('admin',{op:'royal',color:color.value,crest:crest.value,trail:trail.checked,eclipse:eclipse.checked})
+    account.rewards.royal = result.royal
+    document.dispatchEvent(new Event('arena:refresh'))
+    status.textContent = 'Elmentve'
+  })
+  function update(w = {}) {
+    games.disabled = !!w.joker || w.games >= 15
+    wins.disabled = !!w.joker || w.wins >= 10
+    message.textContent = w.joker ? 'Heti választás · ' + (w.joker === 'games' ? '15 parti' : '10 győzelem') : ''
+  }
+  update(data.week)
+  for (const button of [games,wins]) button.onclick = async () => {
+    if (!confirm('Erre használod a heti Jokerkártyát? ' + button.textContent)) return
+    games.disabled = wins.disabled = true
+    try {
+      const result = await clubCall('admin',{op:'royal',joker:button === games ? 'games' : 'wins'})
+      account.rewards.week = result.week
+      update(result.week)
+    } catch { message.textContent = 'Nem sikerült. Ellenőrizd a heti feladatokat.' }
   }
 }

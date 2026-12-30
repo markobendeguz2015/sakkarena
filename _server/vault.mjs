@@ -1,7 +1,7 @@
 import { treasury } from './treasury.mjs'
 import { treasures } from '../src/treasures.js'
 import { previewBox } from './mosaic.mjs'
-import { editions, ultra } from '../src/piece-sets.js'
+import { prism, editions, ultra } from '../src/piece-sets.js'
 import { mail } from './hub.mjs'
 import { randomInt } from 'node:crypto'
 
@@ -67,12 +67,21 @@ export function vault(db, ops, read, write, now, ErrorType) {
           left: s.limit - db.prepare('SELECT count(*) n FROM editions WHERE kind=?').get(s.id).n,
         }))
       if (['shop', 'buy'].includes(b.op)) {
-        const publicSale = b.op === 'buy' && [ultra, ...treasures].find(s => s.id === b.item)
+        if (b.op === 'buy' && b.item === 'dragon') {
+          if (!d.secretAccess) fail(403)
+          if (d.dragon || b.price !== 250000 || d.coins < 250000) fail()
+          d.coins -= 250000
+          d.dragon = true
+          mail(d, 'Sárkánykirály · Aktív profilkeret', now())
+          write(id,d)
+        }
+        const publicSale = b.op === 'buy' && [prism, ultra, ...treasures].find(s => s.id === b.item)
         if (!publicSale && !admin && !d.secretAccess) fail(403)
-        if (b.op === 'buy') {
+        if (b.op === 'buy' && b.item !== 'dragon') {
           const s = publicSale || editions.find((s) => s.id === b.item)
           if (!s || b.price !== s.price || d.coins < s.price || d.owned.includes(s.id)) fail()
-          const serial = db.prepare('SELECT count(*) n FROM editions WHERE kind=?').get(s.id).n + 1
+          if (s === prism && (d.serials?.prism || d.prismSold)) fail()
+          const serial = s === prism ? 2 : db.prepare('SELECT count(*) n FROM editions WHERE kind=?').get(s.id).n + 1
           if (serial > s.limit) fail()
           db.prepare('INSERT INTO editions VALUES(?,?,?)').run(s.id, serial, id)
           d.coins -= s.price
@@ -82,7 +91,7 @@ export function vault(db, ops, read, write, now, ErrorType) {
           write(id, d)
           if (publicSale) return {coins:d.coins, owned:d.owned,serials:d.serials}
         }
-        return { ultraSold: d.ultraSold, stock: stock(), coins: d.coins, serials: d.serials || {}, owned: d.owned, cfg }
+        return { dragon: !!d.dragon, ultraSold: d.ultraSold, stock: stock(), coins: d.coins, serials: d.serials || {}, owned: d.owned, cfg }
       }
       if (!admin) fail(403)
       const text = (v, max) => typeof v === 'string' && v.trim() && v.length <= max && !/[<>]/.test(v)

@@ -4289,3 +4289,24 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 #rewardMenuList details[open] { background:#160e294d; border-radius:10px }
 #rewardMenuList details button.linkItem { padding-left:28px }
 #rewardMenuList summary:hover { background:#ffffff0d }
+
+.galaxyRank {
+  color:#e7d8ff; background:radial-gradient(circle,#fff 1px,transparent 1.5px) 0 0/19px 13px,
+  linear-gradient(110deg,#142154,#6635ac,#155f89); padding:3px 8px; border-radius:12px;
+  box-shadow:0 0 9px #957eff77; animation:galaxyStars 6s linear infinite;
+}
+@keyframes galaxyStars { to { background-position:38px 13px,0 0 } }
+#player .founderShield {
+  display:inline-grid; place-items:center; width:1.55em; height:1.75em;
+  color:var(--crest); background:linear-gradient(130deg,#23204a,#150b24);
+  clip-path:polygon(50% 0,100% 14%,90% 73%,50% 100%,10% 73%,0 14%);
+  text-shadow:0 0 7px var(--crest);
+}
+.player .avatar.dragonKing { overflow:visible }
+.dragonKing::after {
+  content:"🐉"; position:absolute; inset:-5px; border-radius:50%; pointer-events:none;
+  font-size:19px; line-height:1; text-align:left; border:2px solid #65ffd2;
+  box-shadow:0 0 9px #42e7bd,inset 0 0 6px #f7bd4c; animation:dragonOrbit 9s linear infinite;
+}
+@keyframes dragonOrbit { to { transform:rotate(360deg) } }
+@media(prefers-reduced-motion:reduce) { .dragonKing::after,.galaxyRank { animation:none } }

@@ -12,6 +12,7 @@ export const ranks = [
   [1000, 'Gyémánt', '#97f5ff'],
 ]
 export function rankBadge(wins, founder = false, custom) {
+  if (custom?.galaxy) return '<sup class="arenaRank galaxyRank">✦ Galaxis</sup>'
   if (founder === true) return '<sup class="arenaRank founderRank">◆ Alapító</sup>'
   if (
     custom &&

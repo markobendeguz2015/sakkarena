@@ -1,3 +1,4 @@
+import { prism } from './piece-sets.js'
 import { treasures } from './treasures.js'
 import { chestIcon } from './chest-art.js'
 import { ultraCard } from './vault.js'
@@ -118,7 +119,8 @@ export async function shop(modal, back, player, apply) {
  ${data.sale ? '<p>Akció · −' + data.sale.percent + '% · ' + new Date(data.sale.until).toLocaleString('hu-HU') + '-ig</p>' : ''}
  ${wallet}
  <button class="secondary" data-back>${back ? 'Vissza a jutalmakhoz' : 'Vissza a játékhoz'}</button>`
-    ultraCard(root.querySelector('.ultraSlot'),data,async()=>render(await refreshRewards()))
+    const slot = root.querySelector('.ultraSlot')
+    for (const set of [prism, undefined]) ultraCard(slot,data,async()=>render(await refreshRewards()),set)
   }
   let busy = false
   root.onclick = async (e) => {

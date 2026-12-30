@@ -269,6 +269,8 @@ export function createAccounts({
     if (req.url === '/profile') {
       if (!body.profile || typeof body.profile !== 'object' || !Number.isSafeInteger(body.version))
         throw new RequestError(400)
+      if (typeof body.profile.pieceSet === 'string' && body.profile.pieceSet.startsWith('royal') &&
+        !extrasData.legacy?.includes(body.profile.pieceSet.slice(5))) throw new RequestError(400)
       if (row.version !== body.version) throw new RequestError(409)
       db.prepare('UPDATE players SET data=?, version=version+1 WHERE id=?').run(
         JSON.stringify(profile(body.profile, 'n', arena, owned)),

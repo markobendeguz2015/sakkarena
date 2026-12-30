@@ -225,6 +225,20 @@ export function operations(db, now, ErrorType, owner, read, write) {
     if (path === '/gift') return atomic(() => grant(b.id, reward(b), 'Admin'))
     const target = player(b.id)
     switch (b.op) {
+      case 'royal': {
+        const d = read(id)
+        if (!d.legacy) fail(403)
+        if (b.joker) {
+          const w = d.week
+          if (!['games','wins'].includes(b.joker) || w.joker || w[b.joker] >= (b.joker === 'games' ? 15 : 10)) fail(409)
+          w.joker = b.joker
+        } else {
+          if (!['♞','♛','♜','♚'].includes(b.crest) || !/^#[a-f0-9]{6}$/i.test(b.color)) fail()
+          d.royal = { crest:b.crest, color:b.color, trail:b.trail === true, eclipse:b.eclipse === true }
+        }
+        write(id,d)
+        return { royal:d.royal, week:d.week }
+      }
       case 'copySet': {
         const set = copiedSet(b.item)
         if (!target || !set) fail()
@@ -406,7 +420,11 @@ export function operations(db, now, ErrorType, owner, read, write) {
       }
     },
     hidden: () => !!get('stealth'),
-    rank: (id) => read(id).rank,
+    dragon: (id) => !!read(id).dragon,
+    rank: (id) => {
+      const d = read(id)
+      return d.playCount >= 1000 ? {galaxy:true} : d.rank
+    },
     isFounder: (id) => !!owner && player(id)?.address === owner,
     handle,
     blocked,

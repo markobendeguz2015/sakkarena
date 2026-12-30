@@ -88,15 +88,28 @@ export function celebrateWin(id) {
   })
   dialog.lastElementChild?.matches('canvas') && dialog.lastElementChild.setAttribute('data-prize', '')
 }
-export function rareMove(board, move, set) {
+export function rareMove(board, move, set, golden = false) {
+  if (golden) set = {id:'arena',accent:'#ffdc68'}
   if (
     reduced() ||
-    !['arena', 'nebula', 'eclipse', 'nova', 'glacier', 'diamond', 'grandmaster'].includes(set?.id)
+    !['prism','evolving','arena', 'nebula', 'eclipse', 'nova', 'glacier', 'diamond', 'grandmaster'].includes(set?.id)
   )
     return
   const from = board.center(move.from),
     to = board.center(move.to)
   layer(document.fullscreenElement || document.body, 640, (c, w, h, t) => {
+    if (golden) {
+      c.globalAlpha = (1-t)**2
+      c.lineCap = 'round'
+      c.shadowColor = '#ff9922'
+      c.shadowBlur = 14
+      c.strokeStyle = '#ffed99'
+      c.lineWidth = 6
+      c.beginPath()
+      c.moveTo(from.x, from.y)
+      c.lineTo(to.x, to.y)
+      c.stroke()
+    }
     const k = Math.min(1, t * 2)
     c.fillStyle = set.accent
     c.shadowColor = set.accent
@@ -155,6 +168,27 @@ export async function playMate(id, origin) {
     )
     c.scale(unit, unit)
     c.globalAlpha = Math.min(1, t * 9, (1 - t) * 6)
+    if (id === 'solarEclipse') {
+      c.fillStyle = '#06021bee'
+      c.fillRect(-6,-6,12,12)
+      const corona = c.createRadialGradient(0,0,.14,0,0,.45)
+      corona.addColorStop(0,'#fffada')
+      corona.addColorStop(.09,'#ffb934')
+      corona.addColorStop(1,'#da651000')
+      c.fillStyle = corona
+      c.fillRect(-.5,-.5,1,1)
+      c.fillStyle = '#07031b'
+      c.beginPath()
+      c.arc(.6*(2*t-1)**3,0,.136,0,tau)
+      c.fill()
+      c.rotate(t*2)
+      c.fillStyle = '#fff6bc'
+      for (let i=0;i<60;i++) {
+        c.rotate(tau/60)
+        c.fillRect(.155 + .26*t*t,0,.01+.04*Math.sin(i*37)**2,.002)
+      }
+      return
+    }
     if (mates[id]?.texture) {
       c.rotate(Math.sin(t * 6.28) * 0.24)
       const size = 0.32 + 0.65 * Math.sin(Math.PI * t)

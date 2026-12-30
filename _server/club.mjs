@@ -58,6 +58,13 @@ export function club(db, now, ErrorType, owner) {
     week(data)
     prepare(data)
     data.odds = special.settings().odds
+    data.prismSold = !!db.prepare("SELECT 1 FROM editions WHERE kind='prism' AND serial=2").get()
+    if (owner && db.prepare('SELECT 1 FROM players WHERE id=? AND address=?').get(id,owner)) {
+      data.dragon = true
+      ;(data.serials ??= {}).prism = '001/002'
+      data.legacy ??= []
+      if (!data.legacy.includes(month)) data.legacy.unshift(month)
+    }
     data.ultraSold = !!db.prepare("SELECT 1 FROM editions WHERE kind='ultra'").get()
     return data
   }
