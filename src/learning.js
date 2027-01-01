@@ -6,7 +6,7 @@ import { themes } from './themes.js'
 import { dayNumber, solveDaily } from './progress.js'
 import { initialRating } from './profile.js'
 import { puzzles } from './puzzles.js'
-import { analyze, notation } from './analysis.js'
+import { accuracy, analyze, notation } from './analysis.js'
 
 export { dayNumber }
 
@@ -32,7 +32,7 @@ export function learningMenu(modal, player, last, theme, running, save) {
   if (last) $('analyzeLast').onclick = () => requestAnalysis(modal, last, theme)
 }
 
-function studyBoard(theme, flipped, interactive) {
+export function studyBoard(theme, flipped, interactive) {
   const root = $('studyBoard')
   const { light, dark } = themes[theme]
   root.style.setProperty('--light', light)
@@ -170,7 +170,7 @@ export async function requestAnalysis(modal, match, theme) {
     'Játszmaelemzés',
     `
     <div id="reviewProgress">
-      <p id="analysisState" role="status">A Stockfish indul…</p>
+      <p id="analysisState" role="status">Elemzés indul…</p>
       <progress aria-label="Elemzés"></progress>
       <button class="secondary" id="stopAnalysis">Megszakítás</button>
     </div>`,
@@ -208,6 +208,9 @@ function showReport(modal, match, theme, entries) {
     <div class="study">
       <div id="studyBoard" aria-label="A kiválasztott lépés utáni állás"></div>
       <div id="report" class="studyPanel">
+        <strong>Lépéspontosság · becslés</strong>
+        <div>Világos ${accuracy(entries,'w')} · Sötét ${accuracy(entries,'b')}</div>
+        <small>A lépésenkénti értékvesztésből számolt átlag. A kisebb veszteség jobb.</small>
         <small id="ply"></small><h3 id="quality"></h3>
         <div class="studyActions">
           <button id="played"><small>Játszott lépés</small><strong></strong></button>
@@ -228,7 +231,8 @@ function showReport(modal, match, theme, entries) {
     index = i
     const { move, best, label, loss, reason, continuation } = entries[index]
     const board = positionFor(match.randomId, move.before)
-    const shown = board.move(suggestion ? best : move.lan)
+    const lan = suggestion ? best : move.lan
+    const shown = board.move(match.randomId === undefined ? lan : {from:lan.slice(0,2),to:lan.slice(2,4),promotion:lan[4]})
     draw(board, shown.from, shown.to, [], !suggestion && loss >= 50)
     $('ply').textContent = colorName[move.color] + ' · ' + (index + 1) + ' / ' + entries.length
     $('quality').textContent = suggestion ? 'Javasolt lépés' : label
@@ -243,7 +247,7 @@ function showReport(modal, match, theme, entries) {
         ? 'Lehetséges folytatás · ' + continuation.join(', ')
         : shown.san.endsWith('#')
           ? 'Ez a lépés azonnal mattot ad.'
-          : 'Ez a Stockfish első választása az adott állásban.'
+          : 'Ez az elemzés első választása az adott állásban.'
     $('backMove').disabled = index === 0
     $('forwardMove').disabled = index === entries.length - 1
     $('nextError').textContent =
@@ -252,7 +256,7 @@ function showReport(modal, match, theme, entries) {
   }
   const mistakes = entries.filter((e) => e.loss >= 100).length
   $('overview').textContent =
-    'Stockfish 18 · ' + mistakes + ' hiba, ' + (errors.length - mistakes) + ' pontatlanság a két oldalon.'
+    (match.hill ? 'Király a hegyen · ' : 'Stockfish 18 · ') + mistakes + ' hiba, ' + (errors.length - mistakes) + ' pontatlanság a két oldalon.'
   $('played').onclick = () => show(index)
   $('better').onclick = () => show(index, true)
   $('backMove').onclick = () => show(index - 1)

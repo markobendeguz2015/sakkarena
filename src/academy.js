@@ -33,3 +33,29 @@ export function positionFor(id, fen) {
   game.setHeader('Variant', 'Chess960')
   return game
 }
+
+export const summit = ['d4','e4','d5','e5']
+export const reachesHill = move => move?.piece === 'k' && summit.includes(move.to)
+
+// Scores are in centipawns. A legal arrival wins immediately, even without check.
+export function hillChoices(game, moves = game.moves({verbose:true})) {
+  const values = { p:100,n:320,b:330,r:500,q:900,k:0 }
+  const distance = sq => Math.max(Math.abs(sq.charCodeAt(0)-100.5),Math.abs(Number(sq[1])-4.5))
+  const rival = game.turn()==='w'?'b':'w'
+  const king = game.board().flat().find(p=>p?.color===rival && p.type==='k')
+  const near = distance(king.square) < 2
+  return moves.map(move=>{
+    if (reachesHill(move) || move.san.endsWith('#')) return {move,score:10000}
+    const next = new Chess(move.after)
+    if (near && next.moves({square:king.square,verbose:true}).some(reachesHill)) return {move,score:-10000}
+    let score = (values[move.captured] || 0) + (move.promotion ? values[move.promotion]-100 : 0)
+    if (next.isAttacked(move.to,rival)) score -= values[move.promotion || move.piece]
+    if (move.piece==='k') score += (distance(move.from)-distance(move.to))*125
+    for (const sq of summit) {
+      if (next.isAttacked(sq,move.color)) score+=18
+      if (next.isAttacked(sq,rival)) score-=18
+    }
+    if (move.san.endsWith('+')) score+=35
+    return {move,score}
+  }).sort((a,b)=>b.score-a.score)
+}

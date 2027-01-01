@@ -1,7 +1,8 @@
+import { saveGame, showHistory } from './archive.js'
 import { enterAdmin, godMode, preview } from './owner-tools.js'
 import { openTreasury } from './treasury.js'
 import { setupLanguage, languagePanel, tr } from './languages.js'
-import { backRank, bosses, positionFor } from './academy.js'
+import { backRank, bosses, positionFor, summit } from './academy.js'
 import { career, stages, nextRobot } from './career.js'
 import { founderStudio } from './founder.js'
 import { ownerCursor } from './cursors.js'
@@ -101,6 +102,7 @@ function updateScores() {
   if (match.over) {
     // Only store the game. Evaluation starts exclusively on the player's request.
     try {
+      saveGame(match)
       localStorage.setItem(finishedKey, match.serialize())
     } catch {}
   }
@@ -197,6 +199,7 @@ function draw(move) {
       ...match.options,
       theme: preview?.theme || (currentAccount()?.rewards?.specials?.board === 'volcanic' ? 'lava' : currentAccount()?.rewards?.specials?.board === 'polarBoard' ? 'ocean' : currentAccount()?.rewards?.specials?.board === 'astralBoard' ? 'cosmos' : match.options.theme),
       sets: currentSets(),
+      summit: match.hill ? summit : null,
       pieces,
       last: match.history[index() - 1],
       check,
@@ -276,7 +279,7 @@ function computerMove() {
   engine.choose(match.game, match.history, match.options.level, (move, fallback) => {
     if (fallback) notify('A Stockfish nem érhető el. Kezdő szintű lépés következik.')
     play(move)
-  })
+  }, false, match.hill)
 }
 function status() {
   const { game, options } = match
@@ -373,7 +376,7 @@ function player(id, color, data, fallback) {
   root.classList.toggle('active', active)
   $('clock-' + color).classList.toggle('active', active)
   const heading = root.querySelector('h2')
-  const challenge = bosses[match.bossId]?.name || (match.randomId !== undefined ? 'RandomSakk #' + match.randomId :
+  const challenge = match.hill ? 'Király a hegyen' : bosses[match.bossId]?.name || (match.randomId !== undefined ? 'RandomSakk #' + match.randomId :
     journey.active(match) ? journey.state.name + ' · Robot' : null)
   heading.toggleAttribute('data-default', !data?.name)
   heading.textContent = heading.title = (id === 'opponent' && challenge) || data?.name || fallback
@@ -675,7 +678,7 @@ $('hint').onclick = () => {
       status()
       draw()
     },
-    true,
+    true, match.hill,
   )
 }
 
@@ -1137,7 +1140,7 @@ async function result(winner) {
       ? 'Feladás'
       : match.timeout
         ? 'Lejárt az idő!'
-        : match.game.isCheckmate()
+        : match.hillWin ? 'Király a hegyen!' : match.game.isCheckmate()
           ? 'Sakk-matt!'
           : 'Döntetlen'
   modal(
@@ -1149,7 +1152,7 @@ async function result(winner) {
     ${journey.active(match)?`<p>Karrier · ${journey.state.wins===10?'Világbajnok lettél!':journey.state.wins+'/10 győzelem'}</p>`:''}
     ${unlockNotice(winner)}
     ${matchReward(match, icon)}
-    <button id="analyze" class="secondary">${icon('book')}Elemzés kérése</button>
+    <button id="analyze" class="secondary">${icon('book')}Elemzés és lépéspontosság</button>
     <p class="note" role="status" id="offerStatus"></p>
     <button class="primary" id="rematch">Visszavágó</button>
     <div class="resultActions">
@@ -1766,11 +1769,12 @@ if (!resumeRoom()) {
   computerMove()
 }
 
-function startAcademy(bossId, randomId, level) {
+function startAcademy(bossId, randomId, level, hill = false) {
   if (online) return notify('Előbb lépj ki az online szobából.')
   if (!match.over && match.history.length && !confirm(tr('Lecseréled a folyamatban lévő partit?'))) return
   const game = new Match()
   game.options = { ...match.options, mode: 'computer', side: 'w', flip: false, minutes: 0, level }
+  if (hill) game.hill = true
   game.bossId = bossId
   game.randomId = randomId
   game.game = positionFor(randomId)
@@ -1848,13 +1852,23 @@ function earnRewards(tab = 0) {
   if (tab === 0) return openTreasury(panel, players.player)
   hub(panel, players.player, () => earnRewards(), tab === 1 ? 8 : 6)
 }
+saveGame(lastFinished())
 navigation({
+  archive: () => showHistory(modal,match.options.theme),
   earnRewards,
   language: () => languagePanel(modal),
   editProfile: () => showProfile(),
   career:showCareer,
   finalBoss:showBosses,
   randomSakk:showRandom,
+  hill: () => {
+    modal('Király a hegyen', `<section class="careerPanel">
+      <p>Vidd a királyodat a négy aranyszínű mező egyikére (d4, e4, d5, e5), vagy adj mattot! Sakkba lépni tilos. A gép is nyerhet a középen.</p>
+      <p>Világossal játszol, időkorlát nélkül.</p>
+      <label>Nehézség<select id="hillLevel">${levels.map((l,i)=>`<option value="${i}" ${i===match.options.level?'selected':''}>${l.name}</option>`).join('')}</select></label>
+      <button class="primary" id="hillStart">Parti indítása</button></section>`)
+    $('hillStart').onclick = () => startAcademy(undefined,undefined,Number($('hillLevel').value),true)
+  },
   icon,
   player: players.player,
   statistics: () => statisticsPanel(players.player, modal),

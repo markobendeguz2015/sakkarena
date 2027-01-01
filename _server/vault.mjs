@@ -1,3 +1,4 @@
+import { Match } from '../src/game.js'
 import { limited, omega, collection } from '../src/solstice.js'
 import { treasury } from './treasury.mjs'
 import { treasures } from '../src/treasures.js'
@@ -7,7 +8,9 @@ import { mail } from './hub.mjs'
 import { randomInt } from 'node:crypto'
 
 export function vault(db, ops, read, write, now, ErrorType) {
-  db.exec(`CREATE TABLE IF NOT EXISTS editions(kind TEXT,serial INTEGER,player TEXT,PRIMARY KEY(kind,serial),UNIQUE(kind,player));
+  db.exec(`CREATE TABLE IF NOT EXISTS game_archive(seq INTEGER PRIMARY KEY,player TEXT,game TEXT,data TEXT,UNIQUE(player,game));
+ CREATE INDEX IF NOT EXISTS archive_page ON game_archive(player,seq);
+ CREATE TABLE IF NOT EXISTS editions(kind TEXT,serial INTEGER,player TEXT,PRIMARY KEY(kind,serial),UNIQUE(kind,player));
  CREATE TABLE IF NOT EXISTS vaultConfig(id INTEGER PRIMARY KEY,data TEXT);
  CREATE TABLE IF NOT EXISTS recovery(id INTEGER PRIMARY KEY,player TEXT,at INTEGER,day TEXT,data TEXT);
  CREATE INDEX IF NOT EXISTS recoveryPlayer ON recovery(player,id)`)
@@ -35,6 +38,23 @@ export function vault(db, ops, read, write, now, ErrorType) {
       const cfg = settings()
       const fail = (status = 409) => {
         throw new ErrorType(status)
+      }
+      if (b.op === 'archiveList') {
+        const before = Number.isSafeInteger(b.before) ? b.before : Number.MAX_SAFE_INTEGER
+        const rows = db.prepare('SELECT seq,data FROM game_archive WHERE player=? AND seq<? ORDER BY seq DESC LIMIT 20').all(id,before)
+        return { games:rows.map(r=>JSON.parse(r.data)), next:rows.length===20 ? rows.at(-1).seq : null }
+      }
+      if (b.op === 'archiveSave') {
+        const g = b.game
+        if (typeof g?.id !== 'string' || !/^[\w-]{1,80}$/.test(g.id) ||
+            !Array.isArray(g.moves) || g.moves.length > 2000 ||
+            !g.moves.every(m=>typeof m==='string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))) fail(400)
+        let match
+        try { match = new Match(g) } catch { fail(400) }
+        if (!match.over) fail(400)
+        db.prepare('INSERT INTO game_archive(player,game,data) VALUES(?,?,?) ON CONFLICT(player,game) DO UPDATE SET data=excluded.data')
+          .run(id,g.id,JSON.stringify({...JSON.parse(match.serialize()),result:match.winner,at:Number.isSafeInteger(g.at)?g.at:now()}))
+        return { saved:true }
       }
       const d = read(id)
       if (['legends','legendBuy','legendEquip'].includes(b.op)) {

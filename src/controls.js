@@ -139,7 +139,7 @@ export function flatBoard(onClick) {
       const r = cells.find((c) => c.dataset.square === square).getBoundingClientRect()
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
     },
-    render({ pieces, sets, flip, selected, legal, check, hint, last, labels, theme }) {
+    render({ pieces, sets, summit, flip, selected, legal, check, hint, last, labels, theme }) {
       for (const side of ['w','b']) board.dataset[side] = sets[side].id
       for (const side of ['w','b']) board.classList.toggle('omega-'+side, sets[side].id === 'omega')
       for (const side of ['w','b']) board.classList.toggle('studio-'+side, !!sets[side].enabled)
@@ -157,6 +157,7 @@ export function flatBoard(onClick) {
         cell.dataset.piece = piece?.type || ''
         cell.dataset.label = labels && (i % 8 === 0 || i >= 56) ? square : ''
         cell.className = [
+          summit?.includes(square) ? 'summit' : '',
           (x + y) % 2 ? 'dark' : '',
           piece?.color || '',
           [last?.from, last?.to].includes(square) ? 'last' : '',

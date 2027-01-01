@@ -52,7 +52,7 @@ export function computerProgress(data, body, ErrorType, finished) {
       throw new ErrorType(400)
     let match
     try {
-      match = new Match({ randomId: body.randomId, bossId: body.bossId, id: body.id, moves, options: body.options, times: body.times, ending: body.ending })
+      match = new Match({ hill: body.hill, randomId: body.randomId, bossId: body.bossId, id: body.id, moves, options: body.options, times: body.times, ending: body.ending })
     } catch {
       throw new ErrorType(400)
     }

@@ -1,6 +1,16 @@
 import { clubCall } from './account.js'
 
-const words = new Map(`A nyelvet nem sikerült menteni.|Could not save your language.|无法保存语言设置。
+const words = new Map(`Partielőzmények|Game history|对局历史
+Király a hegyen|King of the Hill|山丘之王
+Elemzés és lépéspontosság|Analysis and move accuracy|分析和着法准确率
+Lépéspontosság · becslés|Move accuracy · estimate|着法准确率 · 估算
+Újabb partik|Newer games|较新对局
+Régebbi partik|Older games|较早对局
+Partik betöltése…|Loading games…|加载对局…
+Még nincs mentett parti.|No saved games yet.|暂无保存的对局。
+Vidd a királyodat a négy aranyszínű mező egyikére (d4, e4, d5, e5), vagy adj mattot! Sakkba lépni tilos. A gép is nyerhet a középen.|Reach d4, e4, d5 or e5 with your king or give checkmate. Moving into check is illegal. The computer can also win in the center.|将王移到 d4、e4、d5 或 e5，或将死对方。王不能走入被将军的位置。电脑也可以通过占领中心获胜。
+Világossal játszol, időkorlát nélkül.|You play White without a clock.|你执白，没有时间限制。
+A nyelvet nem sikerült menteni.|Could not save your language.|无法保存语言设置。
 A profilod ebben a böngészőben marad meg. Az online listát megnyitva mások látják a játékosnevedet, a figurádat és az Élő-pontodat. A feltöltött képedet csak a privát ellenfeled látja.|Your profile is stored in this browser. The online list shows your name, piece and rating. Only your private opponent can see your photo.|个人资料保存在此浏览器中。在线列表会显示你的昵称、棋子和等级分。只有私人对局的对手能看到你上传的照片。
 A profilodat a fiókodhoz mentjük. Az online listát megnyitva mások látják a játékosnevedet, a figurádat és az Élő-pontodat. A feltöltött képedet csak a privát ellenfeled látja.|Your profile is saved to your account. The online list shows your name, piece and rating. Only your private opponent can see your photo.|个人资料保存在你的账户中。在线列表会显示你的昵称、棋子和等级分。只有私人对局的对手能看到你上传的照片。
 Bábukészlet|Piece set|棋子套装

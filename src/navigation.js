@@ -3,7 +3,7 @@ import { currentAccount } from './account.js'
 import { portrait } from './profile-editor.js'
 
 const $ = (id) => document.getElementById(id)
-export function navigation({ earnRewards, language, editProfile, career, finalBoss, randomSakk, icon, player, live, club, store, statistics, monthly }) {
+export function navigation({ earnRewards, language, editProfile, career, finalBoss, randomSakk, hill, archive, icon, player, live, club, store, statistics, monthly }) {
   const account = currentAccount()
   const bar = $('topbar'),
     groups = $('categories'),
@@ -118,6 +118,7 @@ export function navigation({ earnRewards, language, editProfile, career, finalBo
       ['Karrier mód', 'crown', career],
       ['FinalBoss', 'crown', finalBoss],
       ['RandomSakk', 'shuffle', randomSakk],
+      ['Király a hegyen', 'crown', hill],
     ]],
     ['Jutalmak', 'trophy', click('rewards')],
     ['Teljesítményjutalmak', 'star', () => club(7)],
@@ -141,6 +142,7 @@ export function navigation({ earnRewards, language, editProfile, career, finalBo
     [
       ['Profil szerkesztése', 'user-round', editProfile],
       ['Nyelv', 'flag', language],
+      ['Partielőzmények', 'history', archive],
       ['Statisztikák', 'history', statistics],
       ['Üzenetek', 'scroll-text', () => club(1)],
       [account ? 'Fiókom' : 'Bejelentkezés', 'user-round', click('account')],

@@ -1,3 +1,4 @@
+import { hillChoices } from './academy.js'
 export const levels = [
   { name: 'Kezdő' },
   { name: 'Középhaladó', skill: 0, limit: 'depth 4' },
@@ -37,7 +38,7 @@ export class Engine {
     this.worker = null
   }
 
-  choose(game, history, level, callback, hint = false) {
+  choose(game, history, level, callback, hint = false, hill = false) {
     this.cancel()
     const moves = game.moves({ verbose: true })
     if (!moves.length) return
@@ -60,6 +61,14 @@ export class Engine {
       this.dispose()
       finish(beginner(moves), true)
     }
+    if (hill) {
+      const choices = hillChoices(game,moves)
+      const best = choices[0].score
+      if (Math.abs(best) === 10000 || level === 0) return finish(choices[0].move)
+      const shortlist = choices.filter(c=>c.score >= best - [0,140,85,55][level])
+      if (shortlist.length === 1) return finish(shortlist[0].move)
+      moves.splice(0,moves.length,...shortlist.map(c=>c.move))
+    }
     if (level === 0) return finish(beginner(moves))
 
     const { skill, limit } = levels[level]
@@ -75,7 +84,7 @@ export class Engine {
         send('setoption name Skill Level value ' + skill)
         send('setoption name UCI_Chess960 value ' + Boolean(game.start960))
         send('position ' + (game.start960 ? 'fen ' + game.start960 : 'startpos') + ' moves ' + history.map((m) => m.lan).join(' '))
-        send('go ' + (hint ? 'movetime 440' : limit))
+        send('go ' + (hint ? 'movetime 440' : limit) + (hill ? ' searchmoves '+moves.map(m=>m.lan).join(' ') : ''))
       }
       worker.onerror = fail
       worker.onmessage = ({ data }) => {

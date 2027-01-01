@@ -4493,3 +4493,4 @@ body.crimsonSky::after {content:"";position:fixed;pointer-events:none;z-index:-1
   .rareShop.solShop {padding:14px;width:96vw}
   .specialTabs button {padding:8px 1px;font-size:clamp(10px,2.85vw,12px)}
 }
+#flatBoard button.summit {box-shadow:inset 0 0 0 3px #ffd253}

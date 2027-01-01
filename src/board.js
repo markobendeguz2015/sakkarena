@@ -138,6 +138,7 @@ export function createBoard(canvas) {
       coordinates(flip, labels, phone.matches)
       oldLabels = labelKey
     }
+    if (view.summit) for (const sq of view.summit) mark(sq,'last','ring')
     if (last) for (const sq of [last.from, last.to]) mark(sq, 'last')
     if (check) mark(check, 'check')
     if (hint) for (const sq of [hint.from, hint.to]) mark(sq, 'hint')

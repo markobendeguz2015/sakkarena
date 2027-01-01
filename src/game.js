@@ -1,4 +1,4 @@
-import { bosses, positionFor } from './academy.js'
+import { bosses, positionFor, reachesHill } from './academy.js'
 import { themes, defaultTheme } from './themes.js'
 
 export const colorName = { w: 'Világos', b: 'Sötét' }
@@ -58,7 +58,13 @@ export class Match {
         this.bossId = saved.bossId
       }
     }
+    if (saved.hill === true) {
+      if (saved.bossId !== undefined || saved.randomId !== undefined || this.options.mode === 'online')
+        throw new Error('Érvénytelen játékmód')
+      this.hill = true
+    }
     for (const move of saved.moves) {
+      if (this.hillWin) throw new Error('A parti már véget ért.')
       const input = this.randomId === undefined ? move :
         { from: move.slice(0, 2), to: move.slice(2, 4), promotion: move[4] }
       this.history.push(this.game.move(input))
@@ -76,6 +82,7 @@ export class Match {
     ) {
       throw new Error('Érvénytelen mentés')
     }
+    if (this.hillWin && saved.ending) throw new Error('Ellentmondó eredmény')
     this.times = { ...saved.times }
     if (['w', 'b', 'draw'].includes(saved.ending)) this.ending = saved.ending
     if (this.over && saved.counted === (this.winner || 'draw')) {
@@ -102,13 +109,18 @@ export class Match {
   get timeout() {
     return this.limit > 0 && this.times[this.game.turn()] >= this.limit
   }
+  get hillWin() {
+    return this.hill === true && reachesHill(this.history.at(-1))
+  }
   get over() {
-    return !!this.ending || this.timeout || this.game.isGameOver()
+    return this.hillWin || !!this.ending || this.timeout || (this.hill
+      ? this.game.isCheckmate() || this.game.isStalemate() || this.game.isThreefoldRepetition() || this.game.isDrawByFiftyMoves()
+      : this.game.isGameOver())
   }
   get winner() {
     if (this.ending) return this.ending === 'draw' ? null : other(this.ending)
     const side = other(this.game.turn())
-    if (this.game.isCheckmate()) return side
+    if (this.hillWin || this.game.isCheckmate()) return side
     if (
       this.timeout &&
       this.game
@@ -159,6 +171,7 @@ export class Match {
     if (!this.over) return null
     const next = new Match()
     const side = other(this.options.side)
+    next.hill = this.hill
     next.options = { ...this.options, side, flip: side === 'b' }
     if (this.randomId !== undefined) {
       next.randomId = this.randomId
@@ -174,9 +187,10 @@ export class Match {
       const winner = this.winner
       return winner ? colorName[winner] + ' nyert időre.' : 'Döntetlen – nincs mattadó anyag'
     }
+    if (this.hillWin) return colorName[this.winner] + ' elérte a hegyet és nyert!'
     if (game.isCheckmate()) return 'Matt! ' + colorName[other(game.turn())] + ' nyert.'
     if (game.isStalemate()) return 'Patt – döntetlen'
-    if (game.isInsufficientMaterial()) return 'Döntetlen – nincs mattadó anyag'
+    if (!this.hill && game.isInsufficientMaterial()) return 'Döntetlen – nincs mattadó anyag'
     if (game.isThreefoldRepetition()) return 'Döntetlen – háromszori állásismétlés'
     if (game.isDrawByFiftyMoves()) return 'Döntetlen – ötvenlépéses szabály'
     return null
@@ -184,6 +198,7 @@ export class Match {
   serialize() {
     return JSON.stringify({
       id: this.id,
+      hill: this.hill,
       randomId: this.randomId,
       bossId: this.bossId,
       customTilt: true,

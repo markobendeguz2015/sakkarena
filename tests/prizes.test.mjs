@@ -608,3 +608,24 @@ test('Prime stock and serials are server-controlled, including the 10 million GE
   for(let i=0;i<10;i++) c.request('/gift',{id:'b',item:'coins',amount:1000000},'a',true)
   assert.throws(()=>buy('genesis',10000000,'b'))
 })
+
+test('private archive pages are isolated, idempotent and only accept completed games', t => {
+  const {c}=setup(t)
+  const list = (id,before) => c.request('/vault',{op:'archiveList',before},id)
+  const m = new Match()
+  const save = () => c.request('/vault',{op:'archiveSave',game:JSON.parse(m.serialize())},'a')
+  assert.throws(save)
+  for(const move of ['f3','e5','g4','Qh4#']) m.play(move)
+  save()
+  save()
+  assert.equal(list('b').games.length,0)
+  assert.equal(list('a').games.length,1)
+  assert.equal(new Match(list('a').games[0]).winner,'b')
+  for(let i=0;i<20;i++) {
+    m.id='game-'+i
+    save()
+  }
+  const first=list('a')
+  assert.equal(first.games.length,20)
+  assert.equal(list('a',first.next).games.length,1)
+})

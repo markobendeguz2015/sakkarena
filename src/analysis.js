@@ -1,3 +1,5 @@
+import { Chess } from '../vendor/chess.js'
+import { hillChoices, reachesHill } from './academy.js'
 // The scores are relative to the player about to move. A positive mate
 // score means that player can force mate. Keep mates separate from pawns.
 export function readScore(info) {
@@ -64,7 +66,32 @@ export function notation(lan) {
 
 // A dedicated, short-lived worker is created only by an explicit review
 // request. Closing the review cancels it, independently of the playing AI.
+export function accuracy(entries, side) {
+  const turns = entries.filter(e => e.move.color === side)
+  if (!turns.length) return '–'
+  const sum = turns.reduce((n,e) => n + Math.exp(-e.loss / 150), 0)
+  return Math.round(100 * sum / turns.length) + '%'
+}
+
+async function analyzeHill(match, signal, progress) {
+  const entries = []
+  for (const move of match.history) {
+    if (signal.aborted) throw new DOMException('Megszakítva','AbortError')
+    const choices = hillChoices(new Chess(move.before))
+    const best = choices[0]
+    const played = choices.find(c => c.move.lan === move.lan)
+    const entry = classify(move,{best:best.move.lan,cp:best.score},{cp:-played.score})
+    entry.reason = reachesHill(move) ? 'A király elérte a hegyet és nyert!' :
+      'A becslés a központ elérését, védelmét és az anyagot értékeli.'
+    entries.push(entry)
+    progress(entries.length,match.history.length)
+    if (entries.length % 4 === 0) await new Promise(resolve=>setTimeout(resolve,0))
+  }
+  return entries
+}
+
 export function analyze(match, signal, progress) {
+  if (match.hill) return analyzeHill(match, signal, progress)
   return new Promise((resolve, reject) => {
     if (!match.over || !match.history.length || signal.aborted) return reject(new Error('Nincs játszma.'))
     const worker = new Worker(new URL('../vendor/stockfish/stockfish-18-lite-single.js', import.meta.url))
@@ -84,12 +111,12 @@ export function analyze(match, signal, progress) {
     const send = (command) => worker.postMessage(command)
     function search() {
       const i = scores.length
-      if (i === moves.length && !match.timeout) {
+      if (i === moves.length && match.game.isGameOver()) {
         scores.push(match.game.isCheckmate() ? { mate: 0 } : { cp: 0 })
         return stop()
       }
       if (i > moves.length) return stop()
-      progress(i, moves.length + Number(match.timeout))
+      progress(i, moves.length + Number(!match.game.isGameOver()))
       current = null
       clearTimeout(timer)
       timer = setTimeout(fail, 15000)
