@@ -89,6 +89,30 @@ export function celebrateWin(id) {
   dialog.lastElementChild?.matches('canvas') && dialog.lastElementChild.setAttribute('data-prize', '')
 }
 export function rareMove(board, move, set, golden = false) {
+  if (set?.id === 'paradox' && !reduced()) {
+    const gates = [board.center(move.from),board.center(move.to)]
+    const size = Math.max(12,Math.abs(board.center('e4').x-board.center('d4').x)*.48)
+    layer(document.fullscreenElement || document.body,760,(c,w,h,t)=>{
+      gates.forEach(({x,y},i)=>{
+        const k = Math.max(0,Math.sin(Math.PI*(t-i*.13)/.87))
+        c.save()
+        c.translate(x,y)
+        c.scale(size*k,size*k*.65)
+        c.globalAlpha=k
+        c.strokeStyle=c.shadowColor=i?'#61faff':'#fa5dff'
+        c.shadowBlur=14
+        c.lineWidth=.09
+        for(let j=0;j<4;j++){
+          c.rotate(t*4+1)
+          c.beginPath()
+          c.arc(0,0,1-j*.14,0,4.7)
+          c.stroke()
+        }
+        c.restore()
+      })
+    })
+    return
+  }
   if (golden) set = {id:'arena',accent:'#ffdc68'}
   if (
     reduced() ||
@@ -143,7 +167,7 @@ export async function playMate(id, origin, stones = [], snapshot) {
   stage.style.cssText = 'background:transparent;border:0;box-shadow:none;padding:0;overflow:visible'
   document.body.append(stage)
   stage.showModal()
-  const duration = id === 'chronos' ? 2700 : 1750
+  const duration = ["chronos","ragnarok"].includes(id) ? 2700 : 1750
   const colors = {
     inferno: '#ff6722',
     freeze: '#99edff',
@@ -160,6 +184,45 @@ export async function playMate(id, origin, stones = [], snapshot) {
   const tone = colors[id]
   const tau = Math.PI * 2
   layer(stage, duration, (c, w, h, t) => {
+    if (id === 'ragnarok') {
+      const k=Math.max(0,(t-.38)/.62)
+      c.globalAlpha=Math.min(1,t*6,(1-t)*7)
+      const sky=c.createRadialGradient(w/2,h*.45,0,w/2,h*.45,h*.9)
+      sky.addColorStop(0,'#ffb429')
+      sky.addColorStop(.38,'#8a1b12')
+      sky.addColorStop(1,'#0e061b')
+      c.fillStyle=sky
+      c.fillRect(0,0,w,h)
+      c.translate(w/2,h*.45)
+      const r=Math.min(w,h)*.29
+      for(let j=0;j<32;j++){
+        c.save()
+        c.rotate(j*tau/32)
+        c.translate(k*r*(1.4+Math.sin(j*23)),0)
+        c.rotate(k*Math.sin(j)*4)
+        c.beginPath()
+        c.moveTo(0,0)
+        c.arc(0,0,r,-.105,.105)
+        c.closePath()
+        c.fillStyle=['#121528','#27324a','#342034','#181627'][j%4]
+        c.fill()
+        c.strokeStyle='#ff8923'
+        c.lineWidth=1+3*k
+        c.stroke()
+        c.restore()
+      }
+      for(let j=0;j<85;j++){
+        const x=((j*.618+t*.25)%1-.5)*w
+        const y=((j*.37+t*1.6)%1-.5)*h
+        c.strokeStyle='#ffdd80'
+        c.lineWidth=1+j%4
+        c.beginPath()
+        c.moveTo(x,y)
+        c.lineTo(x-9,y-27)
+        c.stroke()
+      }
+      return
+    }
     if (id === 'rift') {
       const x=origin?.x ?? w/2, y=origin?.y ?? h/2
       const radius=Math.hypot(w,h)*Math.min(1,t*3)

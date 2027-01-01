@@ -195,7 +195,7 @@ function draw(move) {
   board.render(
     {
       ...match.options,
-      theme: preview?.theme || (currentAccount()?.rewards?.specials?.board === 'volcanic' ? 'lava' : currentAccount()?.rewards?.specials?.board === 'polarBoard' ? 'ocean' : match.options.theme),
+      theme: preview?.theme || (currentAccount()?.rewards?.specials?.board === 'volcanic' ? 'lava' : currentAccount()?.rewards?.specials?.board === 'polarBoard' ? 'ocean' : currentAccount()?.rewards?.specials?.board === 'astralBoard' ? 'cosmos' : match.options.theme),
       sets: currentSets(),
       pieces,
       last: match.history[index() - 1],
@@ -414,7 +414,7 @@ function player(id, color, data, fallback) {
   portrait(picture, data?.avatar || 'q')
   const luxury = id === 'player' ? currentAccount()?.rewards?.specials : data?.specials
   edit.classList.toggle('dragonKing', !luxury?.frame && (id === 'player' ? !!currentAccount()?.rewards?.dragon : !!data?.dragon))
-  for (const key of ['wolfKing','fireCrown','goldEagle','saturnRing','pantherKing']) edit.classList.toggle(key,luxury?.frame === key)
+  for (const key of ['wolfKing','fireCrown','goldEagle','saturnRing','pantherKing','megalodon','hydra','seraphim']) edit.classList.toggle(key,luxury?.frame === key)
   heading.classList.toggle('immortalName',['immortal','samurai'].includes(luxury?.name))
   heading.classList.toggle('samuraiName',luxury?.name === 'samurai')
   edit.classList.toggle('seraphWing',luxury?.wings === 'seraph' && luxury?.frame !== 'goldEagle')
@@ -498,6 +498,12 @@ function setIcon(id, name, label) {
 }
 function updateSky(luxury) {
   const stage = document.querySelector('.stage > .board')
+  document.body.classList.toggle('crimsonSky',luxury?.sky === 'redMoon')
+  const astral = luxury?.board === 'astralBoard'
+  if (stage && astral !== stage.classList.contains('astralSurface')) {
+    stage.classList.toggle('astralSurface',astral)
+    requestAnimationFrame(()=>draw())
+  }
   const polar = luxury?.board === 'polarBoard'
   if (stage && polar !== stage.classList.contains('polarSky')) {
     stage.classList.toggle('polarSky',polar)

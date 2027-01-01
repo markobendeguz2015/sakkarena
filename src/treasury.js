@@ -8,6 +8,7 @@ import { models, weeklySet } from './lots.js'
 import { holidaySets } from './holiday.js'
 
 function source(set) {
+  if (set.prime) return 'Prime'
   if (set.special) return 'S.P.E.C.!AL'
   if (set.legend) return tr('Legendák kincstára')
   if (set.id === 'omega') return 'Új évi különlegességek'

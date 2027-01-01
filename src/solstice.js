@@ -31,3 +31,20 @@ export const legends = [
   rarity:limit===1?'Végtelen':limit<=3?'Univerzális':'Mennyei',
   finish:id==='titan'?'metal':'gem',glow:id==='voidLord'?.48:.24
 }))
+
+export const prime = [
+  ['megalodon','Megalodon',550000,8,'frame','Körbeúszó cápa · profilkeret'],
+  ['hydra','Hidra',850000,5,'frame','Háromfejű sárkány · profilkeret'],
+  ['redMoon','Vérhold',1000000,4,'sky','Izzó vörös hold · háttér'],
+  ['thunderSet','THUNDER',1800000,3,'pieces','Elektromos kisülések · bábukészlet','#c2fcff','#142061','#00dcff'],
+  ['seraphim','Szeráf',2000000,2,'frame','Hat fehér szárny · profilkeret'],
+  ['ragnarok','Ragnarök',3500000,1,'mate','Világvége · mattanimáció'],
+  ['astralBoard','ASTRAL',4500000,1,'board','Lebegő, áttetsző sakktábla'],
+  ['emperor','EMPEROR',6000000,1,'pieces','Királyi páncél és gyémántkorona · bábukészlet','#ffdd88','#45142d','#aaffff'],
+  ['paradox','PARADOX',8000000,1,'pieces','Térkapus lépések · bábukészlet','#ffb1ed','#241155','#ff37cd'],
+  ['genesis','GENESIS',10000000,1,'pieces','Forgó csillagköd · bábukészlet','#cde7ff','#140e3d','#ab7aff'],
+].map(([id,name,price,limit,slot,description,light,dark,accent])=>({
+  id,name,price,limit,slot,description,light,dark,accent,legend:true,prime:true,
+  rarity:'Transzcendens',finish:id==='emperor'?'royal':'gem',glow:.25,
+}))
+export const limited = [...legends,...prime]

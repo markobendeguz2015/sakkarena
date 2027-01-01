@@ -4423,7 +4423,7 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
   .eruption i,.goldEagle::after,.goldEagle::before,.saturnRing::after,.saturnRing::before,.rareShop .divine[data-tier] {animation:none}
 }
 
-.earnTabs.specialTabs {grid-template-columns:1fr 1fr 1.45fr}
+.earnTabs.specialTabs {grid-template-columns:1fr 1fr 1.45fr .8fr}
 .specialTabs button {min-height:54px}
 .solArt:is(.pantherKing,.polarBoard,.rift),.avatar.pantherKing::after {
   background:url(assets/special.webp) 0 0/200% 200% no-repeat;
@@ -4457,3 +4457,39 @@ dialog:has(#shop) {width:min(920px,94vw);padding:clamp(16px,3vw,30px)}
 @keyframes auroraLight {to{background-position-x:100%;filter:hue-rotate(35deg)}}
 @keyframes armorShift {30%,70%{scale:1.04 .94;filter:drop-shadow(0 0 4px #ff601c)}}
 @keyframes starFloat {from{translate:0 -1%}to{translate:0 -8%;filter:drop-shadow(0 2px 6px #72efff);opacity:.88}}
+
+.rareShop .divine[data-tier="Transzcendens"] {
+  border-color:#ffe6a1;
+  background:radial-gradient(circle,#fff 0.6px,transparent 1.3px) 0 0/47px 63px,
+    linear-gradient(125deg,#183255 10%,#72542f 42%,#273653 60%,#151830) 0 0/240% 100%;
+}
+.solArt:is(.megalodon,.hydra,.seraphim,.redMoon),.avatar:is(.megalodon,.hydra,.seraphim)::after,body.crimsonSky::after {
+  background:url(assets/prime.webp) 0 0/200% 200% no-repeat;
+}
+.avatar:is(.megalodon,.hydra,.seraphim) {overflow:visible}
+.avatar:is(.megalodon,.hydra,.seraphim)::after {
+  content:"";position:absolute;inset:-28%;pointer-events:none;z-index:2;
+}
+.solArt.hydra,.avatar.hydra::after {background-position:100% 0}
+.avatar.hydra::after {inset:-38% -28% -18%}
+.solArt.seraphim,.avatar.seraphim::after {background-position:0 100%}
+.solArt.redMoon,body.crimsonSky::after {background-position:100% 100%}
+body.crimsonSky::before {background:radial-gradient(ellipse at 75% 22%,#b43230,#401530 36%,#140d22 71%)}
+body.crimsonSky::after {content:"";position:fixed;pointer-events:none;z-index:-1;right:5%;top:9%;width:min(37vw,44vh);aspect-ratio:1;filter:drop-shadow(0 0 24px #ff5b2a)}
+.solArt.ragnarok {background:radial-gradient(circle,#1e101d 38%,#ffb734 42%,#ec371a 47%,transparent 68%)}
+.solArt.ragnarok::after {content:"ϟ";color:#ff994e}
+.solArt.astralBoard {background:repeating-conic-gradient(#93dcff 0 25%,#563488 0 50%) 0 0/25% 25%;transform:rotateX(42deg) rotateZ(25deg);box-shadow:0 8px 19px #64bfff}
+.astralSurface :is(#board,#flatBoard) {opacity:.87;filter:drop-shadow(0 10px 12px #8562ff)}
+@media(prefers-reduced-motion:no-preference) {
+  .avatar.megalodon::after {animation:dragonOrbit 13s linear infinite}
+  .avatar:is(.hydra,.seraphim)::after,body.crimsonSky::after {animation:dragonBreath 4s ease-in-out infinite alternate}
+  .astralSurface :is(#board,#flatBoard) {animation:astralLift 3s ease-in-out infinite alternate}
+  #flatBoard[data-w=genesis] .w .sprite,#flatBoard[data-b=genesis] .b .sprite,.arenaPair[style*="genesis.webp"] i {animation:omegaSpectrum 16s linear infinite}
+  #flatBoard[data-w=thunderSet] .w .sprite,#flatBoard[data-b=thunderSet] .b .sprite,.arenaPair[style*="thunderSet.webp"] i {animation:currentPulse 1.4s ease infinite alternate}
+}
+@keyframes astralLift {to{translate:0 -4px;filter:drop-shadow(0 12px 14px #51dfff)}}
+@keyframes currentPulse {to{filter:drop-shadow(0 0 5px #54eaff) brightness(1.2)}}
+@media(max-width:520px) {
+  .rareShop.solShop {padding:14px;width:96vw}
+  .specialTabs button {padding:8px 1px;font-size:clamp(10px,2.85vw,12px)}
+}

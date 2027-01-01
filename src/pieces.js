@@ -79,7 +79,7 @@ function glaze(finish, stone, gold, cut = false) {
     varying vec3 vNormal, vPosition;
     varying float height; varying vec3 localPos;
     uniform vec3 tint, trim;
-    uniform float finish, rank, studioGlow, galaxy, starlight;
+    uniform float finish, rank, studioGlow, galaxy, starlight, storm, cosmic;
     float lobe(vec3 r, vec3 light, float size) {
       return pow(max(0.,dot(r,normalize(light))),size);
     }
@@ -198,6 +198,18 @@ function glaze(finish, stone, gold, cut = false) {
         vec3 dust = floor(localPos * 42.);
         float star = fract(sin(dot(dust,vec3(3.1,17.1,9.3)))*1531.);
         cl += vec3(.24,.09,.43)*(.6+.4*sin(height*12.+galaxy)) + step(.98,star)*vec3(.85);
+      }
+      if (cosmic > 0.) {
+        vec2 p = vec2(localPos.x+localPos.z*.4,height-.65);
+        float a = atan(p.y,p.x+.0001)+cosmic+length(p)*12.;
+        float arm = pow(.5+.5*cos(a*3.),4.);
+        float dust = fract(sin(dot(floor(localPos*68.),vec3(19.2,38.7,7.3)))*4573.);
+        cl = cl*.73 + vec3(.26,.12,.58)*arm + step(.981,dust)*vec3(.7,1.,1.);
+      }
+      if (storm > 0.) {
+        float z = height*25.;
+        float arc = abs(localPos.x-.08*sin(z+storm)-.035*sin(z*3.1+storm));
+        cl += vec3(.32,.85,1.)*(1.-smoothstep(.005,.028,arc))*(.58+.42*cos(storm));
       }
       if (starlight > 0.) {
         vec3 cell = floor(localPos*52.);
@@ -475,6 +487,7 @@ export function pieceLibrary() {
     const palette = (palettes[color] = {
       finish: { value: 0 },
       starlight: { value: 0 },
+      storm: { value: 0 }, cosmic: { value: 0 },
       galaxy: { value: 0 },
       studioGlow: { value: 0 },
       rank: { value: 0 },
@@ -526,6 +539,8 @@ export function pieceLibrary() {
       const set = sets[color]
       palette.finish.value = { metal: 1, gem: 2, royal: 3 }[set.finish] || 0
       palette.starlight.value = set.id === "eternity" ? 1 : 0
+      palette.storm.value = set.id === "thunderSet" ? 1 : 0
+      palette.cosmic.value = set.id === "genesis" ? 1 : 0
       palette.galaxy.value = set.id === "infinity" ? 1 : 0
       palette.studioGlow.value = set.glow || 0
       palette.rank.value = { pro: 1, master: 2, grandmaster: 3, arena: 4, ultra: 5, sunforge: 3, phantom: 2, eclipse: 3, nova: 2 }[set.id] || 0
@@ -537,6 +552,8 @@ export function pieceLibrary() {
   }
   function cycleOmega(sets, time) {
     for (const side of ['w','b']) {
+      if (sets[side].id === "thunderSet") palettes[side].storm.value = 1+time/180
+      if (sets[side].id === "genesis") palettes[side].cosmic.value = 1+time/1450
       if (sets[side].id === 'infinity') palettes[side].galaxy.value = 1+time/650
       if (sets[side].id === 'voidLord') palettes[side].studioGlow.value = .48 + .25*Math.sin(time/460)
       if (sets[side].id !== 'omega') continue

@@ -1,4 +1,4 @@
-import { collection, legends } from './solstice.js'
+import { collection, legends, prime } from './solstice.js'
 import { chestIcon } from './chest-art.js'
 import { trials } from './mosaic.js'
 import { clubCall, currentAccount } from './account.js'
@@ -282,6 +282,7 @@ export function specialShop() {
     ['S.P.E.C.!AL', legends.filter(item => item.special)],
     ['Legendák kincstára', legends.filter(item => !item.special)],
     ['Új évi különlegességek', collection],
+    ['Prime', prime],
   ]
   let items = groups[0][1]
   const tabs = document.createElement('div')

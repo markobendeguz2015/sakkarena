@@ -1,4 +1,5 @@
 const files = [
+  "assets/prime.webp", "assets/sets/thunderSet.webp", "assets/sets/emperor.webp", "assets/sets/paradox.webp", "assets/sets/genesis.webp",
   "assets/special.webp", "assets/sets/titan.webp", "assets/sets/eternity.webp",
   "assets/sets/atlantis.webp", "assets/sets/voidLord.webp", "assets/sets/infinity.webp",
   "assets/immortal-sword.webp",
@@ -91,7 +92,7 @@ const files = [
 ]
 const scope = self.registration.scope
 const prefix = 'sakkarena:' + scope + ':'
-const version = prefix + '23'
+const version = prefix + '24'
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(version).then(cache => cache.addAll(files.map(path =>
     new Request(new URL(path, scope), {cache:'reload'})))))

@@ -587,3 +587,24 @@ test('S.P.E.C.!AL shares stock enforcement but has a separate selection', async 
     if(s.limit===1) assert.throws(()=>buy('b'))
   }
 })
+
+test('Prime stock and serials are server-controlled, including the 10 million GENESIS',async t=>{
+  const {prime,limited}=await import('../src/solstice.js')
+  const {c,patch}=setup(t)
+  assert.equal(new Set(limited.map(s=>s.id)).size,limited.length)
+  assert.deepEqual(prime.map(s=>s.limit),[8,5,4,3,2,1,1,1,1,1])
+  const buy=(item,price,id='a')=>c.request('/vault',{op:'legendBuy',item,price},id)
+  c.visit('a')
+  patch({coins:prime.reduce((sum,s)=>sum+s.price,0)})
+  assert.throws(()=>buy('genesis',1))
+  for(const s of prime){
+    const d=buy(s.id,s.price)
+    assert.equal(d.left[s.id],s.limit-1)
+    if(s.slot==='pieces')assert.equal(chosenSet(s.id,0,false,d.owned).id,s.id)
+    else assert.equal(d.specials[s.slot],s.id)
+    assert.throws(()=>buy(s.id,s.price))
+  }
+  assert.equal(c.visit('a').coins,0)
+  for(let i=0;i<10;i++) c.request('/gift',{id:'b',item:'coins',amount:1000000},'a',true)
+  assert.throws(()=>buy('genesis',10000000,'b'))
+})
